@@ -23,7 +23,7 @@ describe("the menu model", () => {
   });
   it("orders File as the brief does, with Import and Export submenus", () => {
     const file = menuEntries("File", ready);
-    expect(file.map((e) => e.kind === "sub" ? `${e.label}>` : e.label)).toEqual(["New project", "Open project…", "Open recent>", "Save", "Save as…", "Save collected (.cspz)", "Import>", "Export>", "Project info"]);
+    expect(file.map((e) => e.kind === "sub" ? `${e.label}>` : e.label)).toEqual(["New project", "New from template…", "Open project…", "Open recent>", "Save", "Save as…", "Save collected (.cspz)", "Import>", "Export>", "Project info"]);
     const imports = file.find((e) => e.kind === "sub" && e.label === "Import");
     expect(imports?.kind === "sub" && imports.items.map((i) => i.label)).toEqual(["Audio file…", "MIDI file…", "Project…", "Wavetable…", "Sample pack folder…"]);
     const exports = file.find((e) => e.kind === "sub" && e.label === "Export");

@@ -85,6 +85,26 @@ export const DomainCommand = z.discriminatedUnion("op", [
    */
   z.object({ op: z.literal("commit_oracle_take"), oracle: Id, idPrefix: Id, launches: z.array(z.object({ cell: Id, start: Beats, length: Duration, offset: Beats.default(0), semitones: z.number().int().min(-24).max(24).default(0) })).min(1).max(512) }),
   z.object({ op: z.literal("place_stems"), lane: Id, block: Id, stems: z.record(z.enum(STEM_ROLES), AssetRef).refine((s) => Object.keys(s).length > 0, "no stems"), idPrefix: Id, muteOriginal: z.boolean().default(true) }),
+  /** Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`), so the range holds whole clips. What plays is unchanged. One undo step. */
+  z.object({ op: z.literal("slice_range"), start: Beats, end: Beats, lanes: z.array(Id).optional(), idPrefix: Id }),
+  /** Remove what plays in a time range (all lanes, or `lanes`); with `channel`, only that track's clips and notes (a shared pattern gets its own copy, never an in-place edit). One undo step. */
+  z.object({ op: z.literal("clear_range"), start: Beats, end: Beats, lanes: z.array(Id).optional(), channel: Id.optional(), idPrefix: Id }),
+  /** Copy a time range (all lanes, or `lanes`) to just after it, or to `to`, over what was there. One undo step. */
+  z.object({ op: z.literal("duplicate_range"), start: Beats, end: Beats, to: Beats.optional(), lanes: z.array(Id).optional(), idPrefix: Id }),
+  /** Insert empty time at a beat: clips, sections and the song end after it move later; a clip across it is cut. One undo step. */
+  z.object({ op: z.literal("insert_time"), at: Beats, beats: Duration, idPrefix: Id }),
+  /** Delete a time range: what plays in it goes; clips, sections and the song end after it move earlier. One undo step. */
+  z.object({ op: z.literal("delete_time"), start: Beats, end: Beats, idPrefix: Id }),
+  /**
+   * An audio file on the playlist (DAW Wave 2, FL-style): a clip at `start` on its own audio track (`channel`, else the track
+   * already playing this asset, else a new one), on `lane` when the span is free there, else on a new lane below it. An empty
+   * lane with no home takes the track as its home. `stretch` follows the song tempo from the measured BPM. One undo step.
+   */
+  z.object({
+    op: z.literal("place_audio"), asset: AssetRef, lane: Id, start: Beats, lengthBeats: Duration, srcIn: z.number().min(0).default(0), srcOut: z.number().positive().optional(),
+    loop: z.boolean().default(false), stretch: z.object({ sourceBpm: z.number().positive(), semitones: z.number().min(-24).max(24).default(0), mode: z.enum(["tape", "stretch"]).default("stretch") }).optional(),
+    name: z.string().max(80).optional(), channel: Id.optional(), idPrefix: Id,
+  }),
 ]);
 export type DomainCommand = z.infer<typeof DomainCommand>;
 
@@ -301,6 +321,8 @@ export function expand(song: Song, c: Command): Primitive[] {
       return out;
     }
     case "commit_oracle_take": return oracleTake(song, c);
+    case "slice_range": case "clear_range": case "duplicate_range": case "insert_time": case "delete_time": return rangeOp(song, c);
+    case "place_audio": return placeAudio(song, c);
     case "new_clip": return newClip(song, c);
     case "set_lane_channel": {
       if (!song.lanes.some((l) => l.id === c.lane)) throw new InvalidCommandError(`No lane ${c.lane}.`);
@@ -479,3 +501,149 @@ function oracleTake(song: Song, c: Extract<DomainCommand, { op: "commit_oracle_t
   }
   return out;
 }
+
+// ---------- DAW Wave 2: time ranges and audio on the playlist ----------
+
+const EPS = 1e-9;
+type RangeCommand = Extract<DomainCommand, { op: "slice_range" | "clear_range" | "duplicate_range" | "insert_time" | "delete_time" }>;
+type AnyBlock = Song["lanes"][number]["blocks"][number];
+
+/** Primitives built against a working copy, so each step sees the ones before it (a slice, then a remove of the sliced part). */
+class Draft {
+  song: Song; out: Primitive[] = [];
+  private used: Set<string>; private n = 0;
+  constructor(song: Song, private prefix: string) {
+    this.song = structuredClone(song);
+    this.used = new Set([...song.lanes.flatMap((l) => [l.id, ...l.blocks.map((b) => b.id)]), ...song.patterns.map((p) => p.id), ...song.channels.map((c) => c.id)]);
+  }
+  push(p: Primitive) { applyPrimitive(this.song, p); this.out.push(p); }
+  /** A fresh id `<prefix>-<tag><n>`: deterministic for the same song and command, never one in use. */
+  id(tag: string): string {
+    let id: string;
+    do id = `${this.prefix}-${tag}${++this.n}`; while (this.used.has(id));
+    this.used.add(id);
+    return id;
+  }
+  lanes(only?: string[]) {
+    if (only) for (const id of only) if (!this.song.lanes.some((l) => l.id === id)) throw new InvalidCommandError(`No lane ${id}.`);
+    return this.song.lanes.filter((l) => !only || only.includes(l.id));
+  }
+}
+const patternLength = (song: Song, id: string, fallback: number) => song.patterns.find((p) => p.id === id)?.lengthBeats ?? fallback;
+const inside = (b: AnyBlock, start: number, end: number) => b.start >= start - EPS && b.start + b.length <= end + EPS;
+
+/** Cut each clip crossing `at` into two: the left keeps its id, the right continues the pattern where the left stopped. */
+function sliceAt(d: Draft, at: number, only?: string[]) {
+  for (const lane of d.lanes(only)) for (const b of [...lane.blocks]) {
+    if (!(b.start < at - EPS && b.start + b.length > at + EPS)) continue;
+    const left = at - b.start, len = patternLength(d.song, b.pattern, b.length);
+    d.push({ op: "update", coll: `lanes/${lane.id}/blocks`, id: b.id, patch: { length: left } });
+    d.push({ op: "add", coll: `lanes/${lane.id}/blocks`, item: { ...structuredClone(b), id: d.id("s"), start: at, length: b.length - left, offset: (b.offset + left) % len } });
+  }
+}
+function removeInside(d: Draft, start: number, end: number, only?: string[]) {
+  for (const lane of d.lanes(only)) for (const b of [...lane.blocks]) if (inside(b, start, end)) d.push({ op: "remove", coll: `lanes/${lane.id}/blocks`, id: b.id });
+}
+/** Move every clip starting at or after `from` by `by` beats; sections and the song end follow. */
+function shiftAfter(d: Draft, from: number, by: number) {
+  for (const lane of d.song.lanes) for (const b of [...lane.blocks]) if (b.start >= from - EPS) d.push({ op: "update", coll: `lanes/${lane.id}/blocks`, id: b.id, patch: { start: Math.max(0, b.start + by) } });
+}
+
+function rangeOp(song: Song, c: RangeCommand): Primitive[] {
+  const d = new Draft(song, c.idPrefix);
+  if (c.op === "insert_time") {
+    sliceAt(d, c.at);
+    shiftAfter(d, c.at, c.beats);
+    for (const sec of [...d.song.sections]) {
+      if (sec.start >= c.at - EPS) d.push({ op: "update", coll: "sections", id: sec.id, patch: { start: sec.start + c.beats } });
+      else if (sec.start + sec.length > c.at + EPS) d.push({ op: "update", coll: "sections", id: sec.id, patch: { length: sec.length + c.beats } });
+    }
+    if (d.song.lengthBeats !== undefined && d.song.lengthBeats > c.at) d.push({ op: "set", field: "lengthBeats", value: d.song.lengthBeats + c.beats });
+    return d.out;
+  }
+  if (!(c.end > c.start + EPS)) throw new InvalidCommandError("A range needs an end after its start.");
+  const lanes = "lanes" in c ? c.lanes : undefined;
+  sliceAt(d, c.start, lanes);
+  sliceAt(d, c.end, lanes);
+  if (c.op === "slice_range") return d.out;
+  if (c.op === "delete_time") {
+    const len = c.end - c.start;
+    removeInside(d, c.start, c.end);
+    shiftAfter(d, c.end, -len);
+    for (const sec of [...d.song.sections]) {
+      const s0 = sec.start, s1 = sec.start + sec.length;
+      if (s0 >= c.start - EPS && s1 <= c.end + EPS) d.push({ op: "remove", coll: "sections", id: sec.id });
+      else if (s0 >= c.end - EPS) d.push({ op: "update", coll: "sections", id: sec.id, patch: { start: s0 - len } });
+      else if (s1 > c.start + EPS) {
+        const kept = Math.max(0, Math.min(s1, c.start) - s0) + Math.max(0, s1 - Math.max(s0, c.end));
+        d.push({ op: "update", coll: "sections", id: sec.id, patch: { start: Math.min(s0, c.start), length: kept } });
+      }
+    }
+    if (d.song.lengthBeats !== undefined && d.song.lengthBeats > c.start) d.push({ op: "set", field: "lengthBeats", value: Math.max(c.start, d.song.lengthBeats - Math.min(len, d.song.lengthBeats - c.start)) });
+    return d.out;
+  }
+  if (c.op === "clear_range") {
+    if (!c.channel) { removeInside(d, c.start, c.end, lanes); return d.out; }
+    if (!song.channels.some((x) => x.id === c.channel)) throw new InvalidCommandError(`No track ${c.channel}.`);
+    const copies = new Map<string, string>(); // source pattern → its copy without the track
+    for (const lane of d.lanes(lanes)) for (const b of [...lane.blocks]) {
+      if (!inside(b, c.start, c.end)) continue;
+      const p = d.song.patterns.find((x) => x.id === b.pattern);
+      if (!p) continue;
+      if (p.kind === "audio") { if (p.channel === c.channel) d.push({ op: "remove", coll: `lanes/${lane.id}/blocks`, id: b.id }); continue; }
+      if (p.kind !== "midi" || !(c.channel in p.notes)) continue;
+      const others = Object.keys(p.notes).filter((k) => k !== c.channel && (p.notes[k]?.length ?? 0) > 0);
+      if (!others.length) { d.push({ op: "remove", coll: `lanes/${lane.id}/blocks`, id: b.id }); continue; }
+      let copy = copies.get(p.id);
+      if (!copy) {
+        copy = d.id("u");
+        const notes = Object.fromEntries(Object.entries(p.notes).filter(([k]) => k !== c.channel));
+        d.push({ op: "add", coll: "patterns", item: { ...structuredClone(p), id: copy, name: `${p.name} (no ${song.channels.find((x) => x.id === c.channel)!.name || c.channel})`, notes, derivedFrom: { source: { pattern: p.id }, transform: "clear-track", settings: { channel: c.channel } } } });
+        copies.set(p.id, copy);
+      }
+      d.push({ op: "update", coll: `lanes/${lane.id}/blocks`, id: b.id, patch: { pattern: copy } });
+    }
+    return d.out;
+  }
+  // duplicate_range: the copy lands at `to` (default: right after the range), over whatever was there.
+  const len = c.end - c.start, to = c.to ?? c.end;
+  if (to < c.end - EPS && to + len > c.start + EPS) throw new InvalidCommandError("The copy would overlap the range it copies. Put it after the range or before it.");
+  const source = d.lanes(lanes).flatMap((l) => l.blocks.filter((b) => inside(b, c.start, c.end)).map((b) => ({ lane: l.id, block: structuredClone(b) })));
+  sliceAt(d, to, lanes);
+  sliceAt(d, to + len, lanes);
+  removeInside(d, to, to + len, lanes);
+  for (const { lane, block } of source) d.push({ op: "add", coll: `lanes/${lane}/blocks`, item: { ...block, id: d.id("d"), start: block.start - c.start + to } });
+  return d.out;
+}
+
+function placeAudio(song: Song, c: Extract<DomainCommand, { op: "place_audio" }>): Primitive[] {
+  const d = new Draft(song, c.idPrefix);
+  const laneIndex = song.lanes.findIndex((l) => l.id === c.lane);
+  if (laneIndex < 0) throw new InvalidCommandError(`No lane ${c.lane}.`);
+  // The track: the one asked for (it must be an audio track), else the track already playing this file, else a new one.
+  let track = c.channel;
+  if (track !== undefined) {
+    if (!song.channels.some((x) => x.id === track && x.kind === "audio")) throw new InvalidCommandError(`${track} is not an audio track.`);
+  } else track = song.patterns.filter((p): p is Extract<Song["patterns"][number], { kind: "audio" }> => p.kind === "audio")
+    .find((p) => p.asset.id === c.asset.id && song.channels.some((x) => x.id === p.channel && x.kind === "audio"))?.channel;
+  const name = (c.name ?? c.asset.id).slice(0, 80);
+  if (track === undefined) {
+    track = d.id("t");
+    d.push({ op: "add", coll: "channels", item: { id: track, name, kind: "audio" } });
+  }
+  const sameStretch = (x?: { sourceBpm: number; semitones: number; mode: string }) => (x === undefined) === (c.stretch === undefined) && (!x || (x.sourceBpm === c.stretch!.sourceBpm && x.semitones === c.stretch!.semitones && x.mode === c.stretch!.mode));
+  let pattern = song.patterns.find((p) => p.kind === "audio" && p.channel === track && p.asset.id === c.asset.id && p.srcIn === c.srcIn && p.srcOut === c.srcOut && p.loop === c.loop && p.lengthBeats === c.lengthBeats && sameStretch(p.stretch))?.id;
+  if (!pattern) {
+    pattern = d.id("p");
+    d.push({ op: "add", coll: "patterns", item: { id: pattern, kind: "audio", name, lengthBeats: c.lengthBeats, asset: structuredClone(c.asset), srcIn: c.srcIn, ...(c.srcOut !== undefined ? { srcOut: c.srcOut } : {}), loop: c.loop, channel: track, ...(c.stretch ? { stretch: c.stretch } : {}) } });
+  }
+  const target = song.lanes[laneIndex]!;
+  let lane = target.id;
+  if (busy(target.blocks, c.start, c.lengthBeats)) {
+    lane = d.id("l");
+    d.push({ op: "add", coll: "lanes", index: laneIndex + 1, item: { id: lane, name, blocks: [], muted: false, channel: track } });
+  } else if (target.channel === null && target.blocks.length === 0) d.push({ op: "update", coll: "lanes", id: lane, patch: { channel: track } });
+  d.push({ op: "add", coll: `lanes/${lane}/blocks`, item: { id: d.id("b"), pattern, start: c.start, length: c.lengthBeats, offset: 0, muted: false } });
+  return d.out;
+}
+

@@ -99,6 +99,9 @@ export const EDITOR_VERBS: Record<string, EditorVerb> = {
     edit("Duplicate track", commands);
   },
   "channel.delete": (t) => { const { song, channel } = subject(t); if (!channel) return; const reason = deleteTrackProblem(song, channel.id); if (reason) synthStore.getState().setNotice(reason); else edit("Delete track", deleteTrackCommands(song, channel.id) ?? []); },
+  // DAW Wave 2 contracts (2026-10-15): lane A implements the range verbs, lane B the bake. Until then they say so plainly.
+  ...Object.fromEntries(["range.duplicate", "range.clear", "range.clear-track", "range.slice", "range.insert-time", "range.delete-time", "clip.bake-tempo"]
+    .map((id) => [id, () => { throw new Error(`${id} is being built (DAW Wave 2).`); }])),
 };
 
 export type EditorTool = "paint" | "select" | "delete" | "slice" | "mute";

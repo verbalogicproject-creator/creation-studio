@@ -126,6 +126,8 @@ const edit = (action: EditAction): CommandHandler => async () => { const problem
 const openExport: CommandHandler = (c) => { needSaved("Export"); c.workspace.getState().open("export"); };
 
 export const fileHandlers: Readonly<Record<string, CommandHandler>> = {
+  // DAW Wave 2 contract: lane D lists the templates (Psy, Empty, Psy starter, From this song) here.
+  "file.new-template": async () => { throw new Error("New from template is being built (DAW Wave 2)."); },
   "file.new": async (c) => {
     const s = songState();
     if (s.songId !== undefined && !s.saved) { host.show({ kind: "new-unsaved" }); return; }

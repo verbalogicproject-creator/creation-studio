@@ -7,7 +7,7 @@ import { keysFor } from "../verbs.ts";
 export const MENU_ORDER = ["File", "Edit", "View", "Transport", "Windows", "Help"] as const;
 /** The File and Help menus read top to bottom in this order; a command not listed keeps its registry order after them. */
 const ORDER: Readonly<Record<string, readonly string[]>> = {
-  File: ["file.new", "file.open", "file.recent", "file.save", "file.saveas", "file.savecollected", "file.import.audio", "file.import.midi", "file.import.project", "file.import.wavetable", "file.import.pack", "file.export", "file.export.mix", "file.export.stems", "file.export.midi", "file.export.project", "file.export.collected", "file.project"],
+  File: ["file.new", "file.new-template", "file.open", "file.recent", "file.save", "file.saveas", "file.savecollected", "file.import.audio", "file.import.midi", "file.import.project", "file.import.wavetable", "file.import.pack", "file.export", "file.export.mix", "file.export.stems", "file.export.midi", "file.export.project", "file.export.collected", "file.project"],
   Help: ["help.shortcuts", "help.journeys", "help.whatsnew", "help.about"],
 };
 /** Menu wording where the window's own title is not the menu item. */

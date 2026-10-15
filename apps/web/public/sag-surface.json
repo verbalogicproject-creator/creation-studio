@@ -1,7 +1,7 @@
 {
   "counts": {
     "windows": 32,
-    "commands": 112,
+    "commands": 120,
     "modules": 41,
     "parameters": 1106
   },
@@ -1415,6 +1415,86 @@
       ],
       "menu": "Edit",
       "keys": "T"
+    },
+    {
+      "id": "c:range.duplicate",
+      "name": "Duplicate range",
+      "words": [
+        "Duplicate range",
+        "range duplicate"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:range.clear",
+      "name": "Clear range",
+      "words": [
+        "Clear range",
+        "range clear"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:range.clear-track",
+      "name": "Clear this track in the range",
+      "words": [
+        "Clear this track in the range",
+        "range clear-track"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:range.slice",
+      "name": "Slice at range edges",
+      "words": [
+        "Slice at range edges",
+        "range slice"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:range.insert-time",
+      "name": "Insert time",
+      "words": [
+        "Insert time",
+        "range insert-time"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:range.delete-time",
+      "name": "Delete time",
+      "words": [
+        "Delete time",
+        "range delete-time"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:clip.bake-tempo",
+      "name": "Bake to tempo",
+      "words": [
+        "Bake to tempo",
+        "clip bake-tempo"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:file.new-template",
+      "name": "New from template…",
+      "words": [
+        "New from template…",
+        "file new-template"
+      ],
+      "menu": "File",
+      "keys": null
     }
   ],
   "modules": [

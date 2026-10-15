@@ -40,3 +40,11 @@ Read at the start of every `/cs-co-planner` session to aim its questions and its
 - **Latency:** "much better, still tiny lag" with the Launchkey after task L and PipeWire 256. Lag matters to the user even when small (taste: latency is felt, not measured).
 - **Accepted as rules, all three at once:** saved means saved, the desk never takes an editor's keys, two clocks (R5–R7). The user accepts engineering rules that come from a real bug quickly.
 - **Builds outside the plan in parallel:** while the coordinator worked, the user ran Grok to extract the Psy Bass and build a VST3, then got it loading in FL Studio. The user moves on several fronts at once; keep plans resumable and say what each front is waiting on.
+
+## Wave 2 planning (2026-10-15)
+
+- **Takes the recommended option when the reasoning is shown** (ranges, loop coupling, audio drops, tempo sync, templates, hum source), and says **"help me decide"** when unsure (the range spread). When asked to decide, decide with reasons and say so in the plan.
+- **FL-native, again:** the time selection is the loop; a dropped file gets its own audio track; Ctrl+B duplicates the selection.
+- **Keeps measuring tools in a wave** (the friction inbox and the journey test stayed when the size gate asked for a cut); cut the small model change (note mute) first. Tooling that shows friction is valued as much as features.
+- **3rd knowledge:** adopted both that reused something already built (Oracle's conform for Bake to tempo; the transcriber's key for the song key); deferred the one that needs new workflow (hum takes per loop pass, after single takes are dependable).
+

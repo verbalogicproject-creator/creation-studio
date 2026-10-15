@@ -107,6 +107,12 @@ Ideas that were **not planned**. They are candidates for the roadmap, not commit
 
 | T32 | **B** | Per-insert taps (LABS §98) | The selection bus and the Ears window (which taps only the master, D2) | **Ears hears the selected track.** The tap the faces already use follows the selection instead of the master | Emerged at the Wave 1 merge, 2026-10-14. **Unverified:** the taps may carry spectra only; Ears needs raw PCM | idea; check the tap payload in Wave 2 |
 
+| T33 | **B** | The coupled time selection and loop (DAW Wave 2) | Humming into the roll (DAW Wave 2) | **Hum over a looping range, a take per pass.** The range loops while you hum; each pass is kept as a take and you keep the best one or combine them | The Wave 2 planning round, 2026-10-15. Comping comes after dependable single takes (G08) | logged, after Wave 2 |
+
+| T34 | **B** | The transcriber's key detection (`packages/synth/src/sing`) | A song with no key, and everything that follows the key (the roll's scale highlight, Oracle's gate) | **A hum sets the song key.** After a hummed take on a key-less song: "Your hum is in F# minor. Set the song key?" | The Wave 2 planning round, 2026-10-15. A hum's key is a guess from a few notes, so it only offers, never sets silently | adopted, DAW Wave 2 lane C |
+
+| T35 | **B** | Oracle's server conform (measure, Signalsmith offline stretch, loop seam; `packages/synth/src/node/conform.ts`) | Audio files dropped onto the playlist (DAW Wave 2) | **Bake any dropped loop to the song tempo.** Live stretch plays it at once; "Bake to tempo" makes a clean, seamed, CPU-free copy through the same pipeline Oracle cells use | The Wave 2 planning round, 2026-10-15. The conform route is Oracle-shaped and needs a small generic entry point | adopted, DAW Wave 2 lane B |
+
 E1 is also third knowledge: the note-scheduled duck + audio blocks.
 
 Worker A also reported "the duck cost no longer grows with playback length, so sessions of hours are possible". That is a fixed defect, not an insight, so it is not logged.

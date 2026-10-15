@@ -9,7 +9,7 @@
 import type { DeskCommand } from "./registry.ts";
 
 /** What a right-click can land on, found from the SAG id under the cursor. */
-export const OBJECT_KINDS = ["lane", "clip", "note", "knob", "strip", "rackrow", "cable", "window", "bench"] as const;
+export const OBJECT_KINDS = ["lane", "clip", "note", "knob", "strip", "rackrow", "cable", "window", "bench", "range"] as const;
 export type DeskObjectKind = (typeof OBJECT_KINDS)[number];
 
 /**
@@ -29,6 +29,8 @@ export type VerbTarget = {
   cable?: string; window?: string;
   /** Where on the playlist the click was, in beats (new clip here). */
   beat?: number;
+  /** DAW Wave 2: a time selection in beats (the ruler drag or a section; the loop mirrors it). */
+  range?: { start: number; end: number };
 };
 
 export const DESK_VERBS: readonly DeskVerb[] = [
@@ -82,11 +84,22 @@ export const DESK_VERBS: readonly DeskVerb[] = [
   { id: "tool.delete", label: "Delete tool", menu: "Edit", sub: "Tools", keys: "D", scope: "editor" },
   { id: "tool.slice", label: "Slice tool", menu: "Edit", sub: "Tools", keys: "C", scope: "editor" },
   { id: "tool.mute", label: "Mute tool", menu: "Edit", sub: "Tools", keys: "T", scope: "editor" },
+  // DAW Wave 2: time ranges (lane A). Ctrl+B stays clip.duplicate: with a time selection it duplicates the range (FL), so
+  // range.duplicate has no key of its own and the scoped key-clash check stays clean.
+  { id: "range.duplicate", label: "Duplicate range", menu: "Edit", sub: "Range" },
+  { id: "range.clear", label: "Clear range", menu: "Edit", sub: "Range" },
+  { id: "range.clear-track", label: "Clear this track in the range", menu: "Edit", sub: "Range" },
+  { id: "range.slice", label: "Slice at range edges", menu: "Edit", sub: "Range" },
+  { id: "range.insert-time", label: "Insert time", menu: "Edit", sub: "Range" },
+  { id: "range.delete-time", label: "Delete time", menu: "Edit", sub: "Range" },
+  // DAW Wave 2: audio clips (lane B) and templates (lane D).
+  { id: "clip.bake-tempo", label: "Bake to tempo", menu: "Edit", sub: "Clip" },
+  { id: "file.new-template", label: "New from template…", menu: "File" },
 ];
 
 /** The verbs each object kind offers, in menu order. Window commands (registry `COMMANDS`) may appear too. */
 export const OBJECT_VERBS: Record<DeskObjectKind, readonly string[]> = {
-  clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
+  clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.bake-tempo", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
   lane: ["lane.open-instrument", "lane.new-clip", "lane.home", "lane.mute", "lane.rename", "lane.add-below", "lane.delete"],
   note: ["note.quantize", "note.delete", "edit.cut", "edit.copy", "edit.paste"],
   knob: ["param.link", "param.modulate", "param.automate", "param.reset", "param.type", "param.ask"],
@@ -95,6 +108,7 @@ export const OBJECT_VERBS: Record<DeskObjectKind, readonly string[]> = {
   cable: ["cable.remove"],
   window: ["window.detach", "window.close", "view.tile"],
   bench: ["view.tile", "view.palette", "view.layout.arrange", "view.layout.mix", "view.layout.sound"],
+  range: ["range.duplicate", "range.clear", "range.clear-track", "range.slice", "range.insert-time", "range.delete-time"],
 };
 
 /**

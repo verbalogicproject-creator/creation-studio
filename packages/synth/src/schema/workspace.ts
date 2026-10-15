@@ -54,7 +54,11 @@ export const Workspace = z.object({
    * The selection bus (DAW Wave 1, design rule R3): the channel, pattern and lane the editors follow. A view, never song
    * data, so undo never moves it. Each part is optional and pruned when its subject is gone.
    */
-  selection: z.object({ channel: Id.optional(), pattern: Id.optional(), lane: Id.optional() }).default({}),
+  selection: z.object({
+    channel: Id.optional(), pattern: Id.optional(), lane: Id.optional(),
+    /** DAW Wave 2: the playlist's time selection in beats (a ruler drag or a section click); the loop mirrors it. */
+    range: z.object({ start: z.number().min(0), end: z.number().min(0) }).refine((r) => r.end > r.start, "A range needs an end after its start.").optional(),
+  }).default({}),
   /** Hotkey overrides by desk command id ("Ctrl+B"); a command not listed uses its default (the FL map, rule R2). "" unbinds. */
   keymap: z.record(z.string().max(40)).default({}),
 });
@@ -87,8 +91,8 @@ function remapRef(r: WindowRef, ids: IdMap): WindowRef {
 /** The workspace with every window reference moved to the new ids. Pure. */
 export function remapWorkspace(ws: Workspace, ids: IdMap): Workspace {
   const win = (w: WindowState): WindowState => ({ ...w, ref: remapRef(w.ref, ids) });
-  const { channel, pattern, lane } = ws.selection;
-  const selection = { ...(channel ? { channel: via(ids.channels, channel) } : {}), ...(pattern ? { pattern: via(ids.patterns, pattern) } : {}), ...(lane ? { lane } : {}) };
+  const { channel, pattern, lane, range } = ws.selection;
+  const selection = { ...(channel ? { channel: via(ids.channels, channel) } : {}), ...(pattern ? { pattern: via(ids.patterns, pattern) } : {}), ...(lane ? { lane } : {}), ...(range ? { range } : {}) };
   return { ...ws, windows: ws.windows.map(win), layouts: ws.layouts.map((l) => ({ ...l, windows: l.windows.map(win) })), selection };
 }
 
@@ -108,8 +112,9 @@ export function pruneWorkspace(ws: Workspace, song: Song): Workspace {
   const windows = ws.windows.filter((w) => refExists(song, w.ref));
   const focused = ws.focused !== undefined && windows.some((w) => w.id === ws.focused) ? ws.focused : undefined;
   const { focused: _f, ...rest } = ws;
-  const { channel, pattern, lane } = ws.selection;
+  const { channel, pattern, lane, range } = ws.selection;
   const selection = {
+    ...(range ? { range } : {}), // time, not a song object: nothing to prune
     ...(channel && song.channels.some((c) => c.id === channel) ? { channel } : {}),
     ...(pattern && song.patterns.some((p) => p.id === pattern) ? { pattern } : {}),
     ...(lane && song.lanes.some((l) => l.id === lane) ? { lane } : {}),

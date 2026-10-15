@@ -41,7 +41,7 @@ function bodyOf(w: WindowState) {
   return Body ? <Body window={w} /> : undefined;
 }
 
-const MENU_LABEL: Record<Route["kind"], string> = { lane: "Lane actions", clip: "Clip actions", note: "Note actions", knob: "Knob actions", strip: "Track actions", rackrow: "Track actions", cable: "Cable actions", window: "Window actions", bench: "Bench actions" };
+const MENU_LABEL: Record<Route["kind"], string> = { lane: "Lane actions", clip: "Clip actions", note: "Note actions", knob: "Knob actions", strip: "Track actions", rackrow: "Track actions", cable: "Cable actions", window: "Window actions", bench: "Bench actions", range: "Range actions" };
 
 export default function Desk({ onBack }: { onBack(): void }) {
   const root = useRef<HTMLDivElement>(null);
