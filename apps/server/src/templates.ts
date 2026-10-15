@@ -32,7 +32,9 @@ export const templateRoutes = new Hono();
 
 type Saved = { id: string; name: string; created: string; song: Song };
 const read = (file: string): Saved | undefined => {
-  const raw = JSON.parse(fs.readFileSync(file, "utf8")) as { id?: unknown; name?: unknown; created?: unknown; song?: unknown };
+  // One damaged or half-written file must not take the whole list down: it is skipped.
+  let raw: { id?: unknown; name?: unknown; created?: unknown; song?: unknown };
+  try { raw = JSON.parse(fs.readFileSync(file, "utf8")) as typeof raw; } catch { return undefined; }
   const song = Song.safeParse(raw.song);
   return song.success && typeof raw.id === "string" && typeof raw.name === "string" && typeof raw.created === "string" ? { id: raw.id, name: raw.name, created: raw.created, song: song.data } : undefined;
 };
