@@ -3,6 +3,7 @@ import { installSag } from "./sag/live.ts";
 import { sagIds } from "./sag/ids.ts";
 import { mountPerformance, performanceKey, releaseAll } from "./performance/controller.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { TransportBar } from "../pages/Synth/parts/TransportBar.tsx";
 import { session, useSession } from "../pages/Synth/session.ts";
 import { COMMANDS, PINNED, WINDOWS } from "./registry.ts";
@@ -16,7 +17,7 @@ import "./windows/index.ts";
 import { windowTitle } from "./titles.ts";
 import { synthStore, useSynth } from "../pages/Synth/store.ts";
 import { commandContext, handleDeskKey, runCommand } from "./commands.ts";
-import { closeAllDetached, openDetached, popupOf, syncDetached } from "./detach.ts";
+import { closeAllDetached, menuPlacement, openDetached, popupOf, syncDetached } from "./detach.ts";
 import { Window } from "./Window.tsx";
 import { CableLayer } from "./cables/CableLayer.tsx";
 import { WiringMode } from "./cables/WiringMode.tsx";
@@ -64,6 +65,8 @@ export default function Desk({ onBack }: { onBack(): void }) {
   const [layoutName, setLayoutName] = useState("");
   const [menu, setMenu] = useState<string>();
   const [context, setContext] = useState<{ x: number; y: number; route: Route }>();
+  /** A right-click in a detached window: the menu is drawn inside that popup, in the popup's own coordinates. */
+  const [popupMenu, setPopupMenu] = useState<{ id: string; x: number; y: number; route: Route }>();
   const keymap = useWorkspace((s) => s.keymap);
   const browserShown = useBrowserShown((s) => s.shown);
   const [error, setError] = useState<string>();
@@ -72,6 +75,20 @@ export default function Desk({ onBack }: { onBack(): void }) {
   const closeContext = useCallback(() => setContext(undefined), []);
   const openPalette = useCallback(() => { setMenu(undefined); setContext(undefined); setPalette(true); }, []);
   const openSave = useCallback(() => { setMenu(undefined); setContext(undefined); setSaveLayout(true); }, []);
+  const closePopupMenu = useCallback(() => setPopupMenu(undefined), []);
+  const openPopupRouted = useCallback((id: string, e: MouseEvent) => {
+    const action = contextAction(e.target as unknown as Probe);
+    if (action === "native" || action === "own") return;
+    e.preventDefault();
+    if (action !== "route") return;
+    const view = popupOf(id)?.view;
+    const state = workspaceStore.getState();
+    const owner = state.windows.find((w) => w.id === id);
+    const route = routeOf(e.target as unknown as Probe, synthStore.getState().song, owner && { id: owner.id, type: owner.type });
+    selectOnBus(route.select);
+    setMenu(undefined); setContext(undefined);
+    setPopupMenu({ id, ...menuPlacement(view ?? window, e), route });
+  }, []);
   // Detach: the popup is opened from the click (a browser refuses it otherwise). Its keys go to the desk's command map.
   const detach = useCallback((w: WindowState, windowTitle: string): boolean => {
     const element = root.current;
@@ -79,6 +96,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
     const popup = openDetached({
       id: w.id, title: windowTitle, rect: w,
       onKey: (e) => e.type === "keyup" ? performanceKey(e, false) : handleDeskKey(e, element, commandContext(openPalette, openSave), true),
+      onContextMenu: (e) => openPopupRouted(w.id, e),
       onBlur: releaseAll,
       onClosed: () => workspaceStore.getState().attach(w.id),
     });
@@ -86,7 +104,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
     setError(undefined);
     workspaceStore.getState().detach(w.id);
     return true;
-  }, [openPalette, openSave]);
+  }, [openPalette, openSave, openPopupRouted]);
   const detachById = useCallback((id: string): boolean => {
     const w = workspaceStore.getState().windows.find((x) => x.id === id);
     if (!w) throw new Error("That window is not open.");
@@ -110,7 +128,10 @@ export default function Desk({ onBack }: { onBack(): void }) {
     setMenu(undefined);
     setContext({ x: Math.max(0, Math.min(e.clientX - (rect?.left ?? 0), size.w - 260)), y: Math.max(0, Math.min(e.clientY - (rect?.top ?? 0), size.h - 260)), route });
   }, [size.w, size.h]);
+  // A right-click inside a popup reaches this tree through the portal; the popup's own listener (detach.ts) already answered it.
+  const inPopup = (e: React.MouseEvent) => (e.target as Node).ownerDocument !== document;
   const contextCapture = (e: React.MouseEvent) => {
+    if (inPopup(e)) return;
     const action = contextAction(e.target as unknown as Probe);
     if (action === "native" || action === "own") return;
     e.preventDefault();
@@ -122,6 +143,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
   // with no popup (the desk was left and reopened) is docked again.
   useEffect(() => {
     syncDetached(windows);
+    setPopupMenu((m) => m && windows.some((w) => w.id === m.id && w.detached) ? m : undefined);
     for (const w of windows) if (w.detached && !popupOf(w.id)) workspaceStore.getState().attach(w.id);
   }, [windows]);
   useEffect(() => closeAllDetached, []);
@@ -155,7 +177,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
     element.addEventListener("keydown", keys, true); element.addEventListener("desk-command-error", failed);
     return () => { doc.removeEventListener("keyup", release); doc.removeEventListener("keydown", orphan); element.removeEventListener("keydown", keys, true); element.removeEventListener("desk-command-error", failed); };
   }, [openPalette, openSave]);
-  return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1} onContextMenuCapture={contextCapture} onContextMenu={(e) => { if (!e.defaultPrevented && contextAction(e.target as unknown as Probe) !== "native") { e.preventDefault(); openRouted(e); } }}>
+  return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1} onContextMenuCapture={contextCapture} onContextMenu={(e) => { if (!inPopup(e) && !e.defaultPrevented && contextAction(e.target as unknown as Probe) !== "native") { e.preventDefault(); openRouted(e); } }}>
     <div className="desk-transport" data-pinned={PINNED.transport?.join(",")}>
       <span className="desk-brand"><img src={BRAND.wordmark} alt={APP_NAME} height={26} /></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
     </div>
@@ -191,6 +213,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
         <button type="submit">Save layout</button><button type="button" onClick={() => { setSaveLayout(false); focusBench(); }}>Cancel</button>
       </form></div>}
     </div></div></main>
+    {popupMenu && popupOf(popupMenu.id) && createPortal(<ContextMenu label={MENU_LABEL[popupMenu.route.kind]} commands={menuFor(popupMenu.route.kind)} keymap={keymap} onRun={(id) => run(id, popupMenu.route.target)} onClose={closePopupMenu} x={popupMenu.x} y={popupMenu.y} />, popupOf(popupMenu.id)!.container)}
     <MenuHost />
     <ValueEntry />
     <SelectionMarks root={root} />

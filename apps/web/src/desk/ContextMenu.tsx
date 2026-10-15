@@ -11,15 +11,17 @@ export function ContextMenu({ commands, onRun, onClose, label, x, y, keymap = {}
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const before = document.activeElement;
+    // The menu may be drawn in a popup's document: use the document it is in, not the main page's.
+    const doc = ref.current?.ownerDocument ?? document;
+    const before = doc.activeElement;
     ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
     const outside = (e: PointerEvent) => { if (e.target instanceof Node && !ref.current?.contains(e.target)) onClose(); };
-    document.addEventListener("pointerdown", outside);
-    return () => { document.removeEventListener("pointerdown", outside); if (before instanceof HTMLElement && before.isConnected) before.focus(); };
+    doc.addEventListener("pointerdown", outside);
+    return () => { doc.removeEventListener("pointerdown", outside); if (before instanceof HTMLElement && before.isConnected) before.focus(); };
   }, [onClose]);
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const i = buttons.indexOf((ref.current?.ownerDocument ?? document).activeElement as HTMLButtonElement);
     if (e.key === "Escape" || e.key === "Tab") { e.stopPropagation(); onClose(); }
     if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
       e.preventDefault(); e.stopPropagation();

@@ -93,6 +93,21 @@ export function forwardKeys(doc: Pick<Document, "addEventListener" | "removeEven
   return () => { doc.removeEventListener("keydown", listener, true); doc.removeEventListener("keyup", listener); };
 }
 
+/**
+ * Right-click in a popup. The desk's context menu belongs to the main bench; a click in a popup has no bench, so the popup's
+ * document gets its own listener and the desk answers with a menu drawn inside the popup. Returns the function that removes it.
+ */
+export function forwardContextMenu(doc: Pick<Document, "addEventListener" | "removeEventListener">, handle: (event: MouseEvent) => unknown): () => void {
+  const listener = (event: MouseEvent) => { handle(event); };
+  doc.addEventListener("contextmenu", listener, true);
+  return () => { doc.removeEventListener("contextmenu", listener, true); };
+}
+
+/** Where a menu opens in the popup's own coordinates: at the pointer, kept inside the popup's viewport. */
+export function menuPlacement(view: { innerWidth: number; innerHeight: number }, at: { clientX: number; clientY: number }, size = 260): { x: number; y: number } {
+  return { x: Math.max(0, Math.min(at.clientX, view.innerWidth - size)), y: Math.max(0, Math.min(at.clientY, view.innerHeight - size)) };
+}
+
 // ---- The popup ----------------------------------------------------------------------------------------------------------
 
 /** `window.open` features for a popup sized to the desk window (inner size, with a floor so it stays usable). */
@@ -111,6 +126,8 @@ export type OpenOptions = {
   id: string; title: string; rect: { w: number; h: number };
   /** The popup's keydown and keyup handler (desk commands and held notes). */
   onKey(event: KeyboardEvent): unknown;
+  /** A right-click in the popup (the desk draws its context menu inside the popup). */
+  onContextMenu?(event: MouseEvent): unknown;
   /** Release held notes when focus leaves or the popup closes. */
   onBlur?(): void;
   /** The user closed the popup (or it went away): the window comes back. */
@@ -134,9 +151,11 @@ export function openDetached(o: OpenOptions): DetachedPopup | undefined {
   doc.body.className = "desk";
   const container = doc.createElement("div");
   container.className = "desk-detached";
+  container.style.position = "relative";
   doc.body.append(container);
   const styles = copyStyles(document as unknown as StyleDoc, doc as unknown as StyleDoc);
   const stopKeys = forwardKeys(doc, o.onKey);
+  const stopMenu = o.onContextMenu ? forwardContextMenu(doc, o.onContextMenu) : () => {};
   const lostFocus = () => o.onBlur?.();
   view.addEventListener("blur", lostFocus);
   let done = false;
@@ -145,7 +164,7 @@ export function openDetached(o: OpenOptions): DetachedPopup | undefined {
     done = true;
     view.removeEventListener("pagehide", onHide); view.removeEventListener("blur", lostFocus);
     lostFocus();
-    stopKeys(); styles.stop();
+    stopKeys(); stopMenu(); styles.stop();
     popups.delete(o.id);
     if (!byUser && !view.closed) view.close();
     changed();
