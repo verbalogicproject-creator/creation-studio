@@ -34072,6 +34072,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 126,
+        "title": "Task L2: a \"key to ear\" readout and a 10 ms monitor floor on the PC (2026-10-15, follows §124)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::126",
+      "lines": [
+        1671,
+        1676
+      ],
+      "name": "LABS §126: Task L2: a \"key to ear\" readout and a 10 ms monitor floor on the PC (2026-10-15, follows §124)",
+      "qualname": "126",
+      "source_hash": "sha256:6a9c571b5a97af80283362f142ea686fb338b4252bc3ca86f5695a2294213c8d",
+      "summary": "Task L2: a \"key to ear\" readout and a 10 ms monitor floor on the PC (2026-10-15, follows §124)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 13,
         "title": "The two projects are converging into one media studio"
       },
