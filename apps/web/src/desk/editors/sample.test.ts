@@ -7,9 +7,13 @@ import { toWavAsset } from "../../pages/Synth/samplesApi.ts";
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 describe("sample drop resolution", () => {
   it("takes pack files through the phone picker path and keeps the licence", async () => {
+    // A one-shot: the DSP finds no confident tempo, so the drop keeps its natural speed (no `tempo`).
+    const measure = vi.fn(async () => new Response(JSON.stringify({ bpm: null, confidence: 0.1, duration: 0.3 })));
+    vi.stubGlobal("fetch", measure);
     const sample = await droppedSample({ kind: "pack-file", pack: "pack1", path: "drums/clap.wav", midi: false });
     expect(takePackFile).toHaveBeenCalledWith("pack1", "drums/clap.wav");
-    expect(sample).toEqual({ name: "Clap", asset: { id: "taken", provider: "pack", licence: "pack licence" } });
+    expect(measure).toHaveBeenCalledWith("/api/conform/measure", expect.objectContaining({ method: "POST", body: JSON.stringify({ asset: "taken" }) }));
+    expect(sample).toEqual({ name: "Clap", asset: { id: "taken", provider: "pack", licence: "pack licence" }, duration: 0.3 });
   });
   it("uses library picker WAV conversion and preserves the parent asset", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ id: "mp3-original", title: "Clap", mime: "audio/mpeg", kind: "sfx", model: "upload", meta: {}, parentId: null, duration: 0.3 }))));

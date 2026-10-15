@@ -10,6 +10,7 @@ import { headNode } from "../../pages/Synth/params.ts";
 import { freshIds, gridBeats, quantizeCommand } from "../../pages/Synth/roll.ts";
 import { PALETTE, deleteTrackCommands, deleteTrackProblem, duplicateTrackCommand, renameTrackCommand, setColourCommand } from "../../pages/Synth/tracks.ts";
 import { newClip, openChannelNotes, openEditorTarget, openInstrument } from "./actions.ts";
+import { bakeTempo } from "./bake.ts";
 import { memoryFor } from "./memory.ts";
 
 export type EditorVerb = (target?: VerbTarget) => void | Promise<void>;
@@ -112,7 +113,7 @@ export const EDITOR_VERBS: Record<string, EditorVerb> = {
   "range.slice": (t) => editRange("slice", t),
   "range.insert-time": (t) => editRange("insert-time", t),
   "range.delete-time": (t) => editRange("delete-time", t),
-  "clip.bake-tempo": () => { throw new Error("clip.bake-tempo is being built (DAW Wave 2)."); },
+  "clip.bake-tempo": bakeTempo,
 };
 
 export type EditorTool = "paint" | "select" | "delete" | "slice" | "mute";
