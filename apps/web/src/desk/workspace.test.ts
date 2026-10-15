@@ -52,3 +52,40 @@ describe("workspace persistence", () => {
     s.browserWidthTo(10); expect(store.getState().browserWidth).toBe(240);
   });
 });
+
+// Rule R5, saved means saved: a key added to the Workspace schema must travel through snapshotOf, storage and a reload.
+describe("every Workspace key is saved (R5)", () => {
+  const win = { id: "w1", type: "mixer", ref: { kind: "song" as const }, x: 12, y: 34, w: 500, h: 300, z: 3, minimised: true, maximised: false, scale: 1.5 as const, detached: false };
+  // Required<Workspace>: a new schema key will not compile here until the test gives it a non-default value.
+  const full: Required<Workspace> = {
+    version: Workspace.parse({}).version,
+    windows: [win],
+    focused: "w1",
+    layouts: [{ name: "Mix", windows: [{ ...win, id: "w2" }] }],
+    cableMode: "off",
+    browserWidth: 260,
+    snap: false,
+    selection: { channel: "kick", pattern: "roll", lane: "L1", range: { start: 4, end: 12 } },
+    keymap: { "view.snap": "Ctrl+B" },
+  };
+  it("the test sets every schema key to a non-default value", () => {
+    const defaults = Workspace.parse({}) as Record<string, unknown>;
+    for (const key of Object.keys(Workspace.shape)) {
+      expect(Object.keys(full), key).toContain(key);
+      if (key !== "version") expect(full[key as keyof Workspace], key).not.toEqual(defaults[key]);
+    }
+    expect(Object.keys(full).sort()).toEqual(Object.keys(Workspace.shape).sort());
+  });
+  it("snapshotOf keeps exactly the schema's keys, and every value", () => {
+    const snap = snapshotOf(Workspace.parse(full));
+    expect(Object.keys(snap).sort()).toEqual(Object.keys(Workspace.shape).sort());
+    expect(snap).toEqual(full);
+  });
+  it("every key survives the store's save and a reload", () => {
+    const { store, storage } = rig(); store.getState().switchSong("song-r5");
+    store.setState({ ...full });
+    const reloaded = createWorkspaceStore(storage); reloaded.getState().switchSong("song-r5");
+    expect(snapshotOf(reloaded.getState())).toEqual(full);
+  });
+});
+
