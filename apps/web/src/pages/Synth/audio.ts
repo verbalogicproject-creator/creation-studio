@@ -808,7 +808,9 @@ export function armSelected(channelId: string) {
   wantArm(channelId);
 }
 export function releaseArm(channelId: string) {
-  setLive({ wanted: armNext(useLive.getState().wanted, { kind: "release", channel: channelId }) ?? selectedArm });
+  // The selected track is the fallback only while it still exists (a deleted track is never re-armed).
+  const fallback = selectedArm !== null && synthStore.getState().song.channels.some((c) => c.id === selectedArm && c.instrument !== undefined) ? selectedArm : null;
+  setLive({ wanted: armNext(useLive.getState().wanted, { kind: "release", channel: channelId }) ?? fallback });
   void syncArm();
 }
 /** "Tap to try again" after the guard switched live playing off. */

@@ -115,6 +115,10 @@ export function handleDeskKey(event: KeyboardEvent, root: HTMLElement, context: 
   if (performanceKey(event, true)) return true;
   if (event.repeat) return false;
   if (elementOf(event.target)?.closest('[role="menu"], [role="dialog"]')) return false;
+  // Controls that answer these keys themselves: a focused button's Enter is its click; the playlist's section chips and
+  // song-end handle delete or rename on Delete and Enter.
+  if (event.key === "Enter" && elementOf(event.target)?.closest('button, a[href], select, [role="button"]')) return false;
+  if (["Delete", "Backspace", "Enter"].includes(event.key) && elementOf(event.target)?.closest('[data-ctl^="playlist.section."], [data-ctl="playlist.end"]')) return false;
   const workspace = context.workspace.getState();
   const command = resolveKey(event, { keymap: workspace.keymap, focused: workspace.windows.find((w) => w.id === workspace.focused)?.type, pianoArmed: usePerformance.getState().keys });
   if (!command) return false;

@@ -161,6 +161,13 @@ describe("the adaptive ahead floor (policy)", () => {
     for (let t = 32_000; t < 200_000; t += 10_000) f.update(t, 2);
     expect(f.ms).toBe(30);
   });
+  it("with learn, a second underrun inside the settle window (the same burst) does not lock the floor up", () => {
+    const f = new AheadFloor({ minMs: 20, maxMs: 500, raiseMs: 10, lowerMs: 5, settleMs: 200, cleanMs: 10_000, learn: true });
+    f.update(0, 0);
+    expect(f.update(1000, 1)).toBe(30);
+    expect(f.update(1100, 2)).toBe(30); // same burst
+    expect(f.update(11_100, 2)).toBe(25); // still falls to what it learned (20 ran dry, so 25)
+  });
 
   it("is deterministic: the same numbers give the same floor", () => {
     const run = () => {

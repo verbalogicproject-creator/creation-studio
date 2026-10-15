@@ -126,7 +126,7 @@ export function foldOracleTake(states: readonly OracleState[], ctx: OracleTakeCo
   for (const state of states) {
     if (state.oracle !== ctx.channel) continue;
     if (state.kind === "reset") {
-      const end = state.frame;
+      const end = state.heardFrame ?? state.frame; // a seek's reset ends the take where it was last heard
       for (const launch of open.values()) append(launches, launch, end, ctx);
       open.clear();
       continue;
@@ -194,4 +194,10 @@ export function stopOracleTake(channel: string): boolean {
   const launches = foldOracleTake(take.states, { ...take.context, endFrame });
   if (!launches.length) return false;
   return take.store.getState().edit("Record Oracle take", [{ op: "commit_oracle_take", oracle: channel, idPrefix: take.idPrefix(), launches }]);
+}
+
+/** Drop every armed take without an edit: the song or the transport it was recorded against is gone (a song switch, audio teardown). */
+export function discardOracleTakes(): void {
+  for (const take of active.values()) take.unsubscribe?.();
+  active.clear();
 }

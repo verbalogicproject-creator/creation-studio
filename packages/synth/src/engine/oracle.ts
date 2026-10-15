@@ -21,6 +21,8 @@ export type OraclePlaying = {
 export type OracleState = {
   type: "oracle-state"; oracle: string; key: string; kind: OracleOperation["kind"] | "ended" | "reset";
   requestedFrame: number; frame: number; playing: OraclePlaying[];
+  /** A seek's reset only: the last audible frame on the old clock, where a recorded take ends (`frame` is the new position the lights use). */
+  heardFrame?: number;
 };
 type Current = { state: OraclePlaying; play: AudioPlay };
 type MixVoice = { row: string; play: AudioPlay; envelope: (frame: number) => number; retire: number; stopped?: number };

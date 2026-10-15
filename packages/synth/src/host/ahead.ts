@@ -68,9 +68,12 @@ export class AheadFloor {
     if (underruns > this.seen) {
       this.seen = underruns;
       this.lastEvent = nowMs;
-      if (o.learn) this.learned = Math.min(o.maxMs, Math.max(this.learned, this.floor + o.lowerMs));
       if (nowMs - this.lastRaise >= o.settleMs && this.floor < o.maxMs) {
+        // Learn only from a real rise, from the floor that ran dry, and never above the new floor (a second underrun of the same
+        // burst must not lock the floor up).
+        const dry = this.floor;
         this.floor = Math.min(o.maxMs, this.floor + o.raiseMs);
+        if (o.learn) this.learned = Math.min(this.floor, Math.max(this.learned, dry + o.lowerMs));
         this.lastRaise = nowMs;
       }
     } else if (this.floor > this.learned && nowMs - this.lastEvent >= o.cleanMs) {

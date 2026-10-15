@@ -2,7 +2,7 @@ import { applyCommands, type Song } from "@creation-studio/synth";
 import type { OraclePlaying, OracleState } from "@creation-studio/synth/browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addOracleTrackCommands } from "./addtrack.ts";
-import { foldOracleTake, recordOracleState, startOracleTake, stopOracleTake, type OracleTakeContext } from "./oraclerec.ts";
+import { discardOracleTakes, foldOracleTake, recordOracleState, startOracleTake, stopOracleTake, type OracleTakeContext } from "./oraclerec.ts";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
 
@@ -48,6 +48,15 @@ describe("foldOracleTake", () => {
       { cell: "c2", start: 0, length: 4, offset: 0, semitones: 0 },
       { cell: "c3", start: 2, length: 2, offset: 0, semitones: 0 },
     ]);
+  });
+
+  it("a seek's reset ends the take where it was last heard (heardFrame), not at the new position", () => {
+    const song = oracleSong();
+    const launches = foldOracleTake([
+      state("launch", 0, [playing("drums", "c1", 0)]),
+      { ...state("reset", 0), heardFrame: 30 }, // sought back to the start after 3 s of drums
+    ], context(song));
+    expect(launches).toEqual([{ cell: "c1", start: 0, length: 3, offset: 0, semitones: 0 }]);
   });
 
   it("splits a launch crossing the playlist loop and advances its pattern offset", () => {
@@ -131,5 +140,15 @@ describe("Oracle take lifecycle", () => {
     recordOracleState(state("launch", 0, [playing("drums", "c1", 0)]));
     expect(stopOracleTake("oracle1")).toBe(true);
     expect(store.getState().undoStack).toHaveLength(1);
+  });
+  it("a discarded take (a song switch) writes nothing, and the next arm starts a fresh take", () => {
+    const store = createSynthStore(oracleSong());
+    startOracleTake("oracle1", { store, sampleRate: 10, endFrame: () => 20 });
+    recordOracleState(state("launch", 0, [playing("drums", "c1", 0)]));
+    discardOracleTakes();
+    expect(stopOracleTake("oracle1")).toBe(false);
+    startOracleTake("oracle1", { store, sampleRate: 10, endFrame: () => 20 });
+    expect(stopOracleTake("oracle1")).toBe(false); // the old launch did not travel into the new take
+    expect(store.getState().undoStack).toHaveLength(0);
   });
 });

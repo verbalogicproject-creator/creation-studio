@@ -164,7 +164,7 @@ import { oracleOf, oracleOpenChannels, oraclePlay, onOracleWindows, setOracleSes
 import { oracleApi, type OracleSubmission } from "./oracleApi.ts";
 import { planCommands, planWarmUp } from "./oracleplan.ts";
 import { createOracleRefill } from "./oraclerefill.ts";
-import { recordOracleState, startOracleTake, stopOracleTake } from "./oraclerec.ts";
+import { discardOracleTakes, recordOracleState, startOracleTake, stopOracleTake } from "./oraclerec.ts";
 
 export type OracleTransport = Pick<Transport, "oracle" | "onOracleState" | "monitorOracle" | "audibleFrame" | "appliedValue">;
 let oracleTransport: OracleTransport | undefined, oracleRate = 48000;
@@ -197,7 +197,7 @@ export function setOracleTransport(transport?: OracleTransport, sampleRate = 480
   oraclePending.length = 0; oracleStates.clear(); oracleChance.clear(); oraclePlay.clear();
   for (const refill of oracleRefills.values()) refill.stop();
   oracleTransport = transport; oracleRate = sampleRate;
-  if (!transport) return;
+  if (!transport) { discardOracleTakes(); oracleArmed.clear(); return; }
   oracleOff = transport.onOracleState((state) => {
     for (const listener of oracleStateListeners) listener(state);
     if (!useAudio.getState().playing && state.kind !== "reset") return;
@@ -316,6 +316,7 @@ useAudio.subscribe((a, previous) => {
 });
 synthStore.subscribe((s, previous) => {
   if (s.song.id !== previous.song.id) {
+    discardOracleTakes(); // a take armed on the old song must never be committed to this one
     for (const job of oracleWarm.values()) job.batch?.cancel();
     oracleWarm.clear(); oracleEnabled.clear();
     for (const refill of oracleRefills.values()) refill.stop();
@@ -339,7 +340,9 @@ async function oracleSend(msg: OracleMessage): Promise<boolean> {
   if (msg.kind === "launch" && !grid.cells.some((c) => c.id === msg.cell && c.status === "ready")) return false;
   if (msg.kind === "stop" && msg.row !== undefined && !grid.rows.some((r) => r.id === msg.row)) return false;
   if (msg.kind === "scene" && !grid.cells.some((c) => c.col === msg.col && c.status === "ready")) return false;
+  const songId = synthStore.getState().song.id;
   if (useAudio.getState().status !== "ready" && !(await startAudio())) return false;
+  if (synthStore.getState().song.id !== songId) return false; // the song changed while the engine started
   if (!oracleTransport) throw new Error("Oracle transport attachment is missing: audio.ts must call setOracleTransport after creating its transport.");
   if (msg.kind !== "stop" && !useAudio.getState().playing) play();
   oracleTransport.oracle(msg);

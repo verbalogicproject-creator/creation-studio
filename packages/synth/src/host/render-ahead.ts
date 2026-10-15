@@ -81,6 +81,8 @@ export class RenderAhead {
   /** Shared monitoring: the armed channel, its own (short) floor, the held notes and the repeat grid. */
   private monitored: { channel: string; floor: AheadFloor; held: Map<number, number>; repeat: number } | undefined;
   private monitorFloor: { minMs: number; floor: AheadFloor } | undefined;
+  /** During a seek: the audible song frame the Oracle reset is stamped with. */
+  private resetAt: number | undefined;
   private clock: () => number;
   readonly chunk: number;
   private buf: Float32Array[];
@@ -200,13 +202,15 @@ export class RenderAhead {
   monitor(channelId: string | null, aheadMs: number = MONITOR_AHEAD.minMs) {
     const flags = this.v.flags;
     if (channelId === null) {
-      if (this.monitored) this.liveEvent(LIVE_NOTE.ALL_OFF);
+      this.releaseHeld();
       this.monitored = undefined;
       Atomics.store(flags, FLAG.MONITOR, 0);
       this.tuneAhead();
       return;
     }
     if (!this.compiled.channels[channelId]?.instrument) throw new Error(`Track ${channelId} has no instrument to play.`);
+    if (this.monitored?.channel === channelId) return;
+    this.releaseHeld();
     const ringMs = ((this.v.cap - this.chunk) / this.init.sampleRate) * 1000;
     // The short floor is kept across track switches and re-arms (it has learned what this device holds), unless asked for another minimum.
     if (!this.monitorFloor || this.monitorFloor.minMs !== aheadMs) this.monitorFloor = { minMs: aheadMs, floor: new AheadFloor({ ...MONITOR_AHEAD, minMs: aheadMs, maxMs: ringMs }) };
@@ -219,6 +223,15 @@ export class RenderAhead {
     const fallbacks = this.core.stretchFallbacks;
     const patterns = new Map(this.song.lanes.flatMap((l) => l.blocks.map((b) => [b.id, b.pattern] as const)));
     return { count: fallbacks.length, latest: fallbacks.slice(-5).map((f) => ({ ...f, patternId: patterns.get(f.blockId) })) };
+  }
+
+  /**
+   * Note-offs for the notes still held on the monitored channel, before it changes: never an all-notes-off (CC 123), which an Oracle
+   * unit reads as "stop every row" (engine/oracle.ts), so closing its window or arming another track never stops the grid.
+   */
+  private releaseHeld() {
+    const m = this.monitored;
+    if (m) for (const note of [...m.held.keys()]) this.liveEvent(LIVE_NOTE.OFF, note);
   }
 
   /** The monitored channel, or undefined. */
@@ -437,7 +450,7 @@ export class RenderAhead {
   private resetOracle(key: string) {
     const old = this.oracleStates.get(key);
     this.oracleStates.delete(key);
-    if (old?.playing.length) this.init.onOracleState?.({ ...old, kind: "reset", frame: this.songFrame, requestedFrame: this.songFrame, playing: [] });
+    if (old?.playing.length) this.init.onOracleState?.({ ...old, kind: "reset", frame: this.songFrame, requestedFrame: this.songFrame, playing: [], ...(this.resetAt !== undefined ? { heardFrame: this.resetAt } : {}) });
   }
 
   /** A new engine: the analysis taps follow it. */
@@ -536,7 +549,10 @@ export class RenderAhead {
   /** Start a new epoch at `beat`: fresh engine state with the live values restored; the player drops what it had buffered. */
   seek(beat: number) {
     for (let i = 0; i < this.v.voiceStamps.length; i++) Atomics.store(this.v.voiceStamps, i, -1n);
+    // Oracle's reset carries the audible frame too: a recorded take's last slice ends there, while the lights follow the new position.
+    this.resetAt = audibleFrame(this.v);
     this.startEngine(beat);
+    this.resetAt = undefined;
     const written = load(this.v, RING.WRITTEN);
     store(this.v, RING.EPOCH_START, written);
     store(this.v, RING.SONG_FRAME, this.songFrame);

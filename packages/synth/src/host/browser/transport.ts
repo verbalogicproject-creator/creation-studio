@@ -179,6 +179,12 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const spectrumSlots: (string | null)[] = Array.from({ length: SPEC_ROWS.SLOTS }, () => null);
   /** How the armed channel is heard: "shared" through the song's own engine (the default, LABS §66), or "light" (the dry engine on the audio thread). */
   let armMode: "shared" | "light" = "shared";
+  let oracleMonitor: string | null = null;
+  let posted: string | null | undefined;
+  const postMonitor = () => {
+    const channel = armed !== null && armMode === "shared" ? armed : oracleMonitor;
+    if (channel !== posted) { posted = channel; worker.postMessage({ type: "monitor", channel }); }
+  };
   /** A live note for the armed channel, by the way it is monitored. */
   const live = (kind: number, a = 0, b = 0, c = 0) => {
     if (armMode === "shared") { worker.postMessage({ type: "live", kind, a, b, c }); return true; }
@@ -526,22 +532,24 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       oracleListeners.add(listener);
       return () => { oracleListeners.delete(listener); };
     },
-    /** Window visibility enables the same 20 ms shared monitor as arm(). */
-    monitorOracle(channelId: string | null) { worker.postMessage({ type: "monitor", channel: channelId }); },
+    /**
+     * Window visibility enables the same 20 ms shared monitor as arm(). One owner for the Worker's monitored channel: the armed
+     * track (shared) wins, an open Oracle window is the fallback, so neither can leave the other's keys silent or held.
+     */
+    monitorOracle(channelId: string | null) { oracleMonitor = channelId; postMonitor(); },
     async arm(channelId: string | null, mode: "shared" | "light" = "shared"): Promise<boolean> {
-      // Whatever was armed stops first, on the path it used.
+      // Whatever was armed stops first, on the path it used (the shared monitor is re-posted below, so an Oracle window keeps it).
       if (armed !== null) {
-        if (armMode === "shared") worker.postMessage({ type: "monitor", channel: null });
-        else node.port.postMessage({ type: "disarm" });
+        if (armMode !== "shared") node.port.postMessage({ type: "disarm" });
         armed = null; liveCompiled = undefined;
       }
-      if (channelId === null) return true;
+      if (channelId === null) { postMonitor(); return true; }
       armMode = mode;
-      if (mode === "light") return armChannel(channelId);
+      if (mode === "light") { postMonitor(); return armChannel(channelId); }
       // Shared (LABS §66, the user's choice): the Worker's engine plays the notes through the whole song at a short render-ahead.
-      if (!keys?.channels[channelId]?.instrument) return false;
-      worker.postMessage({ type: "monitor", channel: channelId });
+      if (!keys?.channels[channelId]?.instrument) { postMonitor(); return false; }
       armed = channelId; disarmReason = "";
+      postMonitor();
       return true;
     },
     /**

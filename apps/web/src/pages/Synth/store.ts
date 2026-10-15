@@ -389,7 +389,7 @@ export function useSynth<T>(selector: (state: SynthState) => T): T {
 
 director.registerState("song", () => {
   const s = synthStore.getState();
-  return { id: s.song.id, revision: s.song.revision, savedRevision: s.savedRevision, tracks: s.song.channels.map((c) => ({ id: c.id, name: c.name, module: headNode(c)?.module.id ?? null })) };
+  return { id: s.song.id, revision: s.song.revision, savedRevision: s.savedRevision, tracks: s.song.channels.map((c) => ({ id: c.id, name: c.name, module: headNode(c)?.module.id ?? null })), undo: s.undoStack.slice(-5).map((e) => e.label), redo: s.redoStack.slice(-5).map((e) => e.label) };
 });
 synthStore.subscribe((s, previous) => {
   if (s.error && s.error !== previous.error) rememberProblem(s.error);

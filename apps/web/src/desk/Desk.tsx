@@ -147,11 +147,15 @@ export default function Desk({ onBack }: { onBack(): void }) {
     const keys = (e: KeyboardEvent) => handleDeskKey(e, element, commandContext(openPalette, openSave));
     const release = (e: KeyboardEvent) => performanceKey(e, false);
     const failed = (e: Event) => { const detail: unknown = (e as CustomEvent<unknown>).detail; setError(detail instanceof Error ? detail.message : String(detail)); };
-    element.ownerDocument.addEventListener("keyup", release);
+    // When a re-render removes the focused control (an undo that closes a clip's editor), focus falls to the page body and keys
+    // would no longer reach the desk: with nothing focused, the desk still answers them (Ctrl+Z twice in a row).
+    const doc = element.ownerDocument;
+    const orphan = (e: KeyboardEvent) => { if (e.target === doc.body || e.target === doc.documentElement) handleDeskKey(e, element, commandContext(openPalette, openSave), true); };
+    doc.addEventListener("keyup", release); doc.addEventListener("keydown", orphan);
     element.addEventListener("keydown", keys, true); element.addEventListener("desk-command-error", failed);
-    return () => { element.ownerDocument.removeEventListener("keyup", release); element.removeEventListener("keydown", keys, true); element.removeEventListener("desk-command-error", failed); };
+    return () => { doc.removeEventListener("keyup", release); doc.removeEventListener("keydown", orphan); element.removeEventListener("keydown", keys, true); element.removeEventListener("desk-command-error", failed); };
   }, [openPalette, openSave]);
-  return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1} onContextMenuCapture={contextCapture} onContextMenu={(e) => { if (!e.defaultPrevented) { e.preventDefault(); openRouted(e); } }}>
+  return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1} onContextMenuCapture={contextCapture} onContextMenu={(e) => { if (!e.defaultPrevented && contextAction(e.target as unknown as Probe) !== "native") { e.preventDefault(); openRouted(e); } }}>
     <div className="desk-transport" data-pinned={PINNED.transport?.join(",")}>
       <span className="desk-brand"><img src={BRAND.wordmark} alt={APP_NAME} height={26} /></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
     </div>
