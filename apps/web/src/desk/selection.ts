@@ -2,7 +2,7 @@
 import type { Song, Workspace } from "@creation-studio/synth";
 import { synthStore } from "../pages/Synth/store.ts";
 import { setPlaylist, usePlaylist } from "../pages/Synth/playlistui.ts";
-import { clipChannel } from "../pages/Synth/playlist.ts";
+import { clipChannel, type TimeRange } from "../pages/Synth/playlist.ts";
 import { workspaceStore, useWorkspace } from "./workspace.ts";
 import { session } from "../pages/Synth/session.ts";
 
@@ -11,12 +11,26 @@ export const getSelection = (): Selection => workspaceStore.getState().selection
 /** Selectors should return an id/primitive, or an existing memoised value. */
 export const useSelection = <T,>(selector: (selection: Selection) => T): T => useWorkspace((s) => selector(s.selection));
 export function setSelection(selection: Selection): void { workspaceStore.getState().setSelection(selection); }
+/** Time selection and playback loop are one; neither selecting nor clearing enters undo. */
+export function selectRange(range: TimeRange): void {
+  if (!Number.isFinite(range.start) || !Number.isFinite(range.end) || range.start < 0 || range.end <= range.start) return;
+  const state = synthStore.getState();
+  if (!state.commitQuiet("Select time range", [{ op: "set", field: "loop", value: { enabled: true, ...range } }])) return;
+  setSelection({ ...getSelection(), range });
+}
+export function clearRange(): void {
+  const state = synthStore.getState();
+  if (!state.commitQuiet("Clear time range", [{ op: "set", field: "loop", value: { ...state.song.loop, enabled: false } }])) return;
+  const { range, ...selection } = getSelection();
+  void range;
+  setSelection(selection);
+}
 export function selectClip(lane: string, block: string, song = synthStore.getState().song): void {
   const clip = song.lanes.find((l) => l.id === lane)?.blocks.find((b) => b.id === block);
   const pattern = song.patterns.find((p) => p.id === clip?.pattern);
   if (pattern) {
     if (!usePlaylist.getState().selected.includes(block)) setPlaylist({ selected: [block] });
-    setSelection({ lane, pattern: pattern.id, channel: clipChannel(song, pattern, lane) });
+    setSelection({ ...getSelection(), lane, pattern: pattern.id, channel: clipChannel(song, pattern, lane) });
   }
 }
 export function selectChannel(channel: string, song = synthStore.getState().song): void {
@@ -26,14 +40,14 @@ export function selectChannel(channel: string, song = synthStore.getState().song
     ?? song.patterns.find((p) => p.kind === "midi" && p.notes[channel] !== undefined);
   const lane = song.lanes.find((l) => l.id === current.lane && l.channel === channel) ?? song.lanes.find((l) => l.channel === channel)
     ?? song.lanes.find((l) => l.blocks.some((b) => b.pattern === pattern?.id));
-  setSelection({ channel, pattern: pattern?.id, lane: lane?.id });
+  setSelection({ ...current, channel, pattern: pattern?.id, lane: lane?.id });
 }
 export function selectLane(lane: string, song = synthStore.getState().song): void {
   const home = song.lanes.find((l) => l.id === lane);
   if (!home) return;
   const pattern = home.blocks.find((b) => b.pattern === getSelection().pattern)?.pattern ?? home.blocks[0]?.pattern;
   const p = song.patterns.find((p) => p.id === pattern);
-  setSelection({ lane, channel: home.channel ?? (p ? clipChannel(song, p, lane) : getSelection().channel), pattern });
+  setSelection({ ...getSelection(), lane, channel: home.channel ?? (p ? clipChannel(song, p, lane) : getSelection().channel), pattern });
 }
 /** FL keeps one channel selected at all times: when none is (a new song, the selected track deleted), the first instrument is. */
 export function ensureSelected(song: Song = synthStore.getState().song): void {

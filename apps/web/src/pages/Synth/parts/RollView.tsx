@@ -24,7 +24,7 @@ import {
   ARP_PATTERNS, CHORDS, GRIDS, LENGTH_PRESETS_BARS, MAX_INVERSION, TICK, arpNotes, barsOf, beatsPerBar, chordNotes, chordPitches, clampView, copyClip, defaultChannel, defaultPattern, deleteNotes, diffCommands, duplicateNotes, floorTo, ghostNotes,
   gridBeats, initialView, kickMarks, lengthCommands, makeUniqueCommand, mergeCommand, midiPattern, midiPatterns, midiVelocity, moveNotes, newPatternCommands, notesOf, nudgePitch, panView, pasteClip, patternBeatAt, pinchView, pitchName, pruneSelection,
   defaultDrawCells, feelDefault, lengthLabel, quantizeCommand, resizeNotes, rollChannels, rowMap, scaleClasses, scaleVelocities, selectAll, setDurations, setVelocity, splitCommands, stepLength, stepOf, tonicClass, toggleFlag, toggleId, transposeCommand, usesOf, velocityAt, zoomView,
-  type GridId, type NoteRef, type Pt, type View,
+  notesInRange, rollRangeFromDrag, rollRangeCommands, xOfBeat, type RollRange, type RollRangeAction, type GridId, type NoteRef, type Pt, type View,
 } from "../roll.ts";
 import { createGesture, type GestureContext, type Tool } from "../rollgesture.ts";
 import { setRoll, useRoll, type Lane } from "../rollui.ts";
@@ -143,6 +143,8 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
   const [size, setSize] = useState(FALLBACK);
   const [draft, setDraft] = useState<Note[] | undefined>(undefined);
   const [box, setBox] = useState<{ a: Pt; b: Pt } | undefined>(undefined);
+  const [rangeSelection, setRangeSelection] = useState<{ pattern: string; channel: string; range: RollRange } | undefined>(undefined);
+  const rangeDrag = useRef<{ id: number; beat: number } | undefined>(undefined);
   const [sheet, setSheet] = useState<"pattern" | "stamp" | undefined>(undefined);
   const [playhead, setPlayhead] = useState<number | undefined>(undefined);
   const wrap = useRef<HTMLDivElement>(null);
@@ -156,6 +158,7 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
   const pattern = midiPattern(song, patternId);
   const ref: NoteRef | undefined = patternId !== undefined && channelId !== undefined ? { pattern: patternId, channel: channelId } : undefined;
   const notes = useMemo(() => (ref === undefined ? [] : notesOf(song, ref)), [song, ref?.pattern, ref?.channel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const range = rangeSelection && rangeSelection.pattern === patternId && rangeSelection.channel === channelId ? rangeSelection.range : undefined;
   const lengthBeats = pattern?.lengthBeats ?? 4;
   const perBar = beatsPerBar(song);
   const channelIndex = channels.findIndex((c) => c.id === channelId);
@@ -365,15 +368,16 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
     if (mod && e.key.toLowerCase() === "a") return handled(), setRoll({ selected: selectAll(notes) });
     if (mod && e.key.toLowerCase() === "c") return handled(), copy();
     if (mod && e.key.toLowerCase() === "v") return handled(), paste();
-    if (mod && e.key.toLowerCase() === "d") return handled(), duplicate();
-    if (e.key === "Escape") return handled(), setRoll({ selected: [] });
-    if ((e.key === "Delete" || e.key === "Backspace") && sel.length > 0) return handled(), remove();
+    if (mod && ["d", "b"].includes(e.key.toLowerCase())) return handled(), duplicate();
+    if (e.key === "Escape") { handled(); rangeDrag.current = undefined; setRangeSelection(undefined); setRoll({ selected: [] }); return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && (range || sel.length > 0)) return handled(), remove();
     if (e.key === "+" || e.key === "=") return handled(), zoom(1.25);
     if (e.key === "-") return handled(), zoom(0.8);
     const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const a = arrows[e.key];
     if (a === undefined) return;
     handled();
+    if (range && a[0] !== 0 && !e.altKey) return rangeAction("shift", a[0] * fineStep);
     if (sel.length === 0) return setView(panView(viewRef.current, a[0] * 88, a[1] * 44));
     if (e.altKey && a[0] !== 0) return commitNotes("Resize notes", notes, resizeNotes(notes, sel, a[0] * fineStep, minLength, lengthBeats));
     if (a[1] !== 0) return moveBy(0, -a[1]);
@@ -398,15 +402,54 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
     if (dp !== 0 && first !== undefined) hear(first.pitch + moved.dPitch, first.velocity, first.duration, first.accent);
   };
   const remove = () => {
+    if (range) return rangeAction("clear");
     commitNotes(sel.length === 1 ? "Delete a note" : "Delete notes", notes, deleteNotes(notes, sel));
     setRoll({ selected: [] });
   };
   const duplicate = () => {
+    if (range) return rangeAction("duplicate");
     if (sel.length === 0) return;
     const r = duplicateNotes(notes, sel, lengthBeats, grid);
     if (r.ids.length === 0) return;
     commitNotes("Duplicate notes", notes, r.notes);
     setRoll({ selected: r.ids });
+  };
+  const rangeAction = (action: RollRangeAction, shift = 0) => {
+    if (!ref || !range) return;
+    const commands = rollRangeCommands(ref, notes, range, action, lengthBeats, shift);
+    if (!commands.length) {
+      synthStore.getState().setNotice(action === "duplicate" ? "No notes fit after this range inside the clip. Increase the pattern length to make room." : "No notes can change in this range.");
+      return;
+    }
+    edit(action === "duplicate" ? "Duplicate note range" : action === "clear" ? "Clear note range" : "Shift note range", commands);
+    if (action === "shift") {
+      const update = commands.find((c) => c.op === "update");
+      if (update?.op === "update") {
+        const before = notes.find((n) => n.id === update.id)!;
+        const delta = Number(update.patch.start) - before.start;
+        const moved = rollRangeFromDrag(range.start + delta, range.end + delta, TICK, lengthBeats);
+        if (moved) setRangeSelection({ pattern: ref.pattern, channel: ref.channel, range: moved });
+      }
+    }
+    setRoll({ selected: [] });
+  };
+  const rulerPointer = {
+    onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0 || !ref) return;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      const r = e.currentTarget.getBoundingClientRect();
+      rangeDrag.current = { id: e.pointerId, beat: viewRef.current.x + (e.clientX - r.left) / viewRef.current.ppb };
+    },
+    onPointerMove: (e: RPointerEvent<HTMLDivElement>) => {
+      const d = rangeDrag.current;
+      if (!d || d.id !== e.pointerId || !ref) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      const selected = rollRangeFromDrag(d.beat, viewRef.current.x + (e.clientX - r.left) / viewRef.current.ppb, e.altKey ? TICK : step, lengthBeats);
+      setRangeSelection(selected ? { pattern: ref.pattern, channel: ref.channel, range: selected } : undefined);
+      setRoll({ selected: selected ? notesInRange(notes, selected) : [] });
+    },
+    onPointerUp: (e: RPointerEvent<HTMLDivElement>) => { rulerPointer.onPointerMove(e); rangeDrag.current = undefined; },
+    onPointerCancel: () => { rangeDrag.current = undefined; setRangeSelection(undefined); setRoll({ selected: [] }); },
   };
   const copy = () => {
     const clip = copyClip(notes, sel);
@@ -523,7 +566,7 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
   const gridLabel = GRIDS.find((g) => g.id === mem.grid)?.label ?? mem.grid;
 
   return (
-    <section className="cs-roll" data-ctl="roll" aria-label="Piano roll" onKeyDown={memory === useRoll ? undefined : (e) => {
+    <section className="cs-roll" data-ctl="roll" aria-label="Piano roll" tabIndex={0} onKeyDown={(e) => {
       if (e.defaultPrevented || (e.target as Element).closest("input, textarea, select, [contenteditable], [role=dialog], [role=listbox]")) return;
       onKey(e);
     }}>
@@ -605,7 +648,10 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
         <div className="cs-roll__corner" style={{ width: KEY_COL }} data-ctl="roll.corner" aria-label={`Key: ${keyLabel}`}>
           {keyLabel}
         </div>
-        <Ruler width={size.w} view={view} lengthBeats={lengthBeats} beatsPerBar={perBar} kicks={kicks} playhead={playhead} />
+        <div tabIndex={0} aria-label="Time ruler: drag to select notes in a range" style={{ position: "relative", overflow: "hidden", touchAction: "none" }} {...rulerPointer}>
+          <Ruler width={size.w} view={view} lengthBeats={lengthBeats} beatsPerBar={perBar} kicks={kicks} playhead={playhead} />
+          {range && <i aria-hidden="true" style={{ position: "absolute", insetBlock: 0, left: xOfBeat(view, range.start), width: (range.end - range.start) * view.ppb, background: "rgba(242, 179, 61, 0.24)", pointerEvents: "none" }} />}
+        </div>
         <Keys height={size.h} view={view} map={map} classes={classes} songKey={song.key} channelName={channelName(song, channelId)} onKey={(p) => hear(p, 0.8, 1)} />
         <Grid
           svgRef={gridEl}
@@ -628,7 +674,15 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
           tool={mem.tool}
           pointer={gridPointer}
         />
+        {range && <i data-ctl="roll.range" aria-hidden="true" style={{ position: "absolute", top: RULER_H, bottom: 0, left: KEY_COL + Math.max(0, xOfBeat(view, range.start)), width: Math.max(0, xOfBeat(view, range.end) - Math.max(0, xOfBeat(view, range.start))), background: "rgba(242, 179, 61, 0.14)", pointerEvents: "none" }} />}
       </div>
+      {range && <div className="cs-roll__bar" data-ctl="roll.range.actions" role="group" aria-label="Note time range">
+        <span>Bars {1 + range.start / perBar}–{1 + range.end / perBar}</span>
+        <Key ctl="roll.range.duplicate" label="Duplicate range" onClick={() => rangeAction("duplicate")} />
+        <Key ctl="roll.range.clear" label="Clear range" onClick={() => rangeAction("clear")} />
+        <Key ctl="roll.range.left" label="Shift left" ariaLabel="Shift notes in the range one grid step left" onClick={() => rangeAction("shift", -step)} />
+        <Key ctl="roll.range.right" label="Shift right" ariaLabel="Shift notes in the range one grid step right" onClick={() => rangeAction("shift", step)} />
+      </div>}
 
       <div className="cs-roll__lanes">
         <div className="cs-seg cs-roll__lanetabs" role="group" aria-label="Lane">

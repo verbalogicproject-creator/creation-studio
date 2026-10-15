@@ -351,3 +351,23 @@ export function placeShapeCommands(song: Song, shapeId: string): { commands: Com
   commands.push({ op: "add", coll: `lanes/${lane}/blocks`, item: { id: block, pattern, start, length: shape.lengthBeats, offset: 0, muted: false } });
   return { commands, changesClock, pattern, lane, block };
 }
+
+// ---------- time selection (workspace-owned; never a song edit) ----------
+export type TimeRange = { start: number; end: number };
+/** Ruler endpoints in either direction, snapped to the playlist grid. A tap has no range. */
+export function rangeFromDrag(a: number, b: number, step: number): TimeRange | undefined {
+  const start = snapTo(Math.min(a, b), step), end = snapTo(Math.max(a, b), step);
+  return end > start ? { start, end } : undefined;
+}
+export type RangeAction = "duplicate" | "clear" | "clear-track" | "slice" | "insert-time" | "delete-time";
+/** One deterministic domain command; the caller supplies the envelope's replay prefix. */
+export function rangeCommand(action: RangeAction, range: TimeRange, idPrefix: string, channel?: string): Command {
+  if (action === "clear-track" && !channel) throw new Error("Select a track before clearing it in the range.");
+  if (action === "insert-time") return { op: "insert_time", at: range.start, beats: snapBeat(range.end - range.start), idPrefix };
+  const op = action === "duplicate" ? "duplicate_range" : action === "slice" ? "slice_range" : action === "delete-time" ? "delete_time" : "clear_range";
+  return { op, ...range, idPrefix, ...(action === "clear-track" ? { channel } : {}) };
+}
+/** Slice only at the click inside this clip; its far edge is already a boundary. */
+export function sliceClipCommand(lane: string, block: Block, at: number, idPrefix: string): Command | undefined {
+  return at > block.start && at < blockEnd(block) ? { op: "slice_range", start: at, end: blockEnd(block), lanes: [lane], idPrefix } : undefined;
+}
