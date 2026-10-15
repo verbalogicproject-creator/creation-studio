@@ -33875,6 +33875,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 125,
+        "title": "GPU smoke of the Oracle cell pipeline; Demucs stems at the source's rate (2026-10-14)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::125",
+      "lines": [
+        1663,
+        1670
+      ],
+      "name": "LABS §125: GPU smoke of the Oracle cell pipeline; Demucs stems at the source's rate (2026-10-14)",
+      "qualname": "125",
+      "source_hash": "sha256:f474d27001a0be4220275cd2e089fb159d284ee2736f4fc004d291b1e9433cbb",
+      "summary": "GPU smoke of the Oracle cell pipeline; Demucs stems at the source's rate (2026-10-14)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 13,
         "title": "The two projects are converging into one media studio"
       },

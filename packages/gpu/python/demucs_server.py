@@ -27,9 +27,16 @@ def stems(sep, task, out_dir, progress, cancelled):
         parts = {"vocals": separated["vocals"], "no_vocals": rest}
     else:
         parts = {k: separated[k] for k in ("drums", "bass", "other", "vocals")}
+    # The model runs at its own rate (44.1 kHz for htdemucs_ft); stems go back at the source's rate, so they line up sample for
+    # sample with the source (Oracle conforms a 48 kHz cell and its stems to the same length).
+    import torchaudio
+    from demucs.audio import convert_audio
+    rate = torchaudio.info(task["src"]).sample_rate
     for role, wav in parts.items():
         path = os.path.join(out_dir, f"{role}.wav")
-        demucs.api.save_audio(wav, path, samplerate=sep.samplerate, as_float=True, bits_per_sample=32, clip="none")
+        if rate != sep.samplerate:
+            wav = convert_audio(wav, sep.samplerate, rate, wav.shape[0])
+        demucs.api.save_audio(wav, path, samplerate=rate, as_float=True, bits_per_sample=32, clip="none")
         files.append(out_file(path, role))
     return files, {"engineVersion": f"demucs {demucs.__version__} {MODEL}"}
 
