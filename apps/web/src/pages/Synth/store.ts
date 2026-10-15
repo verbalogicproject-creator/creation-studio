@@ -1,5 +1,5 @@
 import { director, MAX_JOURNEYS } from "../../debug/director.ts";
-import { cableJourney, noticeSnapshot, rememberNotice, rememberProblem } from "../../debug/reporters.ts";
+import { cableJourney, noticeSnapshot, rememberNotice, rememberProblem, rememberRefusal } from "../../debug/reporters.ts";
 // The Synth tab's state: one Song, plus its undo history and the command log. The song is applied
 // here first (the page never waits for the server to hear a note change), and every committed edit
 // is also queued in `pending` as a command envelope; sync.ts sends them to /api/songs in order.
@@ -219,7 +219,8 @@ export type SynthActions = {
   loadSong: (song: Song, opts: { sync: "server" | "memory"; notice?: string }) => void;
   /** Stay on the in-memory song and say why. */
   goMemory: (notice: string) => void;
-  setNotice: (notice: string | undefined) => void;
+  /** Say a plain-word notice (undefined clears it). Each one is also counted as a refusal under `id`, or under a stable id of its words. */
+  setNotice: (notice: string | undefined, id?: string) => void;
 };
 export type SynthState = EditorState & SynthActions;
 export type SynthStore = StoreApi<SynthState>;
@@ -376,7 +377,7 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
         }));
       },
       goMemory: (notice) => { closePending(notice); set({ sync: "memory", pending: [], saving: false, saveFailed: false, savedRevision: null, notice }); },
-      setNotice: (notice) => set({ notice }),
+      setNotice: (notice, id) => { if (notice) rememberRefusal(notice, id); set({ notice }); },
     };
   });
 }

@@ -62,3 +62,36 @@ export function rememberProblem(message: string) {
   if (problems.length > 3) problems.shift();
 }
 export const noticeSnapshot = () => ({ last: lastNotice, problems: [...problems] });
+
+// ---- Refusals: every plain-word dead end the page told the user, kept by id ------------------------------------------------
+
+/** A refusal the page said (`setNotice`): how often, when first and last, and the latest words. */
+export type Refusal = { id: string; count: number; first: number; last: number; words: string };
+export const MAX_REFUSALS = 50;
+const refusals = new Map<string, Refusal>();
+
+/** The words with the parts that vary folded away (digits, quoted names), so "Track 3 ..." and "Track 4 ..." are one refusal. */
+export const normaliseRefusal = (text: string): string =>
+  text.replace(/"[^"]*"|“[^”]*”|'[^']*'/g, "\"\"").replace(/\d+(?:\.\d+)?/g, "#").replace(/\s+/g, " ").trim().toLowerCase();
+/** A stable id for refusal words: an FNV-1a hash of the normalised words. */
+export function refusalId(text: string): string {
+  let h = 0x811c9dc5;
+  for (const ch of normaliseRefusal(text)) { h ^= ch.codePointAt(0)!; h = Math.imul(h, 0x01000193) >>> 0; }
+  return `r-${h.toString(16).padStart(8, "0")}`;
+}
+/** Count one refusal. A given `id` names it; without one the id comes from the words. The ring keeps the newest MAX_REFUSALS ids. */
+export function rememberRefusal(text: string, id?: string, now: number = Date.now()): string {
+  const key = id ?? refusalId(text);
+  const old = refusals.get(key);
+  refusals.set(key, { id: key, count: (old?.count ?? 0) + 1, first: old?.first ?? now, last: now, words: text });
+  if (refusals.size > MAX_REFUSALS) {
+    const oldest = [...refusals.values()].sort((a, b) => a.last - b.last)[0]!;
+    refusals.delete(oldest.id);
+  }
+  return key;
+}
+/** Ranked by count, then by the latest first. */
+export const refusalList = (): Refusal[] => [...refusals.values()].sort((a, b) => b.count - a.count || b.last - a.last);
+export const clearRefusals = (): void => { refusals.clear(); };
+// The report's State section carries the ring, so a pasted report shows which dead ends the user met and how often.
+director.registerState("refusals", () => ({ ranked: refusalList().map((r) => ({ id: r.id, count: r.count, first: new Date(r.first).toISOString(), last: new Date(r.last).toISOString(), words: r.words })) }));
