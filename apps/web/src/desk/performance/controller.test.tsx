@@ -2,12 +2,15 @@ import { director, useDirector } from "../../debug/director.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const clock = vi.hoisted(() => ({ seconds: 0, beat: 0, stops: new Set<() => void>(), oracle: vi.fn() }));
+const voiceInput = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(async () => ({ pcm: new Float32Array(0), sampleRate: 16000, originBeat: 0 })), cancel: vi.fn(), signal: undefined as AbortSignal | undefined }));
+vi.mock("./voice.ts", () => ({ openVoice: vi.fn(async (_context: unknown, _clock: unknown, _bpm: number, signal: AbortSignal) => { voiceInput.signal = signal; return voiceInput; }) }));
 vi.mock("../../pages/Synth/audio.ts", async () => {
   const { create } = await import("zustand");
   const useAudio = create(() => ({ status: "off", playing: false }));
   const useLive = create(() => ({ armed: null as string | null, wanted: "bass" as string | null }));
   return {
     useAudio, useLive, audioClock: () => clock.seconds, playbackBeat: () => clock.beat, positionBeat: () => clock.beat,
+    masterAnalysisSource: () => ({ context: { currentTime: clock.seconds } }),
     play: vi.fn(() => useAudio.setState({ playing: true })), pause: vi.fn(() => { for (const f of clock.stops) f(); useAudio.setState({ playing: false }); }),
     startAudio: vi.fn(async () => { useAudio.setState({ status: "ready" }); return true; }),
     syncArm: vi.fn(async () => { useLive.setState({ armed: useLive.getState().wanted }); return true; }),
@@ -21,7 +24,9 @@ vi.mock("../../pages/Synth/session.ts", () => ({ session: { controllerParam: vi.
 vi.mock("../midi/setup.ts", async (original) => ({ ...await original<typeof import("../midi/setup.ts")>(), loadSetup: vi.fn() }));
 vi.mock("../workspace.ts", () => ({ workspaceStore: { getState: () => ({ open: vi.fn(() => "take-window"), selection: {}, windows: [], keymap: {}, reconcile: vi.fn(), setSelection: vi.fn() }), subscribe: () => () => {}, setState: vi.fn() }, useWorkspace: vi.fn() }));
 import { MidiSection } from "./MidiSection.tsx";
-import { armTrack, configure, connectMidi, learnedCC, midiMessage, mountPerformance, performanceKey, tap, toggleRecord, usePerformance, DEFAULT_SETTINGS } from "./controller.ts";
+import { answerVoiceKey, armTrack, configure, connectMidi, learnedCC, midiMessage, mountPerformance, performanceKey, tap, toggleRecord, usePerformance, DEFAULT_SETTINGS } from "./controller.ts";
+import { openVoice } from "./voice.ts";
+import { RecordControl } from "./RecordControl.tsx";
 import { metronomeClick, noteRepeat, pressNote, releaseNote, useAudio, useLive } from "../../pages/Synth/audio.ts";
 import { synthStore, createSynthStore } from "../../pages/Synth/store.ts";
 import { psyTemplate } from "../../pages/Synth/template.ts";
@@ -42,7 +47,7 @@ beforeEach(() => {
   vi.stubGlobal("document", { addEventListener: vi.fn(), removeEventListener: vi.fn(), hidden: false });
   resetSong(); synthStore.setState({ sync: "server" });
   useAudio.setState({ status: "off", playing: false }); useLive.setState({ armed: null, wanted: "bass" });
-  usePerformance.setState({ ...DEFAULT_SETTINGS, recording: "off", countdown: 0, problem: "", inputs: [] });
+  usePerformance.setState({ ...DEFAULT_SETTINGS, recording: "off", countdown: 0, problem: "", inputs: [], keyOffer: undefined });
   useMidiSetup.setState({ setup: emptySetup(), ready: true });
   useMidiLearn.setState({ mappings: [], previews: {}, learning: undefined });
   unmount = mountPerformance();
@@ -111,6 +116,46 @@ describe("desk performance flow", () => {
     await toggleRecord(); expect(synthStore.getState().undoStack).toHaveLength(1); expect(synthStore.getState().song.patterns).toHaveLength(1);
     synthStore.getState().undo(); expect(synthStore.getState().song.patterns).toHaveLength(0); expect(synthStore.getState().song.lanes).toHaveLength(0);
     configure({ countIn: 2 }); await toggleRecord(); await toggleRecord(); expect(usePerformance.getState().recording).toBe("off");
+    expect(synthStore.getState().undoStack).toHaveLength(0);
+  });
+  it("Voice forces one bar, then mutes even an enabled metronome, and writes one take with a key offer", async () => {
+    const song = psyTemplate(); delete song.key;
+    if (song.patterns[0]!.kind === "midi") song.patterns[0]!.notes.bass = [];
+    resetSong(song); synthStore.setState({ sync: "server" });
+    voiceInput.stop.mockResolvedValue({ pcm: Float32Array.from({ length: 16000 }, (_, i) => i >= 4000 && i < 12000 ? 0.3 * Math.sin(2 * Math.PI * 440 * i / 16000) : 0), sampleRate: 16000, originBeat: 0 });
+    configure({ source: "voice", countIn: 0, metro: true, repeat: "1/16" });
+    expect(renderToStaticMarkup(<RecordControl enabled />)).toContain("Record source");
+    await toggleRecord(); expect(openVoice).toHaveBeenCalledOnce(); expect(usePerformance.getState().recording).toBe("count-in");
+    clock.seconds = 0.05 + 240 / 145; vi.advanceTimersByTime(25);
+    expect(voiceInput.start).toHaveBeenCalledOnce(); expect(usePerformance.getState().recording).toBe("recording");
+    vi.mocked(metronomeClick).mockClear(); clock.beat = 1; vi.advanceTimersByTime(25); expect(metronomeClick).not.toHaveBeenCalled();
+    midiMessage("usb", [0x90, 80, 100]); midiMessage("usb", [0x80, 80, 0]);
+    configure({ repeat: "1/32" });
+    await toggleRecord(); await Promise.resolve(); await Promise.resolve();
+    expect(voiceInput.stop).toHaveBeenCalledOnce(); expect(usePerformance.getState().recording).toBe("off");
+    expect(synthStore.getState().undoStack).toHaveLength(1); expect(synthStore.getState().undoStack[0]!.label).toBe("Record notes");
+    expect(synthStore.getState().song.patterns[0]).toMatchObject({ notes: { bass: [{ pitch: 69 }] } });
+    expect(usePerformance.getState().keyOffer).toBeDefined(); expect(synthStore.getState().song.key).toBeUndefined();
+    answerVoiceKey(false); expect(usePerformance.getState().keyOffer).toBeUndefined(); expect(synthStore.getState().undoStack).toHaveLength(1);
+  });
+  it("cancels Voice count-in and releases its mic when the song switches or audio tears down", async () => {
+    configure({ source: "voice" }); await toggleRecord();
+    const cancelled = voiceInput.signal; await toggleRecord(); expect(cancelled?.aborted).toBe(true);
+    expect(synthStore.getState().undoStack).toHaveLength(0);
+    await toggleRecord(); const switched = voiceInput.signal;
+    resetSong({ ...psyTemplate(), id: "another-song" }); expect(switched?.aborted).toBe(true); expect(usePerformance.getState().recording).toBe("off");
+    await toggleRecord(); const teardown = voiceInput.signal;
+    useAudio.setState({ status: "off" }); expect(teardown?.aborted).toBe(true); expect(usePerformance.getState().recording).toBe("off");
+    expect(synthStore.getState().undoStack).toHaveLength(0);
+  });
+  it("keeps Voice armed through the engine's initial track handover", async () => {
+    useLive.setState({ armed: "kick", wanted: "bass" }); configure({ source: "voice" });
+    await toggleRecord(); expect(usePerformance.getState().recording).toBe("count-in"); expect(voiceInput.signal?.aborted).toBe(false);
+    await toggleRecord(); expect(voiceInput.signal?.aborted).toBe(true);
+  });
+  it("surfaces mic refusal with no count-in and no song edit", async () => {
+    configure({ source: "voice" }); vi.mocked(openVoice).mockRejectedValueOnce(new Error("Microphone denied"));
+    await toggleRecord(); expect(usePerformance.getState().recording).toBe("off"); expect(usePerformance.getState().problem).toContain("Microphone denied");
     expect(synthStore.getState().undoStack).toHaveLength(0);
   });
   it("learns then moves a closed-face parameter live, committing after 400 ms of rest", async () => {

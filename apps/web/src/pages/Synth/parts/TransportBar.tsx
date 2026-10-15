@@ -3,11 +3,11 @@ import { sagIds } from "../../../desk/sag/ids.ts";
 // Record, Loop and Panic. Phone portrait is two rows (106 px), wider screens one row (56 px);
 // the CSS lays it out, this is one component. Position is read on a setInterval, not on
 // requestAnimationFrame.
-import { toggleRecord, usePerformance } from "../../../desk/performance/controller.ts";
+import { RecordControl } from "../../../desk/performance/RecordControl.tsx";
 import { useEffect, useState } from "react";
 import { ackLost, panic, positionBeat, stop, togglePlay, useAudio } from "../audio.ts";
 import { formatBpm, formatPosition } from "../format.ts";
-import { IconLoop, IconPanic, IconPause, IconPlay, IconRecord, IconStop, IconWarn } from "../controls/icons.tsx";
+import { IconLoop, IconPanic, IconPause, IconPlay, IconStop, IconWarn } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 import { ExportSheet } from "./ExportSheet.tsx";
@@ -44,7 +44,6 @@ export function LostKey({ lost, onAck }: { lost: number; onAck: () => void }) {
 }
 
 export function TransportBar({ enableRecording = false }: { enableRecording?: boolean } = {}) {
-  const recording = usePerformance((s) => s.recording);
   const bpm = useSynth((s) => s.song.tempo[0]?.bpm ?? 120);
   const loop = useSynth((s) => s.song.loop.enabled);
   const playing = useAudio((s) => s.playing);
@@ -67,7 +66,7 @@ export function TransportBar({ enableRecording = false }: { enableRecording?: bo
       <div className="cs-tp__btns">
         <Key ctl="transport.play" toggle on={playing} square icon={playing ? <IconPause /> : <IconPlay />} ariaLabel="Play" title={playing ? "Pause" : "Play"} onClick={() => void togglePlay()} />
         <Key ctl="transport.stop" square icon={<IconStop />} ariaLabel="Stop" title="Stop and return to the start" onClick={stop} />
-        <Key ctl="transport.record" toggle lamp="tally" on={enableRecording && recording !== "off"} square disabled={!enableRecording} icon={<IconRecord />} ariaLabel="Record" title={enableRecording ? "Record notes (R)" : "Note recording is available on the desk"} onClick={() => void toggleRecord()} />
+        <RecordControl enabled={enableRecording} />
         <Key ctl="transport.loop" toggle on={loop} square icon={<IconLoop />} ariaLabel="Loop" title={loop ? "Loop on" : "Loop off"} onClick={() => synthStore.getState().setLoopEnabled(!loop)} />
         <Key sagId={sagIds.command("file.export")} ctl="transport.export" label="Export" ariaLabel="Export the song as audio or MIDI" title="Export WAV, MP3, stems or MIDI" onClick={() => setExportOpen(true)} />
       </div>
