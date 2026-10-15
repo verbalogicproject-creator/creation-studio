@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { workspaceStore } from "../workspace.ts";
-import { addPackFolder, openRecent, saveAs } from "./files.ts";
+import { addPackFolder, newFromTemplate, openRecent, saveAs, saveTemplateFromSong } from "./files.ts";
+import { BUILT_IN_TEMPLATES, deleteUserTemplate, userTemplates, type Template } from "../../pages/Synth/templates.ts";
 import { host, useMenuHost } from "./host.ts";
 
 const words = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -30,6 +31,29 @@ function AskText({ label, field, initial, action, submit, onClose, hint }: { lab
   </Dialog>;
 }
 
+/** File, New from template: the built-in templates and your own, and a way to keep the open song's structure as a new one. */
+function TemplatesDialog({ onClose }: { onClose(): void }) {
+  const [mine, setMine] = useState<Template[]>([]);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const load = () => userTemplates().then(setMine, (e: unknown) => setError(words(e)));
+  useEffect(() => { void load(); }, []);
+  const make = (t: Template) => { setBusy(true); setError(undefined); newFromTemplate(t).then(onClose, (e: unknown) => { setError(words(e)); setBusy(false); }); };
+  return <Dialog label="New from template" onClose={onClose}>
+    <ul>{[...BUILT_IN_TEMPLATES, ...mine].map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => make(t)}>{t.label}</button> <span>{t.blurb}</span>
+      {t.user && <button type="button" aria-label={`Delete the template ${t.label}`} onClick={() => { void deleteUserTemplate(t.id).then(load, (e: unknown) => setError(words(e))); }}>Delete</button>}</li>)}</ul>
+    <form onSubmit={(e) => { e.preventDefault(); setError(undefined); saveTemplateFromSong(name).then(() => { setName(""); return load(); }, (err: unknown) => setError(words(err))); }}>
+      <label htmlFor="desk-template-name">From this song</label>
+      <input id="desk-template-name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      <p>Keeps this song's tracks, Sounds and sections as a template of your own. Notes and audio are left out.</p>
+      <div className="desk-menu-actions"><button type="submit" disabled={!name.trim()}>Save as template</button></div>
+    </form>
+    {error && <p role="alert" className="cs-project-error">{error}</p>}
+    <div className="desk-menu-actions"><button type="button" onClick={onClose}>Close</button></div>
+  </Dialog>;
+}
+
 /** The dialogs and the short notice the menu bar's commands ask for (host.ts). Mounted once in the desk. */
 export function MenuHost() {
   const dialog = useMenuHost((s) => s.dialog);
@@ -49,6 +73,7 @@ export function MenuHost() {
     </Dialog>}
     {dialog?.kind === "saveas" && <AskText label="Save as" field="Name of the new project" initial={dialog.title} submit="Save a copy" action={(v) => saveAs(v)} onClose={close} hint="This makes a new song from the saved one and opens it. The original stays in your library." />}
     {dialog?.kind === "pack" && <AskText label="Add a sample pack folder" field="Folder path" initial="" submit="Add pack" action={addPackFolder} onClose={close} hint="The full path of a folder of audio files, starting with /. The files are read in place and never copied." />}
+    {dialog?.kind === "templates" && <TemplatesDialog onClose={close} />}
     {dialog?.kind === "recent" && <Dialog label="Open recent" onClose={close}>
       {recent.length === 0 ? <p>Nothing opened yet. Songs you open appear here.</p> : <ul>{recent.map((r) => <li key={r.id}><button type="button" onClick={() => { close(); void openRecent(r.id).catch((e: unknown) => host.say(words(e), "fault")); }}>{r.title || "Untitled song"}</button></li>)}</ul>}
       <div className="desk-menu-actions"><button type="button" onClick={close}>Close</button></div>

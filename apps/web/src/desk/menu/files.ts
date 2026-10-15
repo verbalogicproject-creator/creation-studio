@@ -9,6 +9,7 @@ import { importTable } from "../../pages/Synth/wavetablesApi.ts";
 import { addPack } from "../../pages/Synth/packs.ts";
 import { drumRows } from "../../pages/Synth/droll.ts";
 import { drumPatternPlan, loadDrumPatternCommands } from "../../pages/Synth/packmidi.ts";
+import { createFromTemplate, saveSongAsTemplate, type Template } from "../../pages/Synth/templates.ts";
 import { downloadProject, projectApi, type ProjectApi } from "../windows/projectApi.ts";
 import { workspaceSnapshot } from "../workspace.ts";
 import type { CommandHandler } from "../commands.ts";
@@ -101,6 +102,22 @@ export async function saveVersion(api: ProjectApi = projectApi): Promise<void> {
   host.say(`Saved. Revision ${v.revision} is kept in Project, Versions.`);
 }
 
+/** File, New from template: a new song from the template, opened at once. Refused in words while this song has unsaved edits. */
+export async function newFromTemplate(template: Template, create: typeof createFromTemplate = createFromTemplate): Promise<void> {
+  const s = songState();
+  if (s.songId !== undefined && !s.saved) throw new Error("Wait for the song to finish saving before making a new one.");
+  const id = await create(template);
+  await session.openSong(id);
+  const title = synthStore.getState().song.title;
+  noteOpened(id, title);
+  host.say(`Made ${title} from the ${template.label} template.`);
+}
+/** Keep the open song's tracks, Sounds and sections (no notes, no audio) as a template of your own. */
+export async function saveTemplateFromSong(name: string, save: typeof saveSongAsTemplate = saveSongAsTemplate): Promise<void> {
+  const saved = await save(synthStore.getState().song, name);
+  host.say(`Saved the template ${saved.name}. Find it in File, New from template.`);
+}
+
 /** Remember a song as recently opened. */
 export function noteOpened(id: string, title: string): void { rememberRecent({ id, title }); }
 /** The recent list the menu shows: remembered songs first, then the newest in the library, never the open one. */
@@ -126,8 +143,11 @@ const edit = (action: EditAction): CommandHandler => async () => { const problem
 const openExport: CommandHandler = (c) => { needSaved("Export"); c.workspace.getState().open("export"); };
 
 export const fileHandlers: Readonly<Record<string, CommandHandler>> = {
-  // DAW Wave 2 contract: lane D lists the templates (Psy, Empty, Psy starter, From this song) here.
-  "file.new-template": async () => { throw new Error("New from template is being built (DAW Wave 2)."); },
+  "file.new-template": async () => {
+    const s = songState();
+    if (s.songId !== undefined && !s.saved) { host.show({ kind: "new-unsaved" }); return; }
+    host.show({ kind: "templates" });
+  },
   "file.new": async (c) => {
     const s = songState();
     if (s.songId !== undefined && !s.saved) { host.show({ kind: "new-unsaved" }); return; }
