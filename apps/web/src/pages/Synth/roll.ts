@@ -619,3 +619,27 @@ export function makeUniqueCommand(song: Song, patternId: string): { command: Com
 
 /** How many blocks play a pattern (more than one means "Make unique" has something to do). */
 export const usesOf = (song: Song, patternId: string): number => song.lanes.reduce((n, l) => n + l.blocks.filter((b) => b.pattern === patternId).length, 0);
+
+// ---------- clip-local time ranges ----------
+export type RollRange = { start: number; end: number };
+export type RollRangeAction = "duplicate" | "clear" | "shift";
+/** Clip-local ruler endpoints; snap and clamp both ends to the editable pattern. */
+export function rollRangeFromDrag(a: number, b: number, step: number, lengthBeats: number): RollRange | undefined {
+  const at = (v: number) => Math.min(lengthBeats, Math.max(0, snapBeat(Math.round(v / step) * step)));
+  const start = at(Math.min(a, b)), end = at(Math.max(a, b));
+  return end > start ? { start, end } : undefined;
+}
+/** Like note selection, ranges include note starts in [start, end), retaining whole notes. */
+export const notesInRange = (notes: readonly Note[], range: RollRange): string[] => notes.filter((n) => n.start >= range.start && n.start < range.end).map((n) => n.id);
+/** One envelope of ordinary note primitives. Copies fit inside the clip; shifts clamp as a group. */
+export function rollRangeCommands(ref: NoteRef, notes: readonly Note[], range: RollRange, action: RollRangeAction, lengthBeats: number, shift = 0): Command[] {
+  const ids = notesInRange(notes, range), selected = new Set(ids), coll = collOf(ref);
+  if (action === "clear") return ids.map((id) => ({ op: "remove", coll, id }));
+  if (action === "duplicate") {
+    const copied = duplicateNotes(notes, ids, lengthBeats, TICK, range.end - range.start);
+    return copied.notes.filter((n) => copied.ids.includes(n.id)).map((n) => ({ op: "add", coll, item: { ...n } }));
+  }
+  const moved = moveNotes(notes, ids, shift, 0, lengthBeats);
+  if (moved.dBeat === 0) return [];
+  return moved.notes.filter((n) => selected.has(n.id)).map((n) => ({ op: "update", coll, id: n.id, patch: { start: n.start } }));
+}

@@ -5,7 +5,7 @@ import { getSelection, selectClip, stepChannel } from "../selection.ts";
 import { workspaceStore } from "../workspace.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
 import { usePlaylist, setPlaylist } from "../../pages/Synth/playlistui.ts";
-import { clipChannel, addLaneCommands, deleteLaneCommand, diffBlocks, duplicateBlocks, makeUniqueBlock, muteBlocks, muteLaneCommand, openTarget, placedOf, renameLaneCommand } from "../../pages/Synth/playlist.ts";
+import { rangeCommand, type RangeAction, clipChannel, addLaneCommands, deleteLaneCommand, diffBlocks, duplicateBlocks, makeUniqueBlock, muteBlocks, muteLaneCommand, openTarget, placedOf, renameLaneCommand } from "../../pages/Synth/playlist.ts";
 import { headNode } from "../../pages/Synth/params.ts";
 import { freshIds, gridBeats, quantizeCommand } from "../../pages/Synth/roll.ts";
 import { PALETTE, deleteTrackCommands, deleteTrackProblem, duplicateTrackCommand, renameTrackCommand, setColourCommand } from "../../pages/Synth/tracks.ts";
@@ -54,12 +54,19 @@ function notes(target: VerbTarget | undefined, action: "quantize" | "delete"): v
   if (action === "quantize") one("Quantise notes", quantizeCommand({ pattern: pattern.id, channel: channel.id }, gridBeats(memory?.grid ?? "1/16"), memory?.strength ?? 1, ids));
   else edit("Delete notes", (pattern.notes[channel.id] ?? []).filter((n) => ids.includes(n.id)).map((n) => ({ op: "remove", coll: `patterns/${pattern.id}/notes/${channel.id}`, id: n.id })));
 }
+function editRange(action: RangeAction, target?: VerbTarget): void {
+  const selection = getSelection(), range = target?.range ?? selection.range;
+  if (!range) { synthStore.getState().setNotice("Select a time range on the playlist ruler first."); return; }
+  if (action === "clear-track" && !selection.channel) { synthStore.getState().setNotice("Select a track before clearing it in the range."); return; }
+  const labels: Record<RangeAction, string> = { duplicate: "Duplicate range", clear: "Clear range", "clear-track": "Clear track in range", slice: "Slice range", "insert-time": "Insert time", "delete-time": "Delete time" };
+  one(labels[action], rangeCommand(action, range, `range-${crypto.randomUUID()}`, selection.channel));
+}
 export const EDITOR_VERBS: Record<string, EditorVerb> = {
   "select.prev-channel": () => stepChannel(-1),
   "select.next-channel": () => stepChannel(1),
   "clip.open": clipOpen,
   "clip.unique": (t) => { const { song, clip } = subject(t); if (clip) { const made = makeUniqueBlock(song, clip.lane, clip.block.id); if (made) { one("Make clip unique", made.command); selectClip(clip.lane, clip.block.id); } } },
-  "clip.duplicate": (t) => { const { song, clip } = subject(t); if (!clip) return; const before = placedOf(song), copied = duplicateBlocks(song, before, selectedClips(t, clip.block.id)); edit("Duplicate clip", diffBlocks(before, copied.blocks)); const made = copied.blocks.find((p) => copied.ids.includes(p.block.id)); if (made) { setPlaylist({ selected: copied.ids }); selectClip(made.lane, made.block.id); } },
+  "clip.duplicate": (t) => { if (t?.range || getSelection().range) return editRange("duplicate", t); const { song, clip } = subject(t); if (!clip) return; const before = placedOf(song), copied = duplicateBlocks(song, before, selectedClips(t, clip.block.id)); edit("Duplicate clip", diffBlocks(before, copied.blocks)); const made = copied.blocks.find((p) => copied.ids.includes(p.block.id)); if (made) { setPlaylist({ selected: copied.ids }); selectClip(made.lane, made.block.id); } },
   "clip.split-by-channel": (t) => { const { clip } = subject(t); if (clip) one("Split by track", { op: "split_pattern_by_channel", lane: clip.lane, block: clip.block.id, idPrefix: `split-${crypto.randomUUID()}` }); },
   "clip.rename": (t) => { const { pattern } = subject(t); if (!pattern) return; const name = window.prompt("Rename pattern", pattern.name)?.trim().slice(0, 80); if (name) one("Rename pattern", { op: "update", coll: "patterns", id: pattern.id, patch: { name } }); },
   "clip.colour": (t) => colour(subject(t).channel?.id),
@@ -99,9 +106,13 @@ export const EDITOR_VERBS: Record<string, EditorVerb> = {
     edit("Duplicate track", commands);
   },
   "channel.delete": (t) => { const { song, channel } = subject(t); if (!channel) return; const reason = deleteTrackProblem(song, channel.id); if (reason) synthStore.getState().setNotice(reason); else edit("Delete track", deleteTrackCommands(song, channel.id) ?? []); },
-  // DAW Wave 2 contracts (2026-10-15): lane A implements the range verbs, lane B the bake. Until then they say so plainly.
-  ...Object.fromEntries(["range.duplicate", "range.clear", "range.clear-track", "range.slice", "range.insert-time", "range.delete-time", "clip.bake-tempo"]
-    .map((id) => [id, () => { throw new Error(`${id} is being built (DAW Wave 2).`); }])),
+  "range.duplicate": (t) => editRange("duplicate", t),
+  "range.clear": (t) => editRange("clear", t),
+  "range.clear-track": (t) => editRange("clear-track", t),
+  "range.slice": (t) => editRange("slice", t),
+  "range.insert-time": (t) => editRange("insert-time", t),
+  "range.delete-time": (t) => editRange("delete-time", t),
+  "clip.bake-tempo": () => { throw new Error("clip.bake-tempo is being built (DAW Wave 2)."); },
 };
 
 export type EditorTool = "paint" | "select" | "delete" | "slice" | "mute";

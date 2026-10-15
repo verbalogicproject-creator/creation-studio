@@ -2,6 +2,7 @@
 // edit them. The song already has `sections` (id, name, role, start, length, locked); the generic add, update and remove commands reach them, so no schema change.
 // Every function returns ONE envelope's commands (one undo step). No DOM, no React.
 import { lastBlockEnd, snapBeat, type Command, type Song } from "@creation-studio/synth";
+import { rangeFromDrag } from "./playlist.ts";
 import { beatsPerBar, freshIds } from "./roll.ts";
 
 export type Section = Song["sections"][number];
@@ -93,3 +94,6 @@ export function dragLoopHandle(loop: { start: number; end: number }, which: "sta
   const at = Math.max(0, snapBeat(Math.round(beat / step) * step));
   return which === "start" ? { start: Math.max(0, Math.min(at, loop.end - minLen)), end: loop.end } : { start: loop.start, end: Math.max(at, loop.start + minLen) };
 }
+
+/** A section click selects its snapped time span, just like a ruler drag. */
+export const sectionRange = (section: Pick<Section, "start" | "length">, step: number) => rangeFromDrag(section.start, sectionEnd(section), step);

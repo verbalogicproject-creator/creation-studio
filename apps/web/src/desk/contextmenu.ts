@@ -81,6 +81,11 @@ function own(el: Probe, song: Song, focused: { id: string; type: string } | unde
     if (channel) return { kind: "strip", target: { kind: "strip", channel }, select: { channel } };
   }
   const ctl = el.getAttribute("data-ctl");
+  if (ctl === "playlist.range") {
+    const a = el.getAttribute("data-range-start"), b = el.getAttribute("data-range-end");
+    const start = Number(a), end = Number(b);
+    if (a !== null && b !== null && Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end > start) return { kind: "range", target: { kind: "range", range: { start, end } }, select: {} };
+  }
   if (ctl?.startsWith("playlist.block.")) {
     const id = leadingId(ctl.slice(15), (b) => song.lanes.some((l) => l.blocks.some((x) => x.id === b)));
     const route = id === undefined ? undefined : clipRoute(song, id);

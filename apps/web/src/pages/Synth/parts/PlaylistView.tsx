@@ -4,9 +4,10 @@
 // The pieces: playlist.ts is the model (pure), playlistgesture.ts is what one finger means in each tool (pure), playlistui.ts is what the view remembers, this file wires
 // them to pointers and the store (every gesture is ONE envelope through `edit`). Two fingers scroll and pinch-zoom the time; one finger never scrolls the lanes. Every
 // drag has a tap alternative: the inspector keys (Open, Duplicate, Make unique, Mute, Delete) and the lane menu.
-import { getSelection, selectClip, selectLane, setSelection, useSelection } from "../../../desk/selection.ts";
+import { clearRange, selectRange, getSelection, selectClip, selectLane, setSelection, useSelection } from "../../../desk/selection.ts";
 import { newClip, openInstrument } from "../../../desk/editors/actions.ts";
 import { EDITOR_VERBS, installAudioClipOpen } from "../../../desk/editors/verbs.ts";
+import { DESK_VERBS } from "../../../desk/verbs.ts";
 import { DRAG_MIME } from "../../../desk/registry.ts";
 import { instrumentLabel } from "../params.ts";
 import { watchPlayhead } from "./RollView.tsx";
@@ -22,12 +23,12 @@ import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
 import {
-  HEAD_W, KINDS, clipAppearance, patternChannels, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, loopRegionCommand, makeUniqueBlock,
+  HEAD_W, KINDS, clipAppearance, patternChannels, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, rangeFromDrag, sliceClipCommand, makeUniqueBlock,
   modMini, moveLaneCommands, muteBlocks, muteLaneCommand, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
   FREE_STEP, GRID_LABEL, SNAPS, gridOf, type OpenTarget, type Placed, type PView,
 } from "../playlist.ts";
 import {
-  addSectionCommands, arrangementEnd, deleteSectionCommand, dragLoopHandle, renameSectionCommand, resetSongEndCommand, setSongEndCommand, resizeSectionCommand, sectionEnd, sectionsInOrder,
+  addSectionCommands, arrangementEnd, deleteSectionCommand, dragLoopHandle, renameSectionCommand, resetSongEndCommand, setSongEndCommand, resizeSectionCommand, sectionEnd, sectionRange, sectionsInOrder,
 } from "../playlistsections.ts";
 import { createGesture, type GestureContext, type Tool } from "../playlistgesture.ts";
 import { setPlaylist, usePlaylist } from "../playlistui.ts";
@@ -112,6 +113,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   const separator = desktop ? ", " : " · ";
   const song = useSynth((s) => s.song);
   const selectedPattern = useSelection((s) => s.pattern);
+  const range = useSelection((s) => s.range);
   const selectedLane = useSelection((s) => s.lane);
   const mem = usePlaylist((s) => s);
   const playing = useAudio((s) => s.playing);
@@ -254,11 +256,8 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
         if (lane && block) {
           if (specialTool === "mute") void EDITOR_VERBS["clip.mute"]!({ kind: "clip", lane: lane.id, block: block.id });
           else {
-            const at = snapTo(beat, step), length = at - block.start;
-            if (length > 0 && length < block.length) edit("Slice clip", [
-              { op: "update", coll: `lanes/${lane.id}/blocks`, id: block.id, patch: { length } },
-              { op: "add", coll: `lanes/${lane.id}/blocks`, item: { ...block, id: `slice-${crypto.randomUUID()}`, start: at, length: block.length - length, offset: (block.offset + length) % (patternOf(song, block.pattern)?.lengthBeats ?? block.length) } },
-            ]);
+            const command = sliceClipCommand(lane.id, block, snapTo(beat, e.altKey ? FREE_STEP : gridStep), `range-${crypto.randomUUID()}`);
+            if (command) edit("Slice clip", [command]);
           }
         }
         return;
@@ -333,11 +332,42 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
     return () => el.removeEventListener("wheel", onWheel);
   }, [size.w, length]);
 
-  // ----- the ruler: tap to move the playhead, drag the loop's handles -----
+  // ----- the ruler: tap to seek; drag to select time and loop, without undo -----
+  const rulerDrag = useRef<{ id: number; beat: number; x: number; moved: boolean } | undefined>(undefined);
+  const rulerPointer = {
+    onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      const r = e.currentTarget.getBoundingClientRect();
+      rulerDrag.current = { id: e.pointerId, beat: beatAtX(viewRef.current, e.clientX - r.left), x: e.clientX, moved: false };
+    },
+    onPointerMove: (e: RPointerEvent<HTMLDivElement>) => {
+      const d = rulerDrag.current;
+      if (!d || d.id !== e.pointerId) return;
+      d.moved ||= Math.abs(e.clientX - d.x) > 3;
+      if (!d.moved) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      setLoopDraft(rangeFromDrag(d.beat, beatAtX(viewRef.current, e.clientX - r.left), e.altKey ? FREE_STEP : gridStep));
+    },
+    onPointerUp: (e: RPointerEvent<HTMLDivElement>) => {
+      const d = rulerDrag.current;
+      if (!d || d.id !== e.pointerId) return;
+      rulerDrag.current = undefined;
+      setLoopDraft(undefined);
+      const r = e.currentTarget.getBoundingClientRect();
+      const at = beatAtX(viewRef.current, e.clientX - r.left), st = e.altKey ? FREE_STEP : gridStep;
+      if (d.moved || Math.abs(e.clientX - d.x) > 3) {
+        const selected = rangeFromDrag(d.beat, at, st);
+        if (selected) selectRange(selected);
+      } else seek(snapTo(at, st));
+    },
+    onPointerCancel: () => { rulerDrag.current = undefined; setLoopDraft(undefined); },
+  };
   const loop = loopDraft ?? { start: song.loop.start, end: song.loop.end };
   const handleDrag = useRef<{ which: "start" | "end"; id: number } | undefined>(undefined);
   const handlePointer = (which: "start" | "end") => ({
     onPointerDown: (e: RPointerEvent<HTMLElement>) => {
+      if (e.button !== 0) return;
       e.stopPropagation();
       e.currentTarget.setPointerCapture?.(e.pointerId);
       handleDrag.current = { which, id: e.pointerId };
@@ -349,9 +379,9 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
       const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
       const beat = beatAtX(viewRef.current, e.clientX - r.left);
       const free = e.altKey;
-      // dragging the loop snaps to bars (a bar is the least it can be); Alt frees it
-      const st = free ? FREE_STEP : bpb;
-      setLoopDraft((d) => dragLoopHandle(d ?? { start: song.loop.start, end: song.loop.end }, h.which, beat, st, free ? st : bpb));
+      // The handles use the same snap as a ruler range; Alt frees it.
+      const st = free ? FREE_STEP : gridStep;
+      setLoopDraft((d) => dragLoopHandle(d ?? { start: song.loop.start, end: song.loop.end }, h.which, beat, st, st));
     },
     onPointerUp: (e: RPointerEvent<HTMLElement>) => {
       const h = handleDrag.current;
@@ -359,7 +389,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
       handleDrag.current = undefined;
       const d = loopDraft;
       setLoopDraft(undefined);
-      if (d !== undefined && (d.start !== song.loop.start || d.end !== song.loop.end)) edit("Loop region", [loopRegionCommand(song, d.start, d.end, FREE_STEP)]);
+      if (d !== undefined) selectRange(d);
     },
     onPointerCancel: () => {
       handleDrag.current = undefined;
@@ -422,7 +452,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
     e.preventDefault();
     const cur = { start: song.loop.start, end: song.loop.end };
     const next = dragLoopHandle(cur, which, cur[which] + (e.key === "ArrowRight" ? bpb : -bpb), bpb, bpb);
-    if (next.start !== cur.start || next.end !== cur.end) edit("Loop region", [loopRegionCommand(song, next.start, next.end, FREE_STEP)]);
+    if (next.start !== cur.start || next.end !== cur.end) selectRange(next);
   };
 
   // ----- block actions (the inspector and the long-press menu) -----
@@ -621,7 +651,11 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   const audioPattern = takeFor === undefined ? undefined : (() => { const b = blockOf(takeFor.block); return b === undefined ? undefined : patternOf(song, b.block.pattern); })();
 
   return (
-    <section className="cs-pl" data-ctl="playlist" aria-label="Playlist">
+    <section className="cs-pl" data-ctl="playlist" aria-label="Playlist" tabIndex={0} onKeyDown={(e) => {
+      if (e.key !== "Escape" || (e.target as Element).closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault(); e.stopPropagation();
+      rulerDrag.current = undefined; handleDrag.current = undefined; setLoopDraft(undefined); clearRange();
+    }}>
       <div className="cs-pl__bar">
         <Key ctl="playlist.tools" toggle on={mem.tools} label="Tools" ariaLabel={mem.tools ? "Fold the tool row away" : "Show the tool row"} onClick={() => setPlaylist({ tools: !mem.tools })} />
         {mem.tools && (
@@ -641,7 +675,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
               <Key ctl="playlist.zoom.out" square label="−" ariaLabel="Zoom out" onClick={() => setView(zoomPView(view, 0.7, width / 2))} />
               <Key ctl="playlist.zoom.in" square label="+" ariaLabel="Zoom in" onClick={() => setView(zoomPView(view, 1.4, width / 2))} />
             </div>
-            <Key ctl="playlist.loop" toggle on={song.loop.enabled} label="Loop" ariaLabel={song.loop.enabled ? "Loop on" : "Loop off"} onClick={() => synthStore.getState().setLoopEnabled(!song.loop.enabled)} />
+            <Key ctl="playlist.loop" toggle on={song.loop.enabled} label="Loop" ariaLabel={song.loop.enabled ? "Loop on" : "Loop off"} onClick={() => song.loop.enabled ? clearRange() : selectRange({ start: song.loop.start, end: song.loop.end })} />
           </>
         )}
       </div>
@@ -663,11 +697,9 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
           <div
             className="cs-pl__ruler"
             data-ctl="playlist.ruler"
-            onPointerDown={(e) => {
-              if (e.pointerType === "mouse" && e.button !== 0) return;
-              const r = e.currentTarget.getBoundingClientRect();
-              seek(snapTo(beatAtX(viewRef.current, e.clientX - r.left), step));
-            }}
+            tabIndex={0}
+            aria-label="Time ruler: drag to select a range and loop it"
+            {...rulerPointer}
           >
             {bars.map((b) => (
               <i key={b} className={`cs-pl__tick${b % labelEvery === 0 ? " is-label" : ""}`} style={{ left: xOfBeat(view, b * bpb) }}>
@@ -713,7 +745,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                     className="cs-pl__secname"
                     aria-pressed={secSel === x.id}
                     aria-label={`${x.name}, bars ${barOf(song, x.start)} to ${barOf(song, sectionEnd(x) - 0.001)}: arrows change the end by a bar, Shift plus arrows the start, Enter renames, Delete removes`}
-                    onClick={() => setSecSel(secSel === x.id ? undefined : x.id)}
+                    onClick={() => { setSecSel(x.id); const selected = sectionRange(x, gridStep); if (selected) selectRange(selected); }}
                     onDoubleClick={() => setRenamingSec(x.id)}
                     onKeyDown={(e) => { if (nudgeSection(x.id, e)) e.preventDefault(); }}
                   >
@@ -834,12 +866,29 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                 </div>
               );
             })}
+            {(loopDraft ?? range) && (() => {
+              const selected = (loopDraft ?? range)!;
+              return <div data-ctl="playlist.range" data-range-start={selected.start} data-range-end={selected.end} aria-label="Selected time range" onDoubleClick={(e) => {
+                e.stopPropagation();
+                const rect = lanesEl.current?.getBoundingClientRect();
+                if (!rect) return;
+                const lane = lanes[Math.floor((e.clientY - rect.top) / LANE_H)];
+                const beat = beatAtX(viewRef.current, e.clientX - rect.left);
+                const block = lane?.blocks.findLast((b) => beat >= b.start && beat < blockEnd(b));
+                if (lane && block) open(lane.id, block.id);
+              }} style={{ position: "absolute", top: 0, bottom: 0, left: xOfBeat(view, selected.start), width: (selected.end - selected.start) * view.ppb, background: "rgba(242, 179, 61, 0.16)", borderInline: "1px solid var(--cs-amber)", zIndex: 3 }} />;
+            })()}
             {box !== undefined && <i className="cs-pl__box" style={{ left: Math.min(box.a.x, box.b.x), top: Math.min(box.a.y, box.b.y), width: Math.abs(box.a.x - box.b.x), height: Math.abs(box.a.y - box.b.y) }} aria-hidden="true" />}
             {playhead !== undefined && <i className="cs-pl__playhead" data-ctl="playlist.playhead" style={{ left: xOfBeat(view, playhead) }} aria-hidden="true" />}
             {lanes.length === 0 && <p className="cs-pl__empty">No lanes yet. Add one with + Lane.</p>}
           </div>
         </div>
       </div>
+
+      {range && <div className="cs-pl__inspector" data-ctl="playlist.range.actions" role="group" aria-label="Time range">
+        <span>{positionText(song, range.start)} – {positionText(song, range.end)}</span>
+        {DESK_VERBS.filter((verb) => verb.id.startsWith("range.")).map((verb) => <Key key={verb.id} ctl={`playlist.${verb.id}`} label={verb.label} onClick={() => EDITOR_VERBS[verb.id]!({ kind: "range", range })} />)}
+      </div>}
 
       {one !== undefined || selectedBlocks.length > 1 ? (
         <div className="cs-pl__inspector" data-ctl="playlist.inspector">
