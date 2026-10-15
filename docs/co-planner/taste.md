@@ -33,3 +33,10 @@ Read at the start of every `/cs-co-planner` session to aim its questions and its
 | 2026-10-14 | A docked layout | Keep floating windows, placed smarter |
 | 2026-10-14 | Window pins | Pure FL "always follow"; ghost notes cover comparing (held for later) |
 | 2026-10-14 | Merging channels and lanes (the Ableton model) | Not their workflow |
+
+## Wave 1 usage round (2026-10-15)
+
+- **Not used for real yet.** The user tried the Wave 1 features (right-click, FL keys, selection follow, new clips) but has not made music with them; friction is unknown. The real-use review moves to G06 ("Back to Insanity" made by hand), which is the true test. Don't record friction the user has not met.
+- **Latency:** "much better, still tiny lag" with the Launchkey after task L and PipeWire 256. Lag matters to the user even when small (taste: latency is felt, not measured).
+- **Accepted as rules, all three at once:** saved means saved, the desk never takes an editor's keys, two clocks (R5–R7). The user accepts engineering rules that come from a real bug quickly.
+- **Builds outside the plan in parallel:** while the coordinator worked, the user ran Grok to extract the Psy Bass and build a VST3, then got it loading in FL Studio. The user moves on several fronts at once; keep plans resumable and say what each front is waiting on.
