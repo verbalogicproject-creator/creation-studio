@@ -43,10 +43,12 @@ A gesture is `pb_begin`, then any number of `pb_set`, then `pb_end`; `cancel` in
 `createWebviewBridge(spec)` returns a `ParamBridge`:
 - `host: "vst"` (the kit hides patch-bay ports and the applied-value patina under `.pf[data-host="vst"]`);
 - `get` reads a local cache filled by `pb_ready` and `values` pushes; `begin`/`set`/`commit`/`cancel` map to the calls above;
-- `presets`: list and apply map to the factory Sounds (`pb_sound`); save, rename, remove and A/B are absent in v1 (the host's presets cover them);
+- `presets`: list and apply map to the factory Sounds (`pb_sound`); A/B keeps two snapshots in the face's session and recalls one as a gesture; save, rename and remove are absent in v1 (the host's presets cover them);
 - `capabilities: {audition: true, analysis: false, media: false, presets: true}`; `history` absent (undo is the host's).
 
 ## Sizes
 
-A fixed 960×600 base (plugin-spec.md), offered at 100, 125, 150 and 200 %; the webview content scales as a whole. The plugin reports
-`can_resize: false` in v1 and answers `get_size` with the base size times the chosen scale.
+**The Psy Bass face is 960×930** (measured 2026-10-15 in Chromium: 960×928.75; plugin-spec.md's 960×600 was an earlier mockup). The
+plugin offers it at **75, 100, 125 and 150 %** (75 % fits a 1080p screen with the host's title bar); the webview scales the page as a whole
+(the plugin sets `document.documentElement.style.zoom` to the scale after load). The plugin reports `can_resize: false` in v1 and answers
+`get_size` with 960×930 times the chosen scale.

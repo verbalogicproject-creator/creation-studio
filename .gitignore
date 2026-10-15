@@ -15,3 +15,4 @@ auditions/
 /artifacts/
 .hrir/
 __pycache__/
+packages/plugin-ui/vst/out/
