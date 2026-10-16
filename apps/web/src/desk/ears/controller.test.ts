@@ -21,7 +21,7 @@ it("releases a late mocked permission result after stop without creating a workl
   expect(useEars.getState()).toMatchObject({ status: "off", readings: null, message: "Listening stopped" });
   expect(director.getState().journeys.at(-1)).toMatchObject({ kind: "system", done: true });
 });
-it("detaches only its engine branch and never closes the engine AudioContext", async () => {
+it("detaches only its master branch and never closes the engine AudioContext", async () => {
   const close = vi.fn(), disconnect = vi.fn(), connect = vi.fn(), workletDisconnect = vi.fn(), portClose = vi.fn();
   const context = { audioWorklet: { addModule: vi.fn(async () => {}) }, destination: {}, close };
   const source = { connect, disconnect };
@@ -34,7 +34,7 @@ it("detaches only its engine branch and never closes the engine AudioContext", a
     connect() { queueMicrotask(() => this.port.onmessage({ data: { type: "ready" } })); }
     disconnect = workletDisconnect;
   });
-  await startEars("engine");
+  await startEars("master");
   expect(useEars.getState().status).toBe("running");
   stopEars();
   expect(disconnect).toHaveBeenCalledExactlyOnceWith(created); expect(workletDisconnect).toHaveBeenCalledOnce();
@@ -60,7 +60,7 @@ it("uses an injected AL2 adapter and sends only landmarks locally, showing the t
     connect() { queueMicrotask(() => this.port.onmessage({ data: { type: "ready" } })); }
     disconnect = vi.fn();
   });
-  await startEars("engine"); await identifyEars();
+  await startEars("master"); await identifyEars();
   expect(fingerprint).toHaveBeenCalledWith(expect.any(Float32Array), 48000);
   expect(fetchLocal).toHaveBeenCalledWith("/api/ears/identify", expect.objectContaining({ method: "POST", body: JSON.stringify({ landmarks: [{ hash: 123, timeSeconds: 0.5 }] }) }));
   expect(useEars.getState().match).toBe("This is take X at 1:23");

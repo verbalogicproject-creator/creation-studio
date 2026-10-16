@@ -6,7 +6,7 @@ import type { DeskRequest } from "./desk-tools.ts";
 const confidence = z.number().finite().min(0).max(1);
 const finite = z.number().finite();
 export const LiveSnapshot = z.object({
-  schema: z.literal("listen.live/v1"), source: z.enum(["engine", "microphone"]), status: z.enum(["off", "permission", "starting", "running", "error"]),
+  schema: z.literal("listen.live/v1"), source: z.enum(["track", "master", "microphone"]), status: z.enum(["off", "permission", "starting", "running", "error"]),
   stale: z.boolean(), receivedAt: finite.nullable(),
   provenance: z.object({ tool: z.literal("AL3 TypeScript DSP"), licence: z.literal("Apache-2.0"), weights: z.null() }).strict(),
   readings: z.object({
@@ -19,7 +19,7 @@ export const LiveSnapshot = z.object({
 
 export function registerLiveListenTools(server: McpServer, request: DeskRequest) {
   server.registerTool("listen_live", {
-    description: "Read the current Ears DSP measurements as JSON: pitch and cents, R128 momentary, short-term and gated integrated LUFS, onset strength and following tempo with confidence and lock. Never audio. Never starts listening or opens a microphone. The user opens Ears first. Free, local, requires Allow agent control.",
+    description: "Read the current Ears DSP measurements as JSON: pitch and cents, R128 momentary, short-term and gated integrated LUFS, onset strength and following tempo with confidence and lock. Ears can listen to the selected track, the master, or a microphone. Never audio. Never starts listening or opens a microphone. The user opens Ears first. Free, local, requires Allow agent control.",
     inputSchema: {}, outputSchema: LiveSnapshot.shape,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async () => {

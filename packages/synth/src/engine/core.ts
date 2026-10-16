@@ -116,7 +116,7 @@ export type AudioTap = (pcm: Float32Array, left: number, right: number, n: numbe
 type BlendState = { mix: number; gain: number; left: number; copy: boolean };
 type FaustUnit = { blend?: BlendState; preTap?: AudioTap; postTap?: AudioTap; kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
 type Ramp = { value: number; target: number; step: number; left: number };
-type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number; /** Where a stem tap collects this block's output of the strip (`tapStrips`). */ tap?: { l: Float32Array; r: Float32Array } };
+type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number; /** Where a stem tap collects this block's output of the strip (`tapStrips`). */ tap?: { l: Float32Array; r: Float32Array }; /** Raw post-strip PCM for the on-demand audio-tap path. */ audioTap?: AudioTap; audio?: Float32Array };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
 type SynthState = { unit: Extract<Unit, { kind: "samplesynth" | "wavetable" }>; synth: SampleSynth | WavetableSynth };
 type OracleStateUnit = { unit: OracleUnitSpec; oracle: OracleUnit };
@@ -456,8 +456,16 @@ export class EngineCore {
     this.unitTapCb = cb;
   }
 
-  /** Insert main input/output, captured at execution time before scratch buffers can be reused. */
+  /** Insert main input/output, or a strip's post-fader/post-pan/post-mute/post-duck output, captured before scratch buffers can be reused. */
   tapAudio(key: string, side: "pre" | "post", cb?: AudioTap): boolean {
+    const strip = this.strips.get(key);
+    if (strip) {
+      // A strip has one meaningful face: the signal it contributes to its bus.
+      if (side !== "post") return false;
+      strip.audioTap = cb;
+      if (cb && !strip.audio) strip.audio = new Float32Array(BLOCK * 2);
+      return true;
+    }
     const unit = this.faust.get(key);
     if (!unit || unit.kind !== "effect") return false;
     if (side === "pre") unit.preTap = cb;
@@ -939,7 +947,7 @@ export class EngineCore {
     // accumulation is skipped, and taps still receive the ordinary signed-zero
     // samples. Wait for all ramps so solo transitions keep their existing fade.
     const stable = s.unit.canvasRouting && s.mute.left === 0 && s.gain.left === 0 && s.pan.left === 0 && s.duck.left === 0;
-    if (stable && !s.tap && this.silent[s.unit.out] &&
+    if (stable && !s.tap && !s.audioTap && this.silent[s.unit.out] &&
       (s.mute.value === 0 || this.silent[s.unit.in])) {
       this.stats.canvasMuted++;
       return;
@@ -952,6 +960,7 @@ export class EngineCore {
     const tick = (r: Ramp) => { if (r.left > 0) { r.value += r.step; if (--r.left === 0) r.value = r.target; } return r.value; };
     let pl = s.peakL, pr = s.peakR, pb = s.blk;
     const mono = s.unit.mono === true;
+    const audio = s.audioTap ? s.audio! : undefined;
     if (stable && !mono && s.gain.value === 1 && s.duck.value === 1 && s.mute.value === 1 && s.pan.value === 0) {
       // Reuse span peaks only for a sole unity copy of a known canonical
       // buffer; arbitrary sums still add samples and retain their zero signs.
@@ -962,11 +971,13 @@ export class EngineCore {
         f32.copyWithin(oR + pos, iR + pos, iR + next);
         ml = peaks[source]!; mr = peaks[source + 1]!;
         if (s.tap) { s.tap.l.set(f32.subarray(iL + pos, iL + next), pos); s.tap.r.set(f32.subarray(iR + pos, iR + next), pos); }
+        if (audio) { audio.set(f32.subarray(iL + pos, iL + next), pos); audio.set(f32.subarray(iR + pos, iR + next), BLOCK + pos); }
       } else {
         for (let k = pos; k < next; k++) {
           const a = f32[iL + k]!, b = f32[iR + k]!;
           f32[oL + k] += a; f32[oR + k] += b;
           if (s.tap) { s.tap.l[k] = a; s.tap.r[k] = b; }
+          if (audio) { audio[k] = a; audio[BLOCK + k] = b; }
           const aa = a < 0 ? -a : a, bb = b < 0 ? -b : b;
           if (aa > ml) ml = aa;
           if (bb > mr) mr = bb;
@@ -976,6 +987,7 @@ export class EngineCore {
       // output's peaks, so a subsequent neutral copy needs no second scan.
       if (cleared) { peaks[output] = ml; peaks[output + 1] = mr; peaks[output + 2] = 1; }
       if (s.unit.key !== this.outputStrip) { s.peakL = Math.max(pl, ml); s.peakR = Math.max(pr, mr); s.blk = Math.max(pb, ml, mr); }
+      s.audioTap?.(audio!, pos, BLOCK + pos, next - pos, this.blockStart + pos);
       return;
     }
     for (let k = pos; k < next; k++) {
@@ -988,6 +1000,7 @@ export class EngineCore {
       f32[oL + k] += a;
       f32[oR + k] += b;
       if (s.tap) { s.tap.l[k] = a; s.tap.r[k] = b; }
+      if (audio) { audio[k] = a; audio[BLOCK + k] = b; }
       const aa = a < 0 ? -a : a, bb = b < 0 ? -b : b;
       if (aa > pl) pl = aa;
       if (bb > pr) pr = bb;
@@ -995,6 +1008,7 @@ export class EngineCore {
       if (bb > pb) pb = bb;
     }
     if (s.unit.key !== this.outputStrip) { s.peakL = pl; s.peakR = pr; s.blk = pb; }
+    s.audioTap?.(audio!, pos, BLOCK + pos, next - pos, this.blockStart + pos);
   }
 
   /**

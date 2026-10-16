@@ -11,6 +11,7 @@ import { EDITOR_VERBS, setEditorTool, type EditorTool } from "./editors/verbs.ts
 import { paramVerbs } from "./paramVerbs.ts";
 import { toggleBrowser } from "./browserState.ts";
 import { editCable } from "./cables/model.ts";
+import { chooseEarsSource } from "./ears/controller.ts";
 import type { VerbTarget } from "./verbs.ts";
 
 export { matchesKey };
@@ -54,6 +55,8 @@ const windowOf = (c: CommandContext): string => {
 };
 export const handlers: Readonly<Record<string, CommandHandler>> = {
   ...Object.fromEntries(WINDOWS.filter((w) => w.status !== "hidden").map((w) => [w.command, ((c) => { c.workspace.getState().open(w.type); }) satisfies CommandHandler])),
+  "ears.source.track": (c) => { c.workspace.getState().open("ears"); chooseEarsSource("track"); },
+  "ears.source.master": (c) => { c.workspace.getState().open("ears"); chooseEarsSource("master"); },
   // The File, Edit and Help menus' own actions (menu/files.ts): New, Open, Save, Save as, Import and Export, Cut, Copy, Paste, Select all.
   ...fileHandlers,
   "midi.link": () => { if (!linkLastTouched()) synthStore.getState().setNotice("Touch a control first, then choose Link to controller."); },

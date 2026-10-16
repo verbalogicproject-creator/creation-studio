@@ -4,7 +4,7 @@ import { z } from "zod";
 import { LiveSnapshot, registerLiveListenTools } from "../src/live-listen-tools.ts";
 import { BRIDGE_ARGS } from "@creation-studio/synth/bridge";
 
-const snapshot = { schema: "listen.live/v1", source: "engine", status: "off", stale: true, receivedAt: null, readings: null, provenance: { tool: "AL3 TypeScript DSP", licence: "Apache-2.0", weights: null } };
+const snapshot = { schema: "listen.live/v1", source: "track", status: "off", stale: true, receivedAt: null, readings: null, provenance: { tool: "AL3 TypeScript DSP", licence: "Apache-2.0", weights: null } };
 it("declares a read-only tool with an empty input and a strict numbers-only JSON output", () => {
   const server = new McpServer({ name: "test", version: "1" }), spy = vi.spyOn(server, "registerTool");
   registerLiveListenTools(server, async () => ({ ok: true, text: "{}" }));

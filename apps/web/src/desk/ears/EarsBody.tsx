@@ -3,9 +3,10 @@ import { useEffect } from "react";
 import type { WindowBodyProps } from "../bodies.ts";
 import { useAudio } from "../../pages/Synth/audio.ts";
 import { useSynth } from "../../pages/Synth/store.ts";
-import { identifyEars, MICROPHONE_EXPLANATION, resetEarsLoudness, startEars, stopEars } from "./controller.ts";
+import { chooseEarsSource, identifyEars, MICROPHONE_EXPLANATION, resetEarsLoudness, startEars, stopEars } from "./controller.ts";
 import { useEars, type EarsSource } from "./state.ts";
 import { ThisTrack } from "../ThisTrack.tsx";
+import { useSelectedChannel } from "../followSelection.ts";
 import "./ears.css";
 
 const number = (value: number | null | undefined, digits = 1) => value == null ? "Waiting" : value.toFixed(digits);
@@ -17,23 +18,33 @@ export function EarsBody({ window: win }: WindowBodyProps) {
   const source = useEars((s) => s.source), status = useEars((s) => s.status), readings = useEars((s) => s.readings);
   const message = useEars((s) => s.message), identifying = useEars((s) => s.identifying), match = useEars((s) => s.match);
   const ready = useAudio((s) => s.status === "ready");
+  const selectedChannel = useSelectedChannel();
   const songTempo = useSynth((s) => s.song.tempo[0]?.bpm ?? 120);
   useEffect(() => {
-    if (!win.minimised && source === "engine" && ready) void startEars("engine");
-    return source === "engine" ? () => stopEars() : undefined;
+    if (!win.minimised && source === "track" && ready) void startEars("track", false, selectedChannel);
+    return source === "track" ? () => { if (useEars.getState().source === "track") stopEars(); } : undefined;
+  }, [win.minimised, source, ready, selectedChannel]);
+  useEffect(() => {
+    if (!win.minimised && source === "master" && ready && status !== "starting" && status !== "running") void startEars("master");
+    return source === "master" ? () => { if (useEars.getState().source === "master") stopEars(); } : undefined;
   }, [win.minimised, source, ready]);
   useEffect(() => { if (win.minimised) stopEars(); }, [win.minimised]);
   useEffect(() => () => stopEars(), []);
   const choose = (next: EarsSource) => {
-    if (next === source) { if (next === "engine" && ready && status !== "running" && !busy) void startEars("engine"); return; }
-    stopEars(); useEars.setState({ source: next, message: next === "microphone" ? "Microphone closed. Click Open microphone to listen" : "Start the audio engine to listen" });
+    if (next === source) {
+      if (next === "track" && ready && status !== "running" && !busy) void startEars("track", false, selectedChannel);
+      if (next === "master" && ready && status !== "running" && !busy) void startEars("master");
+      return;
+    }
+    chooseEarsSource(next);
   };
   const pitch = readings?.pitch, loudness = readings?.loudness, tempo = readings?.tempo;
   const busy = status === "permission" || status === "starting";
   return <div className="ears">
-    <ThisTrack note="Ears hears the main output for now." />
+    <ThisTrack note="Ears follows this track after its fader. Choose Master to hear the mix." />
     <div className="ears-toolbar" role="group" aria-label="Listening source">
-      <button data-sag-id="c:ears.engine" aria-pressed={source === "engine"} onClick={() => choose("engine")}>Engine</button>
+      <button data-sag-id="c:ears.track" aria-pressed={source === "track"} onClick={() => choose("track")}>Track</button>
+      <button data-sag-id="c:ears.master" aria-pressed={source === "master"} onClick={() => choose("master")}>Master</button>
       <button data-sag-id="c:ears.microphone" aria-pressed={source === "microphone"} onClick={() => choose("microphone")}>Microphone</button>
       {source === "microphone" && <button data-sag-id="c:ears.open-microphone" disabled={busy || status === "running"} onClick={(e) => { if (e.nativeEvent.isTrusted) void startEars("microphone", true); }}>Open microphone</button>}
       {(busy || status === "running") && <button data-sag-id="c:ears.stop" onClick={() => { stopEars(); useEars.setState({ message: "Listening stopped" }); }}>Stop listening</button>}

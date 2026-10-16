@@ -89,6 +89,8 @@ export type DeskCommand = {
 const win = (w: WindowDef): DeskCommand => ({ id: w.command, label: w.title, menu: w.command.startsWith("file.") ? "File" : w.command.startsWith("help.") ? "Help" : "Windows" });
 export const COMMANDS: readonly DeskCommand[] = [
   ...WINDOWS.filter((w) => w.status !== "hidden").map(win),
+  { id: "ears.source.track", label: "Listen to the selected track", menu: "Windows", sub: "Ears" },
+  { id: "ears.source.master", label: "Listen to the master", menu: "Windows", sub: "Ears" },
   { id: "file.new", label: "New project", menu: "File", keys: "Ctrl+N" },
   { id: "file.open", label: "Open project…", menu: "File", keys: "Ctrl+O" },
   { id: "file.recent", label: "Open recent…", menu: "File" },

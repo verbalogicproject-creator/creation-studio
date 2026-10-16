@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import workletUrl from "./worklet.ts?worker&url";
+import tapWorkletUrl from "./tap-worklet.ts?worker&url";
 import { fingerprintLive } from "@creation-studio/analysis/live/identify";
 import "./fingerprint.ts";
 import { director } from "../../debug/director.ts";
-import { masterAnalysisSource } from "../../pages/Synth/audio.ts";
+import { masterAnalysisSource, trackAnalysisSource } from "../../pages/Synth/audio.ts";
 import { liveReadings, useEars, type EarsSource } from "./state.ts";
 director.registerState("ears", liveReadings);
 
 export const MICROPHONE_EXPLANATION = "Click Open microphone. Chrome will ask to use your microphone. Allow it to see live readings. Nothing is recorded or sent out of this page. Identify sends only fingerprints to your local library.";
 const set = (state: Partial<ReturnType<typeof useEars.getState>>) => useEars.setState(state);
-type Session = { context: AudioContext; ownsContext: boolean; stream?: MediaStream; source: AudioNode; node?: AudioWorkletNode };
+type TrackLease = { stop(): void; shared: unknown; ring: unknown; heardFrames: number };
+type Session = { context: AudioContext; ownsContext: boolean; stream?: MediaStream; source: AudioNode; track?: TrackLease; node?: AudioWorkletNode };
 let current: Session | undefined;
 let generation = 0;
 let sequence = 0;
@@ -18,13 +20,20 @@ let cancelStart: (() => void) | undefined;
 let cancelIdentify: (() => void) | undefined;
 const pending = new Map<number, { resolve: (value: { pcm: Float32Array; sampleRate: number }) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
 const modules = new WeakMap<AudioContext, Promise<void>>();
-function loadWorklet(context: AudioContext) {
+const tapModules = new WeakMap<AudioContext, Promise<void>>();
+function loadWorklet(context: AudioContext, track: boolean) {
   let loading = modules.get(context);
   if (!loading) {
     loading = context.audioWorklet.addModule(workletUrl).catch((error: unknown) => { modules.delete(context); throw error; });
     modules.set(context, loading);
   }
-  return loading;
+  if (!track) return loading;
+  let tapLoading = tapModules.get(context);
+  if (!tapLoading) {
+    tapLoading = context.audioWorklet.addModule(tapWorkletUrl).catch((error: unknown) => { tapModules.delete(context); throw error; });
+    tapModules.set(context, tapLoading);
+  }
+  return Promise.all([loading, tapLoading]).then(() => undefined);
 }
 
 export function stopEars() {
@@ -36,6 +45,7 @@ export function stopEars() {
   if (session) {
     session.stream?.getTracks().forEach((track) => track.stop());
     if (session.node) { try { session.source.disconnect(session.node); } catch { /* Engine may already be disposed. */ } session.node.port.postMessage({ type: "stop" }); session.node.port.close(); session.node.disconnect(); }
+    session.track?.stop();
     if (session.ownsContext) { session.source.disconnect(); void session.context.close().catch(() => undefined); }
   }
   for (const request of pending.values()) { clearTimeout(request.timer); request.reject(new Error("Listening stopped")); }
@@ -43,15 +53,23 @@ export function stopEars() {
   set({ status: "off", readings: null, receivedAt: null, identifying: false, match: "", message: "Listening stopped" });
 }
 
-/** An engine tap is agent-safe; microphone requests require a trusted user click. */
-export async function startEars(source: EarsSource, userClick = false) {
+/** Choose a safe Ears source. The mounted window starts track/master listening with the current selection. */
+export function chooseEarsSource(source: EarsSource) {
+  stopEars();
+  set({ source, message: source === "microphone" ? "Microphone closed. Click Open microphone to listen" : source === "track" ? "Ears will follow the selected track" : "Ears will listen to the master output" });
+}
+
+/** Selected-track and master taps are agent-safe; microphone requests require a trusted user click. */
+export async function startEars(source: EarsSource, userClick = false, channel?: string) {
   if (source === "microphone" && !userClick) { set({ message: "Click Open microphone yourself to allow microphone access" }); return; }
   stopEars();
   const mine = generation;
-  set({ source, status: source === "microphone" ? "permission" : "starting", message: source === "microphone" ? "Waiting for Chrome permission" : "Connecting the master output" });
-  const id = director.begin("system", source === "microphone" ? "Open microphone" : "Listen to engine", { timeoutMs: 0 });
+  set({ source, status: source === "microphone" ? "permission" : "starting", message: source === "microphone" ? "Waiting for Chrome permission" : source === "track" ? "Connecting the selected track" : "Connecting the master output" });
+  const id = director.begin("system", source === "microphone" ? "Open microphone" : source === "track" ? "Listen to selected track" : "Listen to master", { timeoutMs: 0 });
   journey = id;
   let stage = "permission";
+  let activeSource = source, fallback = "";
+  let unclaimedTrack: TrackLease | undefined;
   try {
     let session: Session;
     if (source === "microphone") {
@@ -66,6 +84,23 @@ export async function startEars(source: EarsSource, userClick = false) {
       current!.stream = stream; // Keep cleanup ownership even if creating the source fails.
       session = { context, ownsContext: true, stream, source: context.createMediaStreamSource(stream) };
       stream.getTracks().forEach((track) => { track.onended = () => { if (current === session) { stopEars(); set({ message: "Microphone disconnected" }); } }; });
+    } else if (source === "track") {
+      const result = trackAnalysisSource(channel ?? "");
+      if ("error" in result) {
+        fallback = result.error ?? "The selected track could not be opened.";
+        activeSource = "master";
+        set({ source: "master", status: "starting", message: fallback });
+        const master = masterAnalysisSource();
+        if (!master) throw new Error("Start the audio engine to listen");
+        session = { ...master, ownsContext: false };
+      } else {
+        unclaimedTrack = result.tap;
+        await loadWorklet(result.context, true);
+        if (mine !== generation) { unclaimedTrack.stop(); return; }
+        const player = new AudioWorkletNode(result.context, "studio-ears-tap-player", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { shared: result.tap.shared, ring: result.tap.ring, heardFrames: result.tap.heardFrames } });
+        session = { context: result.context, ownsContext: false, source: player, track: result.tap };
+        unclaimedTrack = undefined;
+      }
     } else {
       director.stage(id, "permission", null, "Engine output requires no microphone permission"); stage = "stream";
       const tap = masterAnalysisSource();
@@ -73,9 +108,9 @@ export async function startEars(source: EarsSource, userClick = false) {
       session = { ...tap, ownsContext: false };
     }
     current = session;
-    director.stage(id, "stream", true, source === "engine" ? "Master output tap" : "Microphone stream, processing disabled");
+    director.stage(id, "stream", true, activeSource === "track" ? "Selected post-fader track tap" : activeSource === "master" ? "Master output tap" : "Microphone stream, processing disabled");
     stage = "worklet"; set({ status: "starting", message: "Starting live analysis" });
-    await loadWorklet(session.context);
+    await loadWorklet(session.context, activeSource === "track");
     if (mine !== generation) return;
     const node = new AudioWorkletNode(session.context, "al3-ears", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "max" });
     session.node = node;
@@ -95,8 +130,9 @@ export async function startEars(source: EarsSource, userClick = false) {
     cancelStart = undefined;
     director.stage(id, "worklet", true, "Live DSP running with silent output");
     director.stage(id, "result", true, "Readings stay on this page"); director.end(id); journey = undefined;
-    set({ status: "running", message: source === "engine" ? "Listening to the master output" : "Microphone open, listening locally" });
+    set({ source: activeSource, status: "running", message: activeSource === "track" ? "Listening to the selected track" : activeSource === "master" ? `${fallback ? `${fallback} ` : ""}Listening to the master output` : "Microphone open, listening locally" });
   } catch (e) {
+    unclaimedTrack?.stop();
     if (mine !== generation) return;
     const message = e instanceof Error ? e.message : String(e);
     director.stage(id, stage, false, message); director.end(id); journey = undefined;
