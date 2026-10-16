@@ -57,6 +57,7 @@ export const DESK_VERBS: readonly DeskVerb[] = [
   // notes (D1)
   { id: "note.quantize", label: "Quantise", menu: "Edit", sub: "Notes", keys: "Ctrl+Q", scope: "editor" },
   { id: "note.delete", label: "Delete notes", menu: "Edit", sub: "Notes" },
+  { id: "note.mute", label: "Mute or unmute notes", menu: "Edit", sub: "Notes" },
   // tracks: rack rows and mixer strips (D1 for the rack, D2 for the mixer)
   { id: "channel.open-instrument", label: "Open instrument", menu: "Edit", sub: "Track" },
   { id: "channel.notes", label: "Edit notes", menu: "Edit", sub: "Track" },
@@ -101,7 +102,7 @@ export const DESK_VERBS: readonly DeskVerb[] = [
 export const OBJECT_VERBS: Record<DeskObjectKind, readonly string[]> = {
   clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.bake-tempo", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
   lane: ["lane.open-instrument", "lane.new-clip", "lane.home", "lane.mute", "lane.rename", "lane.add-below", "lane.delete"],
-  note: ["note.quantize", "note.delete", "edit.cut", "edit.copy", "edit.paste"],
+  note: ["note.quantize", "note.mute", "note.delete", "edit.cut", "edit.copy", "edit.paste"],
   knob: ["param.link", "param.modulate", "param.automate", "param.reset", "param.type", "param.ask"],
   strip: ["channel.open-instrument", "channel.notes", "channel.rename", "channel.colour", "channel.mute", "channel.solo", "channel.delete"],
   rackrow: ["channel.open-instrument", "channel.notes", "channel.new-clip", "channel.rename", "channel.colour", "channel.duplicate", "channel.delete"],

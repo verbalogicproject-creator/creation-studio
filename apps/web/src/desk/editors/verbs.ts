@@ -114,6 +114,7 @@ export const EDITOR_VERBS: Record<string, EditorVerb> = {
   "range.insert-time": (t) => editRange("insert-time", t),
   "range.delete-time": (t) => editRange("delete-time", t),
   "clip.bake-tempo": bakeTempo,
+  "note.mute": () => { throw new Error("note.mute is being built (DAW Wave 2b)."); },
 };
 
 export type EditorTool = "paint" | "select" | "delete" | "slice" | "mute";

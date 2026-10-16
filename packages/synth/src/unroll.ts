@@ -53,7 +53,7 @@ export function unroll(song: Song): Unrolled {
           const out = notes.get(channel);
           if (!out) continue;
           for (const n of list) {
-            if (n.start >= len) continue;
+            if (n.start >= len || n.muted) continue;
             const at = origin + n.start;
             if (at < b.start || at >= blockEnd) continue;
             const end = Math.min(at + n.duration, blockEnd, origin + len);

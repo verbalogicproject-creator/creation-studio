@@ -776,6 +776,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                 style={{ height: LANE_H }}
                 draggable
                 data-ctl={`playlist.lane.${i + 1}.row`}
+                data-lane={l.id}
                 onDragStart={(e) => { setDragLane(l.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("application/x-cs-lane", l.id); }}
                 onDragOver={(e) => { if (dragLane === undefined) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDropAt(i); }}
                 onDrop={(e) => { if (dragLane === undefined) return; e.preventDefault(); moveLane(dragLane, i); setDragLane(undefined); setDropAt(undefined); }}

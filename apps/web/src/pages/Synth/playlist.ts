@@ -369,5 +369,6 @@ export function rangeCommand(action: RangeAction, range: TimeRange, idPrefix: st
 }
 /** Slice only at the click inside this clip; its far edge is already a boundary. */
 export function sliceClipCommand(lane: string, block: Block, at: number, idPrefix: string): Command | undefined {
-  return at > block.start && at < blockEnd(block) ? { op: "slice_range", start: at, end: blockEnd(block), lanes: [lane], idPrefix } : undefined;
+  // Only this clip is cut (`blocks`), and a note sounding across the cut keeps its tail on the right piece (`carryTails`).
+  return at > block.start && at < blockEnd(block) ? { op: "slice_range", start: at, end: blockEnd(block), lanes: [lane], blocks: [block.id], carryTails: true, idPrefix } : undefined;
 }

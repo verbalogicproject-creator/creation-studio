@@ -1,7 +1,7 @@
 {
   "counts": {
     "windows": 32,
-    "commands": 120,
+    "commands": 121,
     "modules": 41,
     "parameters": 1106
   },
@@ -1182,6 +1182,16 @@
       "words": [
         "Delete notes",
         "note delete"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:note.mute",
+      "name": "Mute or unmute notes",
+      "words": [
+        "Mute or unmute notes",
+        "note mute"
       ],
       "menu": "Edit",
       "keys": null

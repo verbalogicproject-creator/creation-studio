@@ -43,6 +43,8 @@ export const Note = z.object({
   sourceSpan: z.object({ take: Id, from: z.number().min(0), to: z.number().min(0) }).optional(),
   /** Expression kept beside the note (pitch curve, scoop), stored as an asset. */
   expressionRef: Id.optional(),
+  /** A muted note stays in the pattern and in the editors but never plays or exports (DAW Wave 2b). Optional, never defaulted: a default would change every frozen track's identity. */
+  muted: z.boolean().optional(),
 });
 export type Note = z.infer<typeof Note>;
 

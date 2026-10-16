@@ -53,7 +53,13 @@ export const DomainCommand = z.discriminatedUnion("op", [
     notes: z.array(Note),
     placement: z.object({ lane: Id, block: Id, start: z.number().min(0) }).optional(),
   }),
+  /**
+   * Copy a block's pattern so it can be edited on its own. On an automation clip the curve is copied too (shape
+   * `<newPattern>-shape`) with every cable it drives (`<newPattern>-c<n>`), so editing the copy never changes the others. One undo step.
+   */
   z.object({ op: z.literal("make_unique"), lane: Id, block: Id, newPattern: Id }),
+  /** Mute or unmute notes: a muted note stays in the pattern and the editors but never plays or exports. One undo step. */
+  z.object({ op: z.literal("set_notes_muted"), ...NoteRef, ids: z.array(Id).min(1).max(4096), muted: z.boolean() }),
   /**
    * DAW Wave 1 (2026-10-14): a new, empty notes clip for one track at `start` on `lane` (made, with the track as its home, if
    * missing). The pattern is named after the track ("Kick 2") and is one bar long unless `lengthBeats` says otherwise. An
@@ -85,8 +91,8 @@ export const DomainCommand = z.discriminatedUnion("op", [
    */
   z.object({ op: z.literal("commit_oracle_take"), oracle: Id, idPrefix: Id, launches: z.array(z.object({ cell: Id, start: Beats, length: Duration, offset: Beats.default(0), semitones: z.number().int().min(-24).max(24).default(0) })).min(1).max(512) }),
   z.object({ op: z.literal("place_stems"), lane: Id, block: Id, stems: z.record(z.enum(STEM_ROLES), AssetRef).refine((s) => Object.keys(s).length > 0, "no stems"), idPrefix: Id, muteOriginal: z.boolean().default(true) }),
-  /** Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`), so the range holds whole clips. Notes that start inside a piece play as before; a note that crosses a cut ends there, as in FL (the user's choice, 2026-10-16). One undo step. */
-  z.object({ op: z.literal("slice_range"), start: Beats, end: Beats, lanes: z.array(Id).optional(), idPrefix: Id }),
+  /** Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`; only `blocks` when given), so the range holds whole clips. Notes that start inside a piece play as before; a note that crosses a cut ends there, as in FL (the user's choice, 2026-10-16), unless `carryTails`: then the right piece gets its own copy of the pattern holding each cut note's tail (when the piece does not repeat the pattern). One undo step. */
+  z.object({ op: z.literal("slice_range"), start: Beats, end: Beats, lanes: z.array(Id).optional(), blocks: z.array(Id).optional(), carryTails: z.boolean().optional(), idPrefix: Id }),
   /** Remove what plays in a time range (all lanes, or `lanes`); with `channel`, only that track's clips and notes (a shared pattern gets its own copy, never an in-place edit). One undo step. */
   z.object({ op: z.literal("clear_range"), start: Beats, end: Beats, lanes: z.array(Id).optional(), channel: Id.optional(), idPrefix: Id }),
   /** Copy a time range (all lanes, or `lanes`) to just after it, or to `to`, over what was there. One undo step. */
@@ -335,10 +341,34 @@ export function expand(song: Song, c: Command): Primitive[] {
       const block = lane?.blocks.find((b) => b.id === c.block);
       const source = block && song.patterns.find((p) => p.id === block.pattern);
       if (!block || !source) throw new InvalidCommandError(`No block ${c.block} on lane ${c.lane}.`);
+      const copy = { ...structuredClone(source), id: c.newPattern, name: `${source.name} (unique)`, derivedFrom: { source: { pattern: source.id }, transform: "make-unique", settings: {} } };
+      if (source.kind !== "automation") return [{ op: "add", coll: "patterns", item: copy }, { op: "update", coll: `lanes/${c.lane}/blocks`, id: c.block, patch: { pattern: c.newPattern } }];
+      // An automation clip's curve is a shape shared by every pattern naming it: copy the shape and the cables it drives.
+      const shape = song.shapes.find((s) => s.id === source.shape);
+      if (!shape) throw new InvalidCommandError(`No shape ${source.shape}.`);
+      const shapeId = `${c.newPattern}-shape`;
+      const cables = song.connections.filter((x) => x.source.kind === "shape" && x.source.ref === shape.id);
       return [
-        { op: "add", coll: "patterns", item: { ...structuredClone(source), id: c.newPattern, name: `${source.name} (unique)`, derivedFrom: { source: { pattern: source.id }, transform: "make-unique", settings: {} } } },
+        { op: "add", coll: "shapes", item: { ...structuredClone(shape), id: shapeId, name: `${shape.name ?? "Curve"} (unique)` } },
+        ...cables.map((x, i) => ({ op: "add" as const, coll: "connections", item: { ...structuredClone(x), id: `${c.newPattern}-c${i + 1}`, source: { ...x.source, ref: shapeId } } })),
+        { op: "add", coll: "patterns", item: { ...copy, shape: shapeId } },
         { op: "update", coll: `lanes/${c.lane}/blocks`, id: c.block, patch: { pattern: c.newPattern } },
       ];
+    }
+    case "set_notes_muted": {
+      const coll = `patterns/${c.pattern}/notes/${c.channel}`;
+      const list = notesOf(song, c.pattern, c.channel), out: Primitive[] = [];
+      for (const id of c.ids) {
+        const at = list.findIndex((n) => n.id === id);
+        if (at < 0) throw new InvalidCommandError(`No note ${id}.`);
+        const n = list[at]!;
+        if (Boolean(n.muted) === c.muted) continue;
+        // The note is replaced in place both ways, never patched: undoing a patch that adds the field would have to set
+        // it to `undefined`, which the envelope (JSON) drops. Remove and add invert exactly.
+        const { muted: _m, ...plain } = n;
+        out.push({ op: "remove", coll, id }, { op: "add", coll, item: c.muted ? { ...plain, muted: true } : plain, index: at });
+      }
+      return out;
     }
   }
 }
@@ -511,6 +541,8 @@ type AnyBlock = Song["lanes"][number]["blocks"][number];
 /** Primitives built against a working copy, so each step sees the ones before it (a slice, then a remove of the sliced part). */
 class Draft {
   song: Song; out: Primitive[] = [];
+  /** carry-tail copies made in this command, per `<pattern>@<offset>` */
+  tails = new Map<string, string>();
   private used: Set<string>; private n = 0;
   constructor(song: Song, private prefix: string) {
     this.song = structuredClone(song);
@@ -533,17 +565,40 @@ const patternLength = (song: Song, id: string, fallback: number) => song.pattern
 const inside = (b: AnyBlock, start: number, end: number) => b.start >= start - EPS && b.start + b.length <= end + EPS;
 
 /** Cut each clip crossing `at` into two: the left keeps its id, the right continues the pattern where the left stopped. */
-function sliceAt(d: Draft, at: number, only?: string[]) {
+function sliceAt(d: Draft, at: number, only?: string[], opts: { blocks?: string[]; carryTails?: boolean } = {}) {
   for (const lane of d.lanes(only)) for (const b of [...lane.blocks]) {
     if (!(b.start < at - EPS && b.start + b.length > at + EPS)) continue;
+    if (opts.blocks && !opts.blocks.includes(b.id)) continue;
     const left = at - b.start, len = patternLength(d.song, b.pattern, b.length);
     // A pattern repeats (MIDI, looping audio), so the right piece's offset wraps. A one-shot does not: a right piece that
     // starts past its end would be silence, so it is not made (a wrapped offset would play the sample a second time).
     const p = d.song.patterns.find((x) => x.id === b.pattern), once = p?.kind === "audio" && !p.loop;
     d.push({ op: "update", coll: `lanes/${lane.id}/blocks`, id: b.id, patch: { length: left } });
     if (once && b.offset + left >= len - EPS) continue;
-    d.push({ op: "add", coll: `lanes/${lane.id}/blocks`, item: { ...structuredClone(b), id: d.id("s"), start: at, length: b.length - left, offset: (b.offset + left) % len } });
+    const offset = (b.offset + left) % len;
+    const pattern = opts.carryTails && p?.kind === "midi" && offset + (b.length - left) <= len + EPS ? carryTail(d, p, offset) : b.pattern;
+    d.push({ op: "add", coll: `lanes/${lane.id}/blocks`, item: { ...structuredClone(b), id: d.id("s"), start: at, length: b.length - left, offset, pattern } });
   }
+}
+/**
+ * The right piece of a cut, with the tails of notes that cross it: a copy of the pattern (memoised per pattern and offset)
+ * adding, for each note sounding across `offset`, a note from `offset` to its end. The original is never edited.
+ */
+function carryTail(d: Draft, p: Extract<Song["patterns"][number], { kind: "midi" }>, offset: number): string {
+  const key = `${p.id}@${offset}`, made = d.tails.get(key);
+  if (made) return made;
+  const tails: Record<string, Note[]> = {};
+  for (const [ch, list] of Object.entries(p.notes)) for (const n of list) {
+    const end = Math.min(n.start + n.duration, p.lengthBeats);
+    if (n.start < offset - EPS && end > offset + EPS && !n.muted) (tails[ch] ??= []).push({ ...structuredClone(n), id: `${n.id}-t${d.tails.size + 1}`, start: offset, duration: end - offset });
+  }
+  if (!Object.keys(tails).length) { d.tails.set(key, p.id); return p.id; }
+  const id = d.id("t");
+  const notes = Object.fromEntries(Object.entries(p.notes).map(([ch, list]) => [ch, [...structuredClone(list), ...(tails[ch] ?? [])]]));
+  for (const ch of Object.keys(tails)) if (!(ch in notes)) notes[ch] = tails[ch]!;
+  d.push({ op: "add", coll: "patterns", item: { ...structuredClone(p), id, notes, derivedFrom: { source: { pattern: p.id }, transform: "carry-tail", settings: { at: offset } } } });
+  d.tails.set(key, id);
+  return id;
 }
 function removeInside(d: Draft, start: number, end: number, only?: string[]) {
   for (const lane of d.lanes(only)) for (const b of [...lane.blocks]) if (inside(b, start, end)) d.push({ op: "remove", coll: `lanes/${lane.id}/blocks`, id: b.id });
@@ -563,12 +618,17 @@ function rangeOp(song: Song, c: RangeCommand): Primitive[] {
       else if (sec.start + sec.length > c.at + EPS) d.push({ op: "update", coll: "sections", id: sec.id, patch: { length: sec.length + c.beats } });
     }
     if (d.song.lengthBeats !== undefined && d.song.lengthBeats >= c.at - EPS) d.push({ op: "set", field: "lengthBeats", value: d.song.lengthBeats + c.beats });
+    // The loop moves like a section: later, or longer when it spans the insert point.
+    const loop = d.song.loop;
+    if (loop.start >= c.at - EPS) d.push({ op: "set", field: "loop", value: { ...loop, start: loop.start + c.beats, end: loop.end + c.beats } });
+    else if (loop.end > c.at + EPS) d.push({ op: "set", field: "loop", value: { ...loop, end: loop.end + c.beats } });
     return d.out;
   }
   if (!(c.end > c.start + EPS)) throw new InvalidCommandError("A range needs an end after its start.");
   const lanes = "lanes" in c ? c.lanes : undefined;
-  sliceAt(d, c.start, lanes);
-  sliceAt(d, c.end, lanes);
+  const opts = c.op === "slice_range" ? { ...(c.blocks ? { blocks: c.blocks } : {}), ...(c.carryTails ? { carryTails: true } : {}) } : {};
+  sliceAt(d, c.start, lanes, opts);
+  sliceAt(d, c.end, lanes, opts);
   if (c.op === "slice_range") return d.out;
   if (c.op === "delete_time") {
     const len = c.end - c.start;
@@ -584,6 +644,10 @@ function rangeOp(song: Song, c: RangeCommand): Primitive[] {
       }
     }
     if (d.song.lengthBeats !== undefined && d.song.lengthBeats > c.start) d.push({ op: "set", field: "lengthBeats", value: Math.max(c.start, d.song.lengthBeats - Math.min(len, d.song.lengthBeats - c.start)) });
+    // The loop shrinks like a section; a loop wholly inside the deleted span collapses to its start.
+    const loop = d.song.loop, cut = (x: number) => (x <= c.start ? x : x >= c.end ? x - len : c.start);
+    const l0 = cut(loop.start), l1 = cut(loop.end);
+    if (l0 !== loop.start || l1 !== loop.end) d.push({ op: "set", field: "loop", value: { ...loop, start: l0, end: l1 > l0 + EPS ? l1 : l0 + Math.min(4, loop.end - loop.start) } });
     return d.out;
   }
   if (c.op === "clear_range") {

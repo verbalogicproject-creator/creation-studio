@@ -36,7 +36,7 @@ const EDITOR_VERB_IDS = [
   "select.prev-channel", "select.next-channel",
   "clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.rename", "clip.colour", "clip.mute", "clip.delete",
   "lane.open-instrument", "lane.new-clip", "lane.home", "lane.mute", "lane.rename", "lane.add-below", "lane.delete",
-  "note.quantize", "note.delete",
+  "note.quantize", "note.mute", "note.delete",
   "channel.open-instrument", "channel.notes", "channel.new-clip", "channel.rename", "channel.colour", "channel.mute", "channel.solo", "channel.duplicate", "channel.delete",
   "range.duplicate", "range.clear", "range.clear-track", "range.slice", "range.insert-time", "range.delete-time", "clip.bake-tempo",
 ];
