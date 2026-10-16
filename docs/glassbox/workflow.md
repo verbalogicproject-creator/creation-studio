@@ -53,7 +53,8 @@ Start it strict. A project that already exists starts it as a **ratchet**: the a
    - off-screen;
    - a hit box below the project's minimum (44 px on touch, 20 px on a desktop).
 4. **Exit codes:** 0 clean, 1 failed, 2 nothing answered. Write the report to `.sag/geometry.json`.
-5. **Gate:** prove the gate can fail. Shrink one control on purpose and watch the runner exit 1.
+5. **Count the gestures** (added 2026-10-16): the harness `~/pw/lib/glassbox.mjs` has a gesture counter (`gesture`, `click`, `press`, `gestures`, `resetGestures`). A journey that scripts a user task reports how many gestures it took, so a redesign is measured, not felt. `~/pw/desk-gestures.mjs` counts three Creation Studio journeys: add Kick + Psy Bass (2), draw 4 notes (5), arrange 16 bars (18 the Wave 1 way, 10 with time ranges).
+6. **Gate:** prove the gate can fail. Shrink one control on purpose and watch the runner exit 1.
 
 **Shared harness:** `~/pw/lib/glassbox.mjs` provides the loopback check, the fixture, waiting for `__sag`, the exit codes and the JSON output, so a new runner is about 30 lines.
 

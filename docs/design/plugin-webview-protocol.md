@@ -52,3 +52,9 @@ A gesture is `pb_begin`, then any number of `pb_set`, then `pb_end`; `cancel` in
 plugin offers it at **75, 100, 125 and 150 %** (75 % fits a 1080p screen with the host's title bar); the webview scales the page as a whole
 (the plugin sets `document.documentElement.style.zoom` to the scale after load). The plugin reports `can_resize: false` in v1 and answers
 `get_size` with 960×930 times the chosen scale.
+
+## Status (2026-10-16)
+
+- **Studio side done:** `createWebviewBridge` (`packages/plugin-ui/src/vst/webview.ts`) with its tests, and `npm run build:vst` (one self-contained HTML of the Psy Bass face, 604 KB).
+- **Plugin side** (`../psy-bass`): the face is embedded (commit `c613042`) and the plugin loads in FL Studio.
+- **Under Wine** (`~/wine-fl`, patched Wine 11.19): WebView2 starts and runs JS but never paints (tested 2026-10-16), so the face has not been seen in the plugin yet. A Windows 11 VM is being set up for the real check.
