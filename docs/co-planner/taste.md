@@ -56,4 +56,4 @@ Read at the start of every `/cs-co-planner` session to aim its questions and its
 - **Keeps every lane that serves the next real-use test:** at the size gate the user kept all four lanes (arranging, notes, the clip editor, Ears) because each one helps G06.
 - **3rd knowledge again adopted when it rides on what is being built:** per-16th filter steps (E9) from the clip editor plus the `hold` curve.
 - **The VST works (2026-10-16)** in FL Studio on Windows 11; the user asked for a reusable VST workflow document and a separate repo for building VSTs without the studio. Tooling that makes a process repeatable is valued.
-
+- **Picks the smallest, quietest face** (Oracle compact, 2026-10-16): Claude's 420 × ~355 px entry over Sol's ~565 px one with icons, a legend and an inspector. State by fill and edge, numbers on hover, the big monitor only when there is room.

@@ -18,3 +18,6 @@ The face must let the producer, at a glance and with few clicks: see which cell 
 
 ## Rules
 Write only in your own folder. No network, no fonts from the web (system fonts or the repo's `@fontsource` files). No code changes outside that folder.
+
+## The pick (2026-10-16)
+**The user picked Claude's entry** (`claude/`: 420 × ~355 px; cells speak by fill and edge, loop progress as a bar, the one-line selected-cell strip, the slim compact slider with a hover readout, the eye only at 960 px). The build is Wave 3. Both entries found the same contract gaps, which the build adds: a re-roll action, and the measured tempo and key in `OracleCellView`.
