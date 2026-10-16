@@ -3,9 +3,10 @@ flowchart LR
   subgraph clients["Clients"]
     web["Web app (React 19 PWA)<br/>Create · Studio · Voice · Edit<br/>Library · Projects · Costs<br/>dock lamp: the synth plays on"]
     synthtab["Synth tab, phone page (and ?desk=0)<br/>Rack · Playlist · Mixer · FX · Roll · Drums<br/>Patch · Macros · panels (FM Flow plate)<br/>Sound sheet · Forge · Sing · Wire mode<br/>picker · packs · Dev panel + bridge"]
-    desk["The desk: the desktop Synth tab (DK2–DK5)<br/>28 window types, floating · snap · Tile · layouts · Detach<br/>Playlist · Roll · Steps · Rack · Mixer · Routing<br/>plugin faces (PluginFrame) · panels · tools<br/>cable layer + wiring mode (W) + parameter menus<br/>play + record: MIDI · keys · Record · learn · ride<br/>History (3D) · Project · browser · lamps<br/>Glassbox · Findings · Journeys · Ears<br/>grounded Copilot (local or Haiku, asks first)<br/>CPU readout · fit lamp · mod recorder"]
+    desk["The desk: the desktop Synth tab (DK2–DK5)<br/>32 window types, floating · snap · Tile · layouts · Detach<br/>Playlist · Roll · Steps · Rack · Mixer · Routing<br/>plugin faces (PluginFrame) · panels · tools<br/>cable layer + wiring mode (W) + parameter menus<br/>play + record: MIDI · keys · Record · learn · ride<br/>hum into the roll (mic worklet, count-in, audible clock)<br/>time ranges · audio drops · Bake to tempo · templates<br/>History (3D) · Project · browser · lamps<br/>Glassbox · Findings · Journeys · Ears<br/>grounded Copilot (local or Haiku, asks first)<br/>CPU readout · fit lamp · mod recorder"]
     glasswin["Glassbox + Findings windows<br/>search with receipts, node view,<br/>integrity report, admission review"]
     ears["Ears window + AudioWorklet<br/>tuner, R128 loudness, tempo follow<br/>engine or microphone (PCM stays in the page)"]
+    humcap["Hum capture (desk/performance/voice*.ts)<br/>mic on the engine's AudioContext, frame stamps<br/>transcribeSinging → MIDI recorder → clip<br/>PCM stays in the page"]
     sag["SAG: window.__sag (list, find, open, act)<br/>data-sag-id on every control<br/>sag-surface.json (declared)<br/>geometry sweep + keys gate"]
     director["director (packages/director)<br/>journeys: note, cc, gesture, command,<br/>cable, arm, engine, record<br/>collaborative report"]
     session["Song session (session.ts)<br/>owns engine + transport (P2.1)<br/>sync + edit journal (IndexedDB)"]
@@ -18,6 +19,8 @@ flowchart LR
   subgraph server["apps/server (Hono, 127.0.0.1:5174)"]
     api["/api: generate + SSE jobs, assets,<br/>labs, voice, edits, sfx, renders"]
     synthapi["/api/songs (command envelopes, replay receipts,<br/>versions, branch, relink, inspect, fit,<br/>.csp/.cspz project out + import)<br/>/api/render-jobs (export in a child process)<br/>/api/samples (upload, slice, process, chop)<br/>/api/sounds · /api/module-presets · /api/kits · /api/packs<br/>/api/wavetables (import, resample)"]
+    conformapi["/api/conform (POST only: measure, bake)<br/>/api/templates (list, save the user's own)"]
+    oracleapi["/api/oracle (cells: gate, conform, stems)<br/>/api/gpu (broker, Demucs stems) · /api/groove<br/>/api/canvas (Chain Canvas compile) · /api/midi"]
     localapi["/api/local (health, chat)<br/>/api/songs/:id/copilot (propose, POST only;<br/>provider local or cloud;<br/>the page applies in one undo)"]
     earsapi["/api/ears/identify (landmarks only;<br/>bound to the library's landmark index)"]
     surfaceapi["/api/surface (GET only: search,<br/>node, integrity) · /api/surface/findings<br/>(admission writes only with the dev flag)"]
@@ -37,8 +40,14 @@ flowchart LR
     eval["Copilot eval (studio copilot eval)<br/>frozen queries, retrieval-only checks,<br/>naive prompt A/B"]
     surface["synth/src/node/surface<br/>extract · findings · retrieve · pack<br/>overlay · gate · cite · eval<br/>surface-graph.json (drift-gated)"]
     synth["synth (pure core)<br/>schema: song v2 (graph patches) · patch · Sound<br/>module presets · specs + ports · addresses<br/>workspace · project file · journal · jobs<br/>commands + routing commands + inverses<br/>validate · migrate · refs · .csp/.cspz<br/>engine: core · compile graph() · planner<br/>routing order · bus latency compensation<br/>(sends, groups, keys, stems, freeze)<br/>freeze (Channel.frozen, stale by hash)<br/>time-stretch (stretch.mode, Signalsmith, MIT)<br/>per-insert taps (pre/post, on demand)<br/>voice feed (played carrier window, 30 Hz)<br/>final output guard after the master<br/>Drum Kit (pad outputs) · Sample Synth<br/>Wavetable synth (tables, warps, matrix)<br/>modulators in any patch (tracks, buses,<br/>master) · bay runtime · converter<br/>Perc (hats, perc, choke groups)<br/>analysis feed (spectra per unit)<br/>host: render-ahead · shared live monitoring<br/>ring · meters · light live · record · repeat<br/>midi · shapes · ride · sing<br/>node: render · export + release report · fit · jobs · store · projectio<br/>presets · Copilot (prompt, schema, validation)"]
-    pluginui["plugin-ui (the plugin family)<br/>layouts (pure data) · ParamBridge v1<br/>kit · AutoFace · ParamMenu<br/>faces: Pro EQ · Pro Filter · Pro Comp<br/>Psy Bass · Acid · FM · Lite Synth · Kick<br/>Drum Kit · Wavetable · Psy FX · Perc<br/>face manifest · no-loose-ends gates"]
+    pluginui["plugin-ui (the plugin family)<br/>build:vst → one self-contained HTML face<br/>createWebviewBridge (ParamBridge over the webview protocol)<br/>layouts (pure data) · ParamBridge v1<br/>kit · AutoFace · ParamMenu<br/>faces: Pro EQ · Pro Filter · Pro Comp<br/>Psy Bass · Acid · FM · Lite Synth · Kick<br/>Drum Kit · Wavetable · Psy FX · Perc<br/>face manifest · no-loose-ends gates"]
+    gpu["gpu (the one GPU owner)<br/>ACE / Demucs helpers, queue, pause"]
+    fcomp["faust-compiler<br/>Chain Canvas tight loops → one Faust program<br/>(separate process)"]
     dsp["synth-dsp<br/>Faust .dsp (+ our .lib, inlined) → WASM<br/>+ descriptor.json (imports, CPU,<br/>latency, licence) · auditions<br/>kick · psybass · acid · litesynth · fm · psyfx · perc<br/>eq3 · proeq · profilter · procomp · comp (key) · limiter<br/>drive (Eco 1x ADAA / HQ 4x)<br/>delay · zita · space · space3d · room · vowel<br/>phaser · flanger · chorus · shifter (modfx.lib)<br/>blend · utility · crossover · mix"]
+  end
+
+  subgraph plugin["../psy-bass (separate local repo, Apache-2.0)"]
+    vst["Psy Bass VST3 / CLAP (clap-wrapper)<br/>bit-identical with EngineCore<br/>face in choc WebView2 (docs/design/plugin-webview-protocol.md)<br/>loads in FL Studio; Windows 11 VM check pending"]
   end
 
   subgraph cloud["Cloud APIs (store:false)"]
@@ -83,6 +92,19 @@ flowchart LR
   surface --> glassbox
   surface -->|"reads: module + command catalogues,<br/>presets, Sounds, SAG declarations,<br/>LABS.md, findings"| synth
   desk --> glasswin
+  desk --> humcap
+  humcap -->|"notes as one undo step"| session
+  desk -->|"drops, Bake to tempo"| conformapi
+  desk -->|"New from template"| conformapi
+  conformapi --> synth
+  conformapi --> ff
+  desk --> oracleapi
+  oracleapi --> gpu
+  oracleapi -->|"conform + loop seams"| conformapi
+  gpu -->|"ACE, Demucs helpers (Python, local)"| py
+  oracleapi -->|"cells from Lyria: on a press, after the price"| lyria
+  synthapi --> fcomp
+  pluginui -->|"build:vst: one HTML, vendored by the plugin"| vst
   desk --> ears
   glasswin --> surfaceapi
   ears --> earsapi
