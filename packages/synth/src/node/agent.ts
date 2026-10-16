@@ -22,7 +22,7 @@ const descriptions: Record<Command["op"], string> = {
   new_clip: "Make a new, empty notes clip for one track at a spot on a lane (named after the track: \"Kick 2\"), creating the lane if needed; an empty lane with no home track takes this track as its home. One undo step.",
   set_lane_channel: "Set or clear a lane's home track (a hint for the desk: header, open-instrument button, the track new clips are made for). Playback is unchanged.",
   split_pattern_by_channel: "Split a block whose pattern plays several tracks into one clip per track, each on that track's home lane (made if missing), at the same place. Playback is unchanged. One undo step.",
-  slice_range: "Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`), so the range holds whole clips. What plays is unchanged. One undo step.",
+  slice_range: "Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`), so the range holds whole clips. Notes that start inside a piece play as before; a note that crosses a cut ends there, as in FL (the user's choice, 2026-10-16). One undo step.",
   clear_range: "Remove what plays in a time range (all lanes, or `lanes`); with `channel`, only that track's clips and notes (a shared pattern gets its own copy, never an in-place edit). One undo step.",
   duplicate_range: "Copy a time range (all lanes, or `lanes`) to just after it, or to `to`, over what was there. One undo step.",
   insert_time: "Insert empty time at a beat: clips, sections and the song end after it move later; a clip across it is cut. One undo step.",

@@ -38017,8 +38017,8 @@
       ],
       "name": "slice_range",
       "qualname": "slice_range",
-      "source_hash": "sha256:c4ad7c0d55ae766004720db93d93354ee527df181276515bf03f243757921a38",
-      "summary": "Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`), so the range holds whole clips. What plays is unchanged. One undo step.",
+      "source_hash": "sha256:75372d0c2a5b50de11edf76384975e1d82164c88b8254ec6a591ff8187764384",
+      "summary": "Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`), so the range holds whole clips. Notes that start inside a piece play as before; a note that crosses a cut ends there, as in FL (the user's choice, 2026-10-16). One undo step.",
       "tags": [],
       "type": "op"
     },
