@@ -33,9 +33,15 @@ export const bakeTempo: EditorVerb = async (target) => {
   const body = await response.json() as BakeResponse & { error?: string };
   if (!response.ok) { synthStore.getState().setNotice(body.error ?? "The clip could not be baked to tempo."); return; }
   if (synthStore.getState().song.id !== before.id) { synthStore.getState().setNotice("The song changed while the clip baked. Bake it again."); return; }
-  const saved = synthStore.getState().edit("Bake clip to tempo", [{
-    op: "update", coll: "patterns", id: selected.pattern.id,
-    patch: { asset: body.asset, stretch: undefined },
-  }]);
+  // An update patch cannot remove a field (the envelope travels as JSON, which drops `undefined`), so the pattern is
+  // replaced in place: removed and added back at the same index without its live stretch. Still one undo step.
+  const current = synthStore.getState().song, index = current.patterns.findIndex((p) => p.id === selected.pattern.id);
+  const latest = current.patterns[index];
+  if (latest?.kind !== "audio") { synthStore.getState().setNotice("The clip changed while it baked. Bake it again."); return; }
+  const { stretch: _live, ...rest } = latest;
+  const saved = synthStore.getState().edit("Bake clip to tempo", [
+    { op: "remove", coll: "patterns", id: latest.id },
+    { op: "add", coll: "patterns", item: { ...rest, asset: body.asset }, index },
+  ]);
   if (!saved) synthStore.getState().setNotice(synthStore.getState().error ?? "The baked clip could not be saved.");
 };
