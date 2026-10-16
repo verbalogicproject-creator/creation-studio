@@ -84,6 +84,15 @@ export function finishAddedTrack(channel: string): void {
   const target = lane && block && openTarget(song, lane.id, block.id);
   if (target?.kind === "roll" || target?.kind === "drums") openEditorTarget(target);
   openInstrument(channel);
+  revealLane(song.lanes.find((l) => l.channel === channel)?.id);
+}
+/** Scroll the playlist so a lane that was just made is in view (after the next frame, when its row exists). */
+function revealLane(lane: string | undefined): void {
+  if (!lane || typeof document === "undefined") return;
+  requestAnimationFrame(() => {
+    const row = [...document.querySelectorAll<HTMLElement>("[data-lane]")].find((el) => el.dataset.lane === lane && el.closest("[data-window=\"playlist\"]"));
+    row?.scrollIntoView({ block: "nearest" });
+  });
 }
 /** The phone's AddTrackSheet uses the same song envelopes; a mounted desk follows its completed add too. */
 let trackUsers = 0;
@@ -108,7 +117,7 @@ export function commitDrop(plan: DropPlan): boolean {
     if (added) finishAddedTrack(added.id);
     else {
       const placed = song.lanes.flatMap((l) => l.blocks.filter((b) => !before.lanes.some((old) => old.blocks.some((o) => o.id === b.id))).map((b) => ({ lane: l.id, block: b.id })))[0];
-      if (placed) selectClip(placed.lane, placed.block);
+      if (placed) { selectClip(placed.lane, placed.block); if (!before.lanes.some((l) => l.id === placed.lane)) revealLane(placed.lane); }
     }
   }
   synthStore.getState().setNotice(ok ? undefined : synthStore.getState().error ?? "This drop was refused.");

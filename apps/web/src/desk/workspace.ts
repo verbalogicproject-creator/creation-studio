@@ -5,7 +5,7 @@ import { useStore } from "zustand";
 import { Workspace, WindowState, pruneWorkspace, type Song, type WindowRef, type NodeAddress } from "@creation-studio/synth";
 import { WINDOWS, type WindowType, type OpenPlugin } from "./registry.ts";
 import { dockAfterReload } from "./detach.ts";
-import { builtinLayout, clampRect, tileWindows, type Bench, type BuiltinLayout, type Rect } from "./layout.ts";
+import { MIN_WINDOW, builtinLayout, clampRect, tileWindows, type Bench, type BuiltinLayout, type Rect } from "./layout.ts";
 
 /**
  * Face windows waiting to fit their face: a Plugin or Instrument window opens at the registry's size, then its frame
@@ -14,7 +14,25 @@ import { builtinLayout, clampRect, tileWindows, type Bench, type BuiltinLayout, 
  */
 const fitPending = new Set<string>();
 export const wantsFaceFit = (id: string): boolean => fitPending.has(id);
-export const faceFitted = (id: string): void => { fitPending.delete(id); };
+export const faceFitted = (id: string): void => { fitPending.delete(id); anchors.delete(id); };
+/** An instrument window opened beside an editor remembers the editor, so the face-fit growth never pushes it back over. */
+const anchors = new Map<string, string>();
+const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** Where a window of this size goes beside its opener: right when it fits, else below, else left; shrunk to the free room when nothing fits at full size. Never over the opener unless the bench has no room at all. */
+export function placeBeside(opener: Rect, size: { w: number; h: number }, bench: Bench): Rect {
+  const gap = 8, min = MIN_WINDOW;
+  const rightX = opener.x + opener.w + gap, belowY = opener.y + opener.h + gap;
+  const sides = [
+    { room: { w: bench.w - rightX, h: bench.h }, at: (w: number, h: number): Rect => ({ x: rightX, y: Math.min(opener.y, Math.max(0, bench.h - h)), w, h }) },
+    { room: { w: bench.w, h: bench.h - belowY }, at: (w: number, h: number): Rect => ({ x: Math.min(opener.x, Math.max(0, bench.w - w)), y: belowY, w, h }) },
+    { room: { w: opener.x - gap, h: bench.h }, at: (w: number, h: number): Rect => ({ x: opener.x - gap - w, y: Math.min(opener.y, Math.max(0, bench.h - h)), w, h }) },
+  ];
+  const full = sides.find((side) => side.room.w >= size.w && side.room.h >= size.h);
+  if (full) return full.at(size.w, size.h);
+  const shrunk = sides.find((side) => side.room.w >= min.w && side.room.h >= min.h);
+  if (shrunk) return shrunk.at(Math.min(size.w, shrunk.room.w), Math.min(size.h, shrunk.room.h));
+  return clampRect({ x: rightX, y: opener.y, ...size }, bench);
+}
 
 export type WorkspaceStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
 const browserStorage: WorkspaceStorage = {
@@ -99,16 +117,20 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
       if (!def) throw new Error(`Unknown window type: ${type}`);
       const old = get().windows.find((w) => w.type === type && (!def.multi || type === "roll" || type === "steps" || JSON.stringify(w.ref) === JSON.stringify(ref)));
       const opener = get().windows.find((w) => w.id === get().focused);
-      const position = type === "instrument" && opener ? {
-        x: opener.x + opener.w + 8 + Math.min(def.size.w, get().bench.w) <= get().bench.w ? opener.x + opener.w + 8 : Math.max(0, opener.x - def.size.w - 8),
-        y: opener.y,
-      } : undefined;
-      if (old) { set({ windows: get().windows.map((w) => w.id === old.id ? { ...w, ...(position && opener?.id !== old.id ? clampRect({ ...old, ...position }, get().bench) : {}), ref, minimised: false } : w) }); get().focus(old.id); return old.id; }
+      const placed = (size: { w: number; h: number }) => type === "instrument" && opener && !opener.maximised ? placeBeside(opener, size, get().bench) : undefined;
+      if (old) {
+        const position = opener?.id !== old.id ? placed({ w: old.w, h: old.h }) : undefined;
+        set({ windows: get().windows.map((w) => w.id === old.id ? { ...w, ...(position ? clampRect({ ...old, ...position }, get().bench) : {}), ref, minimised: false } : w) });
+        if (position && opener) anchors.set(old.id, opener.id);
+        get().focus(old.id); return old.id;
+      }
+      const position = placed(def.size);
       const id = `win-${crypto.randomUUID()}`;
       const offset = (get().windows.length % 8) * 24;
-      const window = WindowState.parse({ id, type, ref, ...clampRect({ ...(position ?? { x: offset, y: offset }), ...def.size }, get().bench), z: Math.max(0, ...get().windows.map((w) => w.z)) + 1 });
+      const window = WindowState.parse({ id, type, ref, ...clampRect(position ?? { x: offset, y: offset, ...def.size }, get().bench), z: Math.max(0, ...get().windows.map((w) => w.z)) + 1 });
       set({ windows: [...get().windows, window], focused: id });
       if (type === "plugin" || type === "instrument") fitPending.add(id);
+      if (position && opener) anchors.set(id, opener.id);
       return id;
     },
     focus(id) {
@@ -126,7 +148,19 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
     attach(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, detached: false } : w) }); },
     forgetReopen(id) { set({ reopen: get().reopen.filter((r) => r !== id) }); },
     setScale(id, scale) { fitPending.add(id); set({ windows: get().windows.map((w) => w.id === id ? { ...w, scale } : w) }); },
-    geometry(id, rect) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, ...clampRect(rect, get().bench) } : w) }); },
+    geometry(id, rect) {
+      const anchor = fitPending.has(id) ? get().windows.find((w) => w.id === anchors.get(id)) : undefined;
+      set({ windows: get().windows.map((w) => {
+        if (w.id !== id) return w;
+        const next = clampRect(rect, get().bench);
+        // Face-fit growth below an editor stops at the bench edge instead of sliding up over it.
+        if (anchor && !overlaps(w, anchor) && overlaps(next, anchor) && w.y >= anchor.y + anchor.h) {
+          const h = Math.max(MIN_WINDOW.h, Math.min(rect.h, get().bench.h - w.y));
+          return { ...w, ...next, y: w.y, h };
+        }
+        return { ...w, ...next };
+      }) });
+    },
     setBench(bench) { set({ bench, windows: get().windows.map((w) => clampRect(w, bench)) }); },
     browserWidthTo(width) { set({ browserWidth: Math.max(240, Math.min(264, width)) }); },
     cycleCables() { const modes = ["full", "dim", "focused", "off"] as const; set({ cableMode: modes[(modes.indexOf(get().cableMode) + 1) % modes.length] }); },
