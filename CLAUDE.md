@@ -23,6 +23,7 @@ Guidance for Claude Code in this repository.
 | `docs/synth/plans/` | The wave plans (`daw-wave1-2026-10-14.md`, `daw-wave2-2026-10-15.md` with the Wave 2b backlog, `oracle-2026-10-13.md`, `wavetable-psyfx-2026-10-12.md`) |
 | `docs/reviews/` | Reviews after each wave (Astra, Terra, Grok) and worker reports; `docs-audit-2026-10-16.md` is the last docs inventory |
 | `docs/design/plugin-webview-protocol.md` | How a plugin face talks to a CLAP/VST3 plugin (the Psy Bass VST in `../psy-bass`) |
+| `docs/plugins/VST-DEV-workflow.md` | **Making a VST from a studio module**: the pipeline (Faust → C++ voice host → CLAP → clap-wrapper VST3 → the studio face in WebView2), commands, checks, the gotchas met and the new-plugin checklist |
 | `docs/synth/PLAN.md` (+ `docs/synth/research/`, `docs/synth/design/`) | **Current work:** the unified plan for the Synth tab, a Lyria + DAW hybrid (Faust modules in a shared-memory engine with render-ahead Workers, playlist, mixer, export, later FL Studio plugins). It has the user decisions, roles and file ownership, phases P1–P5 with tasks, the licence switch and the roadmap |
 
 ## Environment (PC: Ubuntu 26.04 x86_64, Ryzen 7 5800XT, 15 GB RAM, RTX 3060; Windows 11 for FL Studio planned)
