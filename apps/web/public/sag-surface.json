@@ -1,7 +1,7 @@
 {
   "counts": {
     "windows": 32,
-    "commands": 121,
+    "commands": 123,
     "modules": 41,
     "parameters": 1106
   },
@@ -604,6 +604,26 @@
         "help about"
       ],
       "menu": "Help",
+      "keys": null
+    },
+    {
+      "id": "c:ears.source.track",
+      "name": "Listen to the selected track",
+      "words": [
+        "Listen to the selected track",
+        "ears source track"
+      ],
+      "menu": "Windows",
+      "keys": null
+    },
+    {
+      "id": "c:ears.source.master",
+      "name": "Listen to the master",
+      "words": [
+        "Listen to the master",
+        "ears source master"
+      ],
+      "menu": "Windows",
       "keys": null
     },
     {
@@ -36248,8 +36268,12 @@
     "ears": {
       "controls": [
         {
-          "id": "c:ears.engine",
-          "name": "Engine source"
+          "id": "c:ears.track",
+          "name": "Selected track source"
+        },
+        {
+          "id": "c:ears.master",
+          "name": "Master source"
         },
         {
           "id": "c:ears.microphone",

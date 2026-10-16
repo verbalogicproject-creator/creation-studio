@@ -16,9 +16,9 @@ it("renders the window without opening a microphone or an AudioContext", () => {
   const getUserMedia = vi.fn(() => { throw new Error("No microphone in tests"); });
   const Context = vi.fn(() => { throw new Error("No sound in tests"); });
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } }); vi.stubGlobal("AudioContext", Context);
-  useEars.setState({ source: "engine", status: "off", readings: null });
+  useEars.setState({ source: "track", status: "off", readings: null });
   const html = renderToStaticMarkup(<EarsBody window={win} />);
-  for (const text of ["Engine", "Microphone", "No note", "Momentary", "Short-term", "Integrated since reset", "-14 LUFS", "-9 LUFS", "Identify", "Song"]) expect(html).toContain(text);
+  for (const text of ["Track", "Master", "Microphone", "No note", "Momentary", "Short-term", "Integrated since reset", "-14 LUFS", "-9 LUFS", "Identify", "Song"]) expect(html).toContain(text);
   expect(getUserMedia).not.toHaveBeenCalled(); expect(Context).not.toHaveBeenCalled(); expect(html).not.toContain("<select");
   expect(MICROPHONE_EXPLANATION).toContain("Chrome will ask");
   expect(MICROPHONE_EXPLANATION).toContain("Nothing is recorded");
@@ -35,8 +35,8 @@ it("reading MCP state and an agent microphone request cannot open the microphone
   await startEars("microphone");
   expect(getUserMedia).not.toHaveBeenCalled(); expect(useEars.getState().message).toMatch(/yourself/);
 });
-it("handles engine-off as a plain failed system journey without opening audio", async () => {
-  await startEars("engine");
+it("handles master-off as a plain failed system journey without opening audio", async () => {
+  await startEars("master");
   expect(useEars.getState()).toMatchObject({ status: "error", readings: null });
   const journey = director.getState().journeys.at(-1)!;
   expect(journey).toMatchObject({ kind: "system", done: true, broken: "stream" });

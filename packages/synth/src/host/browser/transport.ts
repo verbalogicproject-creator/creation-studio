@@ -476,6 +476,12 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       if (destroyed || !keys?.audioTapKeys?.includes(key)) return undefined;
       return taps.open(key, side);
     },
+    /** Raw post-strip PCM for a page AudioWorklet. The reader aligns itself to `heardFrames`, not render-ahead time. */
+    tapAudio(key: string, side: TapSide) {
+      if (destroyed || !keys?.audioTapKeys?.includes(key)) return undefined;
+      const lease = taps.openAudio(key, side);
+      return lease && Object.assign(lease, { shared, heardFrames: Math.round(((ctx.outputLatency || ctx.baseLatency || 0) + outputDelay) * sr) });
+    },
     /** Voice readback uses the same latency-corrected cursor as the analysis feed. */
     voice(key: string): VoiceFeed | undefined {
       if (destroyed) return undefined;

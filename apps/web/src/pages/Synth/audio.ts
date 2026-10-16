@@ -71,6 +71,15 @@ let transport: Transport | undefined;
 export function masterAnalysisSource(): { context: AudioContext; source: AudioNode } | undefined {
   return ctx && transport ? { context: ctx, source: transport.node } : undefined;
 }
+/** Raw post-strip PCM for Ears. A refused lease means all four signal taps are in use. */
+export function trackAnalysisSource(channel: string) {
+  if (!ctx || !transport) return { error: "Start the audio engine to listen to the selected track." } as const;
+  const strip = transport.keys.channels[channel]?.strip;
+  if (!strip) return { error: "The selected track is not available to listen to." } as const;
+  const tap = transport.tapAudio(strip, "post");
+  if (!tap) return { error: "All 4 track-analysis tap leases are in use. Ears is staying on the master." } as const;
+  return { context: ctx, tap } as const;
+}
 /** Listeners told when the transport is created (with the context's sample rate) and when it goes (undefined); called at once with the current one. */
 const transportListeners = new Set<(t: Transport | undefined, sampleRate: number) => void>();
 export function onTransport(fn: (t: Transport | undefined, sampleRate: number) => void): () => void {

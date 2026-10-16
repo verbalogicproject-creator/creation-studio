@@ -6,6 +6,7 @@ export type TapSide = "pre" | "post";
 export const TAP_LIMIT = 4; // Four signal taps: two faces with input + output.
 export type TapRing = { data: SharedArrayBuffer; stamps: SharedArrayBuffer; epoch: SharedArrayBuffer; cap: number };
 export type TapViews = { data: Float32Array; stamps: BigInt64Array; epoch: Int32Array; cap: number };
+export type AudioTapLease = { readonly closed: boolean; ring: TapRing; stop(): void };
 export const tapViews = (ring: TapRing): TapViews => ({ data: new Float32Array(ring.data), stamps: new BigInt64Array(ring.stamps), epoch: new Int32Array(ring.epoch), cap: ring.cap });
 
 export function createTapRing(cap: number): TapRing {
@@ -76,6 +77,27 @@ export class TapPool {
         last = end; epoch = current;
         return out;
       },
+      stop: () => {
+        if (closed) return;
+        closed = true;
+        this.slots.delete(slot);
+        this.send(slot, null, side);
+      },
+    };
+    this.slots.set(slot, lease);
+    this.send(slot, key, side, ring);
+    return lease;
+  }
+  /** A raw PCM lease for a worklet that performs its own analysis. It consumes the same four-slot budget as spectrum readers. */
+  openAudio(key: string, side: TapSide): AudioTapLease | undefined {
+    if (this.size >= TAP_LIMIT) return undefined;
+    let slot = 0;
+    while (this.slots.has(slot)) slot++;
+    const ring = createTapRing(this.cap);
+    let closed = false;
+    const lease: AudioTapLease = {
+      get closed() { return closed; },
+      ring,
       stop: () => {
         if (closed) return;
         closed = true;
