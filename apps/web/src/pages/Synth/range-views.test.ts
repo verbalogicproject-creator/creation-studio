@@ -108,7 +108,7 @@ it("the mounted slice tool submits slice_range with one replay prefix", () => {
   const edit = vi.spyOn(synthStore.getState(), "edit");
   const tree = renderPage(() => PlaylistView({ desktop: true, specialTool: "slice", onOpen: vi.fn() }));
   ctl(tree, "playlist.lanes").props.onPointerDown(pointer(80));
-  expect(edit).toHaveBeenCalledExactlyOnceWith("Slice clip", [{ op: "slice_range", start: 4, end: 64, lanes: ["L1"], idPrefix: expect.stringMatching(/^range-[0-9a-f-]+$/) }]);
+  expect(edit).toHaveBeenCalledExactlyOnceWith("Slice clip", [{ op: "slice_range", start: 4, end: 64, lanes: ["L1"], blocks: [expect.any(String)], carryTails: true, idPrefix: expect.stringMatching(/^range-[0-9a-f-]+$/) }]);
   expect(synthStore.getState().undoStack).toHaveLength(1);
   edit.mockRestore();
 });

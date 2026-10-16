@@ -16,7 +16,10 @@ beforeEach(() => {
   workspaceStore.getState().load(Workspace.parse({}));
   setPlaylist({ selected: [] });
 });
-afterEach(() => vi.restoreAllMocks());
+// A spied `edit` must not outlive its test: a quiet commit (the growing range after Ctrl+B) copies the store's state, and with
+// it the spy, beyond `restoreAllMocks`' reach. Put the real one back explicitly.
+const realEdit = synthStore.getState().edit;
+afterEach(() => { vi.restoreAllMocks(); synthStore.setState({ edit: realEdit }); });
 
 it("snaps ruler endpoints in either direction and selects a section's span the same way", () => {
   expect(rangeFromDrag(0.3, 31.7, 4)).toEqual({ start: 0, end: 32 });
@@ -104,6 +107,6 @@ it("Ctrl+B duplicates the range when present, and the selected clips otherwise, 
 });
 it("the slice tool produces a replayable lane-scoped range command", () => {
   const block = synthStore.getState().song.lanes[0]!.blocks[0]!;
-  expect(sliceClipCommand("L1", block, 4, "range-replay")).toEqual({ op: "slice_range", start: 4, end: block.start + block.length, lanes: ["L1"], idPrefix: "range-replay" });
+  expect(sliceClipCommand("L1", block, 4, "range-replay")).toEqual({ op: "slice_range", start: 4, end: block.start + block.length, lanes: ["L1"], blocks: [block.id], carryTails: true, idPrefix: "range-replay" });
   expect(sliceClipCommand("L1", block, block.start, "range-replay")).toBeUndefined();
 });
