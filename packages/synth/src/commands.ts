@@ -537,7 +537,11 @@ function sliceAt(d: Draft, at: number, only?: string[]) {
   for (const lane of d.lanes(only)) for (const b of [...lane.blocks]) {
     if (!(b.start < at - EPS && b.start + b.length > at + EPS)) continue;
     const left = at - b.start, len = patternLength(d.song, b.pattern, b.length);
+    // A pattern repeats (MIDI, looping audio), so the right piece's offset wraps. A one-shot does not: a right piece that
+    // starts past its end would be silence, so it is not made (a wrapped offset would play the sample a second time).
+    const p = d.song.patterns.find((x) => x.id === b.pattern), once = p?.kind === "audio" && !p.loop;
     d.push({ op: "update", coll: `lanes/${lane.id}/blocks`, id: b.id, patch: { length: left } });
+    if (once && b.offset + left >= len - EPS) continue;
     d.push({ op: "add", coll: `lanes/${lane.id}/blocks`, item: { ...structuredClone(b), id: d.id("s"), start: at, length: b.length - left, offset: (b.offset + left) % len } });
   }
 }
@@ -558,7 +562,7 @@ function rangeOp(song: Song, c: RangeCommand): Primitive[] {
       if (sec.start >= c.at - EPS) d.push({ op: "update", coll: "sections", id: sec.id, patch: { start: sec.start + c.beats } });
       else if (sec.start + sec.length > c.at + EPS) d.push({ op: "update", coll: "sections", id: sec.id, patch: { length: sec.length + c.beats } });
     }
-    if (d.song.lengthBeats !== undefined && d.song.lengthBeats > c.at) d.push({ op: "set", field: "lengthBeats", value: d.song.lengthBeats + c.beats });
+    if (d.song.lengthBeats !== undefined && d.song.lengthBeats >= c.at - EPS) d.push({ op: "set", field: "lengthBeats", value: d.song.lengthBeats + c.beats });
     return d.out;
   }
   if (!(c.end > c.start + EPS)) throw new InvalidCommandError("A range needs an end after its start.");
@@ -613,6 +617,9 @@ function rangeOp(song: Song, c: RangeCommand): Primitive[] {
   sliceAt(d, to + len, lanes);
   removeInside(d, to, to + len, lanes);
   for (const { lane, block } of source) d.push({ op: "add", coll: `lanes/${lane}/blocks`, item: { ...block, id: d.id("d"), start: block.start - c.start + to } });
+  // A copy past a set song end extends the song, so export and freeze include it.
+  const copiedEnd = Math.max(0, ...source.map(({ block }) => block.start - c.start + to + block.length));
+  if (d.song.lengthBeats !== undefined && copiedEnd > d.song.lengthBeats + EPS) d.push({ op: "set", field: "lengthBeats", value: copiedEnd });
   return d.out;
 }
 

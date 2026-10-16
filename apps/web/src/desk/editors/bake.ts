@@ -24,6 +24,8 @@ export const bakeTempo: EditorVerb = async (target) => {
   const before = synthStore.getState().song, selected = subject(before, target);
   if (selected === undefined) { synthStore.getState().setNotice("Bake to tempo is available for an audio clip."); return; }
   if (selected.pattern.stretch?.sourceBpm === undefined) { synthStore.getState().setNotice("Bake to tempo needs a clip with a measured tempo."); return; }
+  // The bake renders the whole file: a trimmed clip would come back as the wrong part of it.
+  if ((selected.pattern.srcIn ?? 0) > 0 || selected.pattern.srcOut !== undefined) { synthStore.getState().setNotice("Bake to tempo works on an untrimmed clip for now."); return; }
   const songBpm = bpmAt(before.tempo, selected.clip.block.start);
   const response = await fetch("/api/conform", {
     method: "POST",
@@ -32,7 +34,8 @@ export const bakeTempo: EditorVerb = async (target) => {
   });
   const body = await response.json() as BakeResponse & { error?: string };
   if (!response.ok) { synthStore.getState().setNotice(body.error ?? "The clip could not be baked to tempo."); return; }
-  if (synthStore.getState().song.id !== before.id) { synthStore.getState().setNotice("The song changed while the clip baked. Bake it again."); return; }
+  const after = synthStore.getState().song;
+  if (after.id !== before.id || bpmAt(after.tempo, selected.clip.block.start) !== songBpm) { synthStore.getState().setNotice("The song or its tempo changed while the clip baked. Bake it again."); return; }
   // An update patch cannot remove a field (the envelope travels as JSON, which drops `undefined`), so the pattern is
   // replaced in place: removed and added back at the same index without its live stretch. Still one undo step.
   const current = synthStore.getState().song, index = current.patterns.findIndex((p) => p.id === selected.pattern.id);

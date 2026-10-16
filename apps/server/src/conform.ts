@@ -7,7 +7,7 @@ import { addAsset, getAsset } from "@creation-studio/core";
 import { analyseTempo } from "@creation-studio/analysis";
 import { AssetRef, encodeWav } from "@creation-studio/synth";
 import { conformOracle, decodeOracleWav, oracleMono } from "@creation-studio/synth/node";
-import { sampleSource } from "./samples.ts";
+import { MAX_CHOP_SECONDS, sampleSource } from "./samples.ts";
 
 const AssetId = z.string().min(1).max(80);
 const MeasureBody = z.object({ asset: AssetId }).strict();
@@ -19,12 +19,18 @@ const ConformBody = MeasureBody.extend({
 const MIN_TEMPO_CONFIDENCE = 0.5;
 
 type Measurement = { bpm: number | null; confidence: number; duration: number };
+/** Too long to decode in one request (the chop's ceiling: the whole file is held as floats). */
+class TooLong extends Error {}
+const tooLong = () => new TooLong(`Tempo measuring and baking take files up to ${MAX_CHOP_SECONDS / 60} minutes. Cut the file shorter first.`);
 
 function measure(asset: string): { source: NonNullable<ReturnType<typeof sampleSource>>; value: Measurement } {
   const source = sampleSource(asset);
   if (source === undefined) throw new Error("This sample is no longer available.");
+  // Refuse before decoding: 32-bit stereo at 96 kHz is the largest common WAV, so a file over that many bytes is too long.
+  if (fs.statSync(source.file).size > MAX_CHOP_SECONDS * 96_000 * 2 * 4 + 1024) throw tooLong();
   const decoded = decodeOracleWav(fs.readFileSync(source.file));
   if (!(decoded.rate > 0) || !decoded.channels[0]?.length) throw new Error("This sample has no playable audio.");
+  if (decoded.channels[0].length / decoded.rate > MAX_CHOP_SECONDS) throw tooLong();
   const tempo = analyseTempo(oracleMono(decoded), decoded.rate);
   return {
     source,
@@ -107,4 +113,4 @@ conformRoutes.post("/", async (c) => {
   return c.json({ asset: assetRef(baked, parent.id), lengthBeats: conformed.lengthBeats, sourceBpm }, 201);
 });
 
-conformRoutes.onError((error, c) => c.json({ error: error.message }, error instanceof ZodError || error instanceof SyntaxError ? 422 : 400));
+conformRoutes.onError((error, c) => c.json({ error: error.message }, error instanceof TooLong ? 413 : error instanceof ZodError || error instanceof SyntaxError ? 422 : 400));

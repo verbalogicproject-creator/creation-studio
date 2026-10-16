@@ -128,3 +128,23 @@ describe("place_audio", () => {
     expect(() => applyCommands(song(), [{ ...drop("L4", 0), channel: "kick" }])).toThrow(/not an audio track/);
   });
 });
+
+// The Grok review of Wave 2 (docs/reviews/grok-wave2-2026-10-16.md): one-shots and the song end.
+describe("range edits keep one-shots and the song end right", () => {
+  const audioAt = (s: Song) => unroll(s).audio.map((a) => `${a.start}+${a.length}@${a.patternOffset}`).sort();
+  it("a slice in a one-shot's silent tail plays nothing on the right (no second hit)", () => {
+    // A 4-beat one-shot stretched out to 8 beats: beats 4..8 are silence.
+    const s = song();
+    s.patterns.push({ id: "hit", kind: "audio", name: "Hit", lengthBeats: 4, asset: { id: "asset-hit" }, channel: "pad", loop: false, srcIn: 0 } as never);
+    s.lanes.find((l) => l.id === "L4")!.blocks.push({ id: "h1", pattern: "hit", start: 0, length: 8, offset: 0 } as never);
+    const before = audioAt(Song.parse(s));
+    const { song: out } = applyCommands(Song.parse(s), [{ op: "slice_range", start: 6, end: 7, lanes: ["L4"], idPrefix: "x" }]);
+    expect(audioAt(out)).toEqual(before);
+  });
+  it("insert time exactly at the song end, and a copy past it, extend the song", () => {
+    const s = Song.parse({ ...song(), lengthBeats: 16 });
+    expect(applyCommands(s, [{ op: "insert_time", at: 16, beats: 4, idPrefix: "x" }]).song.lengthBeats).toBe(20);
+    expect(applyCommands(s, [{ op: "duplicate_range", start: 8, end: 16, idPrefix: "x" }]).song.lengthBeats).toBe(24);
+    expect(applyCommands(s, [{ op: "duplicate_range", start: 0, end: 4, idPrefix: "x" }]).song.lengthBeats).toBe(16);
+  });
+});
