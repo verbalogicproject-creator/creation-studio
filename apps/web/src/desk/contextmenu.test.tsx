@@ -60,6 +60,14 @@ describe("right-click routing", () => {
     expect(routeOf(null, song).kind).toBe("bench");
   });
 
+  it("routes a roll note and a steps cell to the note menu, with the note and the focused editor (Wave 2b)", () => {
+    const note = routeOf(chain(el({ "data-ctl": "roll.note.n7" }, "g"), el({ "data-window": "roll" })), song, { id: "win-r", type: "roll" });
+    expect(note).toMatchObject({ kind: "note", target: { kind: "note", note: "n7", window: "win-r" } });
+    expect(menuFor("note").map((i) => i.id)).toContain("note.mute");
+    const step = routeOf(chain(el({ "data-ctl": "droll.step.kick.5" }, "g"), el({ "data-window": "steps" })), song, { id: "win-s", type: "steps" });
+    expect(step).toMatchObject({ kind: "note", target: { kind: "note", window: "win-s" } });
+    expect(step.target).not.toHaveProperty("note");
+  });
   it("leaves Chrome's menu only in text fields", () => {
     expect(contextAction(chain(el(), el({ class: "desk-bench" })))).toBe("route");
     expect(contextAction(chain(el({ "data-ctl": "playlist.block.b.1" })))).toBe("route");

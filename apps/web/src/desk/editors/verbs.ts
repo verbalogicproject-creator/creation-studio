@@ -11,6 +11,7 @@ import { freshIds, gridBeats, quantizeCommand } from "../../pages/Synth/roll.ts"
 import { PALETTE, deleteTrackCommands, deleteTrackProblem, duplicateTrackCommand, renameTrackCommand, setColourCommand } from "../../pages/Synth/tracks.ts";
 import { newClip, openChannelNotes, openEditorTarget, openInstrument } from "./actions.ts";
 import { bakeTempo } from "./bake.ts";
+import { uniqueShapeTileCommands } from "../../pages/Synth/shapes.ts";
 import { memoryFor } from "./memory.ts";
 
 export type EditorVerb = (target?: VerbTarget) => void | Promise<void>;
@@ -69,7 +70,8 @@ export const EDITOR_VERBS: Record<string, EditorVerb> = {
   "select.prev-channel": () => stepChannel(-1),
   "select.next-channel": () => stepChannel(1),
   "clip.open": clipOpen,
-  "clip.unique": (t) => { const { song, clip } = subject(t); if (clip) { const made = makeUniqueBlock(song, clip.lane, clip.block.id); if (made) { one("Make clip unique", made.command); selectClip(clip.lane, clip.block.id); } } },
+  // An automation clip's Macros shape tile follows its copy (uniqueShapeTileCommands), as in the playlist's own menu.
+  "clip.unique": (t) => { const { song, clip } = subject(t); if (!clip) return; const made = makeUniqueBlock(song, clip.lane, clip.block.id); if (!made) return; const commands = uniqueShapeTileCommands(song, made.command); if ("problem" in commands) { synthStore.getState().setNotice(commands.problem); return; } edit("Make clip unique", commands); selectClip(clip.lane, clip.block.id); },
   "clip.duplicate": (t) => { if (t?.range || getSelection().range) return editRange("duplicate", t); const { song, clip } = subject(t); if (!clip) return; const before = placedOf(song), copied = duplicateBlocks(song, before, selectedClips(t, clip.block.id)); edit("Duplicate clip", diffBlocks(before, copied.blocks)); const made = copied.blocks.find((p) => copied.ids.includes(p.block.id)); if (made) { setPlaylist({ selected: copied.ids }); selectClip(made.lane, made.block.id); } },
   "clip.split-by-channel": (t) => { const { clip } = subject(t); if (clip) one("Split by track", { op: "split_pattern_by_channel", lane: clip.lane, block: clip.block.id, idPrefix: `split-${crypto.randomUUID()}` }); },
   "clip.rename": (t) => { const { pattern } = subject(t); if (!pattern) return; const name = window.prompt("Rename pattern", pattern.name)?.trim().slice(0, 80); if (name) one("Rename pattern", { op: "update", coll: "patterns", id: pattern.id, patch: { name } }); },

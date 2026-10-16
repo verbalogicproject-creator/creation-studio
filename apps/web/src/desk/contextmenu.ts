@@ -91,6 +91,13 @@ function own(el: Probe, song: Song, focused: { id: string; type: string } | unde
     const route = id === undefined ? undefined : clipRoute(song, id);
     if (route) return route;
   }
+  // Notes in the roll and steps in the step sequencer: the note menu (Wave 2b). A roll note carries its id; a step acts on
+  // the window's selection. The window is the focused editor, which the click has just focused.
+  if (ctl?.startsWith("roll.note.") || ctl?.startsWith("droll.step.")) {
+    const window = focused && (focused.type === "roll" || focused.type === "steps") ? focused.id : undefined;
+    const note = ctl.startsWith("roll.note.") ? ctl.slice(10) : undefined;
+    return { kind: "note", target: { kind: "note", ...(note ? { note } : {}), ...(window ? { window } : {}) }, select: {} };
+  }
   const lane = ctl && /^playlist\.lane\.(\d+)(\.|$)/.exec(ctl);
   if (lane) {
     const found = song.lanes[Number(lane[1]) - 1];
