@@ -154,7 +154,7 @@ export function Grid(p: GridProps) {
         const r = noteRect(n, v, map);
         if (r === undefined || r.x > w || r.x + r.w < 0 || r.y > h || r.y + r.h < 0) return null;
         const beyond = n.start >= p.lengthBeats - 1e-6;
-        const cls = ["cs-roll__note", sel.has(n.id) ? "is-selected" : "", n.slide ? "has-slide" : "", n.accent ? "has-accent" : "", beyond ? "is-beyond" : ""].filter(Boolean).join(" ");
+        const cls = ["cs-roll__note", sel.has(n.id) ? "is-selected" : "", n.slide ? "has-slide" : "", n.accent ? "has-accent" : "", beyond ? "is-beyond" : "", n.muted ? "is-muted" : ""].filter(Boolean).join(" ");
         return (
           <g key={n.id} className={cls} data-ctl={`roll.note.${n.id}`} data-pitch={n.pitch} data-start={n.start}>
             <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={3} className="cs-roll__body" style={{ fill: capVar(p.cap), fillOpacity: 0.35 + 0.65 * n.velocity }} />

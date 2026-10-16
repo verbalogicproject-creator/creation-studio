@@ -24,7 +24,7 @@ import {
   ARP_PATTERNS, CHORDS, GRIDS, LENGTH_PRESETS_BARS, MAX_INVERSION, TICK, arpNotes, barsOf, beatsPerBar, chordNotes, chordPitches, clampView, copyClip, defaultChannel, defaultPattern, deleteNotes, diffCommands, duplicateNotes, floorTo, ghostNotes,
   gridBeats, initialView, kickMarks, lengthCommands, makeUniqueCommand, mergeCommand, midiPattern, midiPatterns, midiVelocity, moveNotes, newPatternCommands, notesOf, nudgePitch, panView, pasteClip, patternBeatAt, pinchView, pitchName, pruneSelection,
   defaultDrawCells, feelDefault, lengthLabel, quantizeCommand, resizeNotes, rollChannels, rowMap, scaleClasses, scaleVelocities, selectAll, setDurations, setVelocity, splitCommands, stepLength, stepOf, tonicClass, toggleFlag, toggleId, transposeCommand, usesOf, velocityAt, zoomView,
-  notesInRange, rollRangeFromDrag, rollRangeCommands, xOfBeat, type RollRange, type RollRangeAction, type GridId, type NoteRef, type Pt, type View,
+  createNoteMuteGesture, notesInRange, rollRangeFromDrag, rollRangeCommands, xOfBeat, type RollRange, type RollRangeAction, type GridId, type NoteRef, type Pt, type View,
 } from "../roll.ts";
 import { createGesture, type GestureContext, type Tool } from "../rollgesture.ts";
 import { setRoll, useRoll, type Lane } from "../rollui.ts";
@@ -260,6 +260,13 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
       );
     return memory !== useRoll ? freshPointerGesture(make) : make();
   }, []);
+  const muteContext = useRef({ ref, notes, selection, view, map, grid });
+  muteContext.current = { ref, notes, selection, view, map, grid };
+  const muteGesture = useMemo(() => createNoteMuteGesture(() => muteContext.current, {
+    draft: setDraft,
+    box: setBox,
+    commit: (command) => synthStore.getState().edit("Mute notes", [command]),
+  }), []);
 
   // ----- the grid's pointers: one finger edits, two fingers scroll and zoom -----
   const pointers = useRef(new Map<number, Pt>());
@@ -290,12 +297,14 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
       pointers.current.set(e.pointerId, p);
       if (pointers.current.size === 2) {
         gesture.cancel();
+        muteGesture.cancel();
         long.current!.cancel();
         const ids = [...pointers.current.keys()] as [number, number];
         pinch.current = { start: viewRef.current, a0: pointers.current.get(ids[0])!, b0: pointers.current.get(ids[1])!, ids };
         return;
       }
       if (pointers.current.size > 2 || pinch.current !== undefined) return;
+      if (specialTool === "mute") { muteGesture.down(p); return; }
       gesture.down(p, { toggle: e.shiftKey || e.ctrlKey || e.metaKey });
       long.current!.down(p.x, p.y);
     },
@@ -310,7 +319,8 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
         return;
       }
       if (pointers.current.size === 1) {
-        gesture.move(p);
+        if (muteGesture.active) muteGesture.move(p);
+        else gesture.move(p);
         long.current!.move(p.x, p.y);
       }
     },
@@ -324,12 +334,16 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
         if (pointers.current.size === 0) pinch.current = undefined;
         return;
       }
-      if (had) gesture.up(p);
+      if (had) {
+        if (muteGesture.active) muteGesture.up(p);
+        else gesture.up(p);
+      }
     },
     onPointerCancel: (e: RPointerEvent<SVGSVGElement>) => {
       pointers.current.delete(e.pointerId);
       long.current!.cancel();
       gesture.cancel();
+      muteGesture.cancel();
       if (pointers.current.size === 0) pinch.current = undefined;
     },
     onKeyDown: (e: React.KeyboardEvent<SVGSVGElement>) => onKey(e),
@@ -579,7 +593,7 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
           ))}
         </div>
       </div>
-      {specialTool && <span role="status" data-ctl="roll.tool.active">Slice notes</span>}
+      {specialTool && <span role="status" data-ctl="roll.tool.active">{specialTool === "mute" ? "Mute notes" : "Slice notes"}</span>}
       {toolsOpen && (
       <>
       <div className="cs-roll__head">

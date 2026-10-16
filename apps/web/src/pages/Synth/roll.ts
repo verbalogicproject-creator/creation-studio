@@ -300,7 +300,54 @@ export const pruneSelection = (ids: readonly string[], notes: readonly Note[]): 
 
 // ---------- gestures: Note[] in, Note[] out ----------
 
-const sameNote = (a: Note, b: Note) => a.start === b.start && a.duration === b.duration && a.pitch === b.pitch && a.velocity === b.velocity && a.slide === b.slide && a.accent === b.accent;
+const sameNote = (a: Note, b: Note) => a.start === b.start && a.duration === b.duration && a.pitch === b.pitch && a.velocity === b.velocity && a.slide === b.slide && a.accent === b.accent && a.muted === b.muted;
+
+type MuteContext = { ref: NoteRef | undefined; notes: readonly Note[]; selection: readonly string[]; view: View; map: RowMap; grid: number };
+/** T paints one mute state across touched notes, or box-selects from empty space. Nothing is saved until release. */
+export function createNoteMuteGesture(getContext: () => MuteContext, out: {
+  draft: (notes: Note[] | undefined) => void;
+  box: (box: { a: Pt; b: Pt } | undefined) => void;
+  commit: (command: Command) => void;
+}) {
+  let drag: { context: MuteContext; a: Pt; last: Pt; ids: string[]; box: boolean; muted: boolean | undefined } | undefined;
+  const preview = () => {
+    if (!drag) return;
+    const { context, ids, muted } = drag;
+    out.draft(context.notes.map((n) => ids.includes(n.id) ? { ...n, muted: muted === true } : n));
+  };
+  const cancel = () => { drag = undefined; out.draft(undefined); out.box(undefined); };
+  const move = (p: Pt) => {
+    if (!drag) return;
+    const c = drag.context;
+    const crossed = notesInBox(c.notes, c.view, c.map, drag.box ? drag.a : drag.last, p);
+    drag.ids = drag.box ? crossed : [...new Set([...drag.ids, ...crossed])];
+    const firstId = drag.ids[0];
+    if (drag.muted === undefined && firstId) drag.muted = !c.notes.find((n) => n.id === firstId)?.muted;
+    drag.last = p;
+    if (drag.box) out.box({ a: drag.a, b: p });
+    preview();
+  };
+  return {
+    get active() { return drag !== undefined; },
+    down(p: Pt) {
+      const context = getContext();
+      if (!context.ref) return;
+      const hit = hitNote(context.notes, context.view, context.map, p, 22, context.grid);
+      const ids = hit ? [hit.id, ...(context.selection.includes(hit.id) ? context.selection.filter((id) => id !== hit.id) : [])] : [];
+      drag = { context, a: p, last: p, ids, box: !hit, muted: hit ? !context.notes.find((n) => n.id === hit.id)?.muted : undefined };
+      preview();
+    },
+    move,
+    up(p: Pt) {
+      // A click uses the expanded hit target; a drag has already collected its notes.
+      if (drag && (p.x !== drag.last.x || p.y !== drag.last.y)) move(p);
+      const done = drag;
+      cancel();
+      if (done?.context.ref && done.ids.length && done.muted !== undefined) out.commit({ op: "set_notes_muted", ...done.context.ref, ids: done.ids, muted: done.muted });
+    },
+    cancel,
+  };
+}
 
 /** The tick-exact start and length a note may have in a pattern `length` beats long: a note begins inside the pattern. */
 const maxStart = (length: number) => Math.max(0, snapBeat(length - TICK));
@@ -351,13 +398,13 @@ export function trimStarts(notes: readonly Note[], ids: readonly string[], dStar
   });
 }
 
-export type NewNote = { pitch: number; start: number; duration: number; velocity?: number; slide?: boolean; accent?: boolean };
+export type NewNote = { pitch: number; start: number; duration: number; velocity?: number; slide?: boolean; accent?: boolean; muted?: boolean };
 
 /** Add notes (ids made here). Notes that begin at or past the end of the pattern are left out. */
 export function addNotes(notes: readonly Note[], specs: readonly NewNote[], lengthBeats: number, takenIds: readonly string[] = notes.map((n) => n.id)): { notes: Note[]; ids: string[] } {
   const keep = specs.filter((s) => s.start >= 0 && s.start < lengthBeats && s.pitch >= 0 && s.pitch <= MIDI_MAX);
   const ids = freshIds(takenIds, keep.length);
-  const made = keep.map((s, i): Note => ({ id: ids[i]!, pitch: s.pitch, start: snapBeat(s.start), duration: Math.max(TICK, snapBeat(Math.min(s.duration, lengthBeats - s.start))), velocity: s.velocity ?? 0.8, slide: s.slide ?? false, accent: s.accent ?? false }));
+  const made = keep.map((s, i): Note => ({ id: ids[i]!, pitch: s.pitch, start: snapBeat(s.start), duration: Math.max(TICK, snapBeat(Math.min(s.duration, lengthBeats - s.start))), velocity: s.velocity ?? 0.8, slide: s.slide ?? false, accent: s.accent ?? false, ...(s.muted === undefined ? {} : { muted: s.muted }) }));
   return { notes: [...notes, ...made], ids };
 }
 
@@ -369,17 +416,17 @@ export function duplicateNotes(notes: readonly Note[], ids: readonly string[], l
   if (sel.length === 0) return { notes: [...notes], ids: [] };
   const from = Math.min(...sel.map((n) => n.start)), to = Math.max(...sel.map((n) => n.start + n.duration));
   const by = offset ?? Math.max(grid, Math.ceil((to - from) / grid - 1e-9) * grid);
-  return addNotes(notes, sel.map((n) => ({ pitch: n.pitch, start: n.start + by, duration: n.duration, velocity: n.velocity, slide: n.slide, accent: n.accent })), lengthBeats);
+  return addNotes(notes, sel.map((n) => ({ ...n, start: n.start + by })), lengthBeats);
 }
 
-export type Clip = { notes: { pitch: number; start: number; duration: number; velocity: number; slide: boolean; accent: boolean }[]; span: number };
+export type Clip = { notes: Omit<Note, "id">[]; span: number };
 
 /** What copy takes: the selected notes with their starts relative to the first one. */
 export function copyClip(notes: readonly Note[], ids: readonly string[]): Clip | undefined {
   const sel = notes.filter((n) => ids.includes(n.id)).sort((a, b) => a.start - b.start || a.pitch - b.pitch);
   if (sel.length === 0) return undefined;
   const from = sel[0]!.start;
-  return { notes: sel.map((n) => ({ pitch: n.pitch, start: snapBeat(n.start - from), duration: n.duration, velocity: n.velocity, slide: n.slide, accent: n.accent })), span: snapBeat(Math.max(...sel.map((n) => n.start + n.duration)) - from) };
+  return { notes: sel.map(({ id: _id, ...n }) => ({ ...n, start: snapBeat(n.start - from) })), span: snapBeat(Math.max(...sel.map((n) => n.start + n.duration)) - from) };
 }
 
 /** Paste a clip so it begins at `at`. Notes that would begin past the end of the pattern are left out. */
@@ -434,6 +481,11 @@ export function diffCommands(ref: NoteRef, before: readonly Note[], after: reado
       continue;
     }
     if (sameNote(old, n)) continue;
+    if (old.muted !== n.muted) {
+      // Replace rather than patch: JSON cannot carry undefined when removing an optional flag.
+      out.push({ op: "remove", coll: collOf(ref), id: n.id }, { op: "add", coll: collOf(ref), item: { ...n }, index: after.indexOf(n) });
+      continue;
+    }
     const patch: { id: string; [k: string]: unknown } = { id: n.id };
     for (const k of ["start", "duration", "pitch", "velocity", "slide", "accent"] as const) if (old[k] !== n[k]) patch[k] = n[k];
     updates.push(patch);

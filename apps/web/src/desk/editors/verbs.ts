@@ -114,7 +114,7 @@ export const EDITOR_VERBS: Record<string, EditorVerb> = {
   "range.insert-time": (t) => editRange("insert-time", t),
   "range.delete-time": (t) => editRange("delete-time", t),
   "clip.bake-tempo": bakeTempo,
-  "note.mute": () => { throw new Error("note.mute is being built (DAW Wave 2b)."); },
+  "note.mute": (t) => { const state = synthStore.getState(), ws = workspaceStore.getState(), win = ws.windows.find((w) => w.id === (t?.window ?? ws.focused) && !w.minimised && (w.type === "roll" || w.type === "steps")); if (!win) { state.setNotice("Focus the piano roll or steps and select the notes to mute."); return; } const memory = memoryFor(state.song, win).roll.getState(), pattern = state.song.patterns.find((p) => p.id === (t?.pattern ?? memory.pattern)), channel = t?.channel ?? memory.channel; const ids = t?.note && !memory.selected.includes(t.note) ? [t.note] : memory.selected; const notes = pattern?.kind === "midi" && channel ? pattern.notes[channel] ?? [] : [], selected = ids.map((id) => notes.find((n) => n.id === id)).filter((n) => n !== undefined); if (!pattern || !channel || !selected.length) { state.setNotice("Select notes in the piano roll, or Shift-click filled steps, then choose Mute or unmute notes."); return; } one("Mute selected notes", { op: "set_notes_muted", pattern: pattern.id, channel, ids: selected.map((n) => n.id), muted: !selected[0]!.muted }); },
 };
 
 export type EditorTool = "paint" | "select" | "delete" | "slice" | "mute";

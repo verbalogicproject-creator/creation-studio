@@ -7,7 +7,7 @@
 // "Tools" key. Steps are at least 36 px tall.
 import { watchPlayhead } from "./RollView.tsx";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import type { Note, Song } from "@creation-studio/synth";
+import type { Command, Note, Song } from "@creation-studio/synth";
 import { auditionNote, positionBeat, pressNote, releaseNote, useAudio } from "../audio.ts";
 import { stepMenu } from "../contextmenus.ts";
 import { ContextSheet } from "../controls/ContextSheet.tsx";
@@ -15,9 +15,9 @@ import { createLongPress, type LongPress, useLongPress } from "../controls/longp
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import {
-  backbeat, cellState, channelNotes, clearRow, copyBarOne, drumRows, editCommands, fillEvery, fourOnTheFloor, offbeat, rowPitch, setStep, setStepVelocity, shiftRow, stepCount, type DrumEdit, type DrumRow, type StepState,
+  backbeat, cellNotes, cellState, channelNotes, clearRow, copyBarOne, drumRows, editCommands, fillEvery, fourOnTheFloor, offbeat, rowPitch, setStep, setStepVelocity, shiftRow, stepCount, type DrumEdit, type DrumRow, type StepState,
 } from "../droll.ts";
-import { createDrollGesture, type DrollContext } from "../drollgesture.ts";
+import { cellAt, createDrollGesture, type DrollContext } from "../drollgesture.ts";
 import { DROLL_GRIDS, PAGE_STEPS, pageCount, pageRange, setDroll, useDroll } from "../drollui.ts";
 import { mutedPads, padParam } from "../drumkit.ts";
 import {
@@ -49,6 +49,7 @@ export type DrumGridProps = {
   playhead: number | undefined;
   lengthBeats: number;
   selectedRow: string;
+  selection?: readonly string[];
   muted: (row: DrumRow) => boolean;
   handlers: { onPointerDown: (e: RPointerEvent<SVGSVGElement>) => void; onPointerMove: (e: RPointerEvent<SVGSVGElement>) => void; onPointerUp: (e: RPointerEvent<SVGSVGElement>) => void; onPointerCancel: (e: RPointerEvent<SVGSVGElement>) => void };
   svgRef?: React.Ref<SVGSVGElement>;
@@ -65,11 +66,14 @@ export function DrumGrid(p: DrumGridProps) {
     for (let i = 0; i < p.count; i++) {
       const step = p.from + i, beat = step * p.stepBeats;
       const st = cellState(row, notes, step, p.stepBeats);
+      const hits = cellNotes(row, notes, step, p.stepBeats);
+      const noteMuted = hits.length > 0 && hits.every((n) => n.muted);
+      const selected = hits.some((n) => p.selection?.includes(n.id));
       const onBeat = Math.abs(beat - Math.round(beat)) < 1e-6;
       const shade = Math.floor(beat + 1e-6) % 2 === 1;
       const x = i * p.stepW, y = r * ROW_H;
       cells.push(
-        <g key={`${r}-${i}`} className={`cs-droll__cell is-${st}${shade ? " is-shade" : ""}${onBeat ? " is-beat" : ""}${p.muted(row) ? " is-muted" : ""}`} data-ctl={`droll.step.${row.id}.${step + 1}`} data-state={STATE_WORDS[st]}>
+        <g key={`${r}-${i}`} className={`cs-droll__cell is-${st}${shade ? " is-shade" : ""}${onBeat ? " is-beat" : ""}${p.muted(row) || noteMuted ? " is-muted" : ""}${selected ? " is-selected" : ""}`} data-ctl={`droll.step.${row.id}.${step + 1}`} data-state={STATE_WORDS[st]}>
           <rect x={x} y={y} width={p.stepW} height={ROW_H} className="cs-droll__bg" />
           {st !== "off" && <rect x={x + 2} y={y + 3} width={Math.max(2, p.stepW - 4)} height={ROW_H - 6} rx={3} className="cs-droll__hit" />}
           {st === "accent" && <path d={`M${x + p.stepW - 11} ${y + 4}h8v8z`} className="cs-droll__acc" />}
@@ -142,10 +146,11 @@ export type DrumRollProps = {
   rollMemory?: typeof useRoll;
   onSubject?: (pattern: string) => void;
   onNew?: () => void;
+  specialTool?: "mute";
   Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>>;
 };
 
-export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory = useDroll, rollMemory = useRoll, onSubject, onNew, Select = "select" }: DrumRollProps) {
+export function DrumRoll({ onPadMenu, onSelectPad, tools, specialTool, visible = true, memory = useDroll, rollMemory = useRoll, onSubject, onNew, Select = "select" }: DrumRollProps) {
   const setDroll = memory.setState;
   const setRoll = rollMemory.setState;
   const separator = memory === useDroll ? " · " : ", ";
@@ -153,6 +158,7 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory
   const mem = memory((s) => s);
   const rollPattern = rollMemory((s) => s.pattern);
   const rollChannel = rollMemory((s) => s.channel);
+  const noteSelection = rollMemory((s) => s.selected);
   const storedTools = useTools((s) => s.open.droll);
   const toolsOpen = tools ?? storedTools;
   const playing = useAudio((s) => s.playing);
@@ -245,6 +251,7 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory
   const long = useRef<LongPress | null>(null);
   if (long.current === null) long.current = createLongPress(() => void gesture.longPress());
   const pointers = useRef(new Set<number>());
+  const stepAction = useRef<{ pointer: number; command?: Command } | undefined>(undefined);
   const rel = (e: RPointerEvent<SVGSVGElement>): Pt => {
     const r = e.currentTarget.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -256,15 +263,30 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory
       pointers.current.add(e.pointerId);
       if (pointers.current.size > 1) {
         gesture.cancel();
+        stepAction.current = undefined;
         long.current!.cancel();
         return;
       }
       const p = rel(e);
+      const cell = cellAt(ctx, p), row = cell && rows[cell.row];
+      const hits = row && cell ? cellNotes(row, ctx.notesOf(row.channel), cell.step, stepBeats) : [];
+      const selecting = memory !== useDroll && (e.shiftKey || e.ctrlKey || e.metaKey);
+      if (memory !== useDroll && row && patternId !== undefined) {
+        const ids = hits.map((n) => n.id), before = rollMemory.getState();
+        const old = before.channel === row.channel ? before.selected : [];
+        setRoll({ pattern: patternId, channel: row.channel, selected: selecting ? [...old.filter((id) => !ids.includes(id)), ...ids.filter((id) => !old.includes(id))] : ids });
+        setDroll({ row: row.id });
+      }
+      if (specialTool === "mute" || selecting) {
+        stepAction.current = { pointer: e.pointerId, ...(specialTool === "mute" && !selecting && hits[0] && row && patternId !== undefined ? { command: { op: "set_notes_muted", pattern: patternId, channel: row.channel, ids: hits.map((n) => n.id), muted: !hits[0].muted } } : {}) };
+        return;
+      }
       gesture.down(p);
       long.current!.down(p.x, p.y);
     },
     onPointerMove: (e: RPointerEvent<SVGSVGElement>) => {
       if (!pointers.current.has(e.pointerId) || pointers.current.size > 1) return;
+      if (stepAction.current) return;
       const p = rel(e);
       gesture.move(p);
       long.current!.move(p.x, p.y);
@@ -273,12 +295,19 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory
       const had = pointers.current.has(e.pointerId), single = pointers.current.size === 1;
       pointers.current.delete(e.pointerId);
       long.current!.cancel();
+      const action = stepAction.current;
+      if (action?.pointer === e.pointerId) {
+        stepAction.current = undefined;
+        if (had && single && action.command) synthStore.getState().edit("Mute notes", [action.command]);
+        return;
+      }
       if (had && single) gesture.up(rel(e));
     },
     onPointerCancel: (e: RPointerEvent<SVGSVGElement>) => {
       pointers.current.delete(e.pointerId);
       long.current!.cancel();
       gesture.cancel();
+      stepAction.current = undefined;
     },
   };
 
@@ -416,10 +445,11 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory
             />
           ))}
         </div>
-        <DrumGrid rows={rows} notesOf={notesOf} stepBeats={stepBeats} from={from} count={count} stepW={stepW} playhead={playhead} lengthBeats={lengthBeats} selectedRow={selected.id} muted={muted} handlers={handlers} />
+        <DrumGrid rows={rows} notesOf={notesOf} stepBeats={stepBeats} from={from} count={count} stepW={stepW} playhead={playhead} lengthBeats={lengthBeats} selectedRow={selected.id} selection={memory === useDroll ? undefined : noteSelection} muted={muted} handlers={handlers} />
       </div>
       <p className="cs-fx__none" data-ctl="droll.help">
-        Tap a step to switch it on, tap again for accent, again for off. Drag along a row to paint. Hold a step for its sheet.
+        {specialTool === "mute" ? "Mute notes: click a filled step to mute or unmute its notes." : "Tap a step to switch it on, tap again for accent, again for off. Drag along a row to paint. Hold a step for its sheet."}
+        {memory !== useDroll && " Shift-click steps to select notes without changing them; use Mute or unmute notes in Edit, Notes."}
       </p>
 
       <ContextSheet
