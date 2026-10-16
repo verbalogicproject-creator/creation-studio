@@ -61,7 +61,7 @@ export function psySong(now: () => string = () => new Date().toISOString()): Son
  * no song to open). The server's own psy template has no instruments in it, so the page builds
  * this one with plain commands: one envelope, one revision.
  */
-export function templateCommands(song: Song = psyTemplate()): Command[] {
+export function templateCommands(song: Song = psySong()): Command[] {
   return [
     { op: "set", field: "tempo", value: song.tempo },
     { op: "set", field: "loop", value: song.loop },

@@ -338,6 +338,9 @@ export function createSync(opts: SyncOptions): Sync {
       loaded = true;
       await pump();
     } catch (e) {
+      // No song came from the server: the page holds the store's starting fixture (one multi-track clip). Show the per-track
+      // Psy song instead, so the playlist shows what plays here too (Grok, Wave 2b review). An offline song with edits stays.
+      if (!loaded && state().undoStack.length === 0) state().loadSong(psySong(), { sync: "memory" });
       state().goMemory(`The studio server could not be reached, so this is a copy that lives only in this page. Nothing is saved. (${reason(e)}) Leave the Synth tab and come back to try again.`);
     }
   }

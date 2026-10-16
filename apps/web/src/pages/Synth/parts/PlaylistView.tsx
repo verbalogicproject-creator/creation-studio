@@ -476,9 +476,9 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   const unique = (laneId: string, blockId: string) => {
     const u = makeUniqueBlock(song, laneId, blockId);
     if (u !== undefined) {
-      const commands = uniqueShapeTileCommands(song, u.command);
-      if (Array.isArray(commands)) edit("Make unique", commands);
-      else synthStore.getState().setNotice(commands.problem);
+      const { commands, notice } = uniqueShapeTileCommands(song, u.command);
+      edit("Make unique", commands);
+      if (notice) synthStore.getState().setNotice(notice);
     }
   };
   const startStems = (laneId: string, blockId: string, two?: "vocals") => {

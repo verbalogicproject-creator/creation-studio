@@ -112,8 +112,8 @@ describe("one completed gesture, one envelope", () => {
     const block = lane.blocks[0]!;
     store.getState().edit("Tile", [{ op: "add", coll: "surface/controls", item: { id: "tile", type: "shape", name: "Sweep", shape: sh.id, x: 0, y: 0, w: 2, h: 1, value: 0, latch: false } }]);
     const before = store.getState().song;
-    const commands = uniqueShapeTileCommands(before, { op: "make_unique", lane: lane.id, block: block.id, newPattern: "unique" });
-    if (!Array.isArray(commands)) throw new Error(commands.problem);
+    const { commands, notice } = uniqueShapeTileCommands(before, { op: "make_unique", lane: lane.id, block: block.id, newPattern: "unique" });
+    expect(notice).toBeUndefined();
     expect(store.getState().edit("Unique", commands)).toBe(true);
     expect(store.getState().song.surface.controls.filter((c) => c.type === "shape").map((c) => c.shape)).toEqual([sh.id, "unique-shape"]);
     store.getState().undo();

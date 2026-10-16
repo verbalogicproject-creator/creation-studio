@@ -971,7 +971,8 @@ export class EngineCore {
         f32.copyWithin(oR + pos, iR + pos, iR + next);
         ml = peaks[source]!; mr = peaks[source + 1]!;
         if (s.tap) { s.tap.l.set(f32.subarray(iL + pos, iL + next), pos); s.tap.r.set(f32.subarray(iR + pos, iR + next), pos); }
-        if (audio) { audio.set(f32.subarray(iL + pos, iL + next), pos); audio.set(f32.subarray(iR + pos, iR + next), BLOCK + pos); }
+        // Indexed copies: a `subarray` view per span would allocate on the render path for as long as Ears listens (Grok, Wave 2b).
+        if (audio) for (let k = pos; k < next; k++) { audio[k] = f32[iL + k]!; audio[BLOCK + k] = f32[iR + k]!; }
       } else {
         for (let k = pos; k < next; k++) {
           const a = f32[iL + k]!, b = f32[iR + k]!;

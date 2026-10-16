@@ -31,7 +31,8 @@ export function placeBeside(opener: Rect, size: { w: number; h: number }, bench:
   if (full) return full.at(size.w, size.h);
   const shrunk = sides.find((side) => side.room.w >= min.w && side.room.h >= min.h);
   if (shrunk) return shrunk.at(Math.min(size.w, shrunk.room.w), Math.min(size.h, shrunk.room.h));
-  return clampRect({ x: rightX, y: opener.y, ...size }, bench);
+  // No side has room even at the minimum: open at the minimum, so the face covers as little of its editor as it can.
+  return clampRect({ x: rightX, y: opener.y, w: min.w, h: min.h }, bench);
 }
 
 export type WorkspaceStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
@@ -158,6 +159,8 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
           const h = Math.max(MIN_WINDOW.h, Math.min(rect.h, get().bench.h - w.y));
           return { ...w, ...next, y: w.y, h };
         }
+        // A face that already covers its editor (a bench too small for both) may shrink while it fits, never grow over it.
+        if (anchor && overlaps(w, anchor)) return { ...w, w: Math.min(next.w, w.w), h: Math.min(next.h, w.h) };
         return { ...w, ...next };
       }) });
     },

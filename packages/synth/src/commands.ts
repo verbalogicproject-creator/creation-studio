@@ -588,9 +588,18 @@ function carryTail(d: Draft, p: Extract<Song["patterns"][number], { kind: "midi"
   const key = `${p.id}@${offset}`, made = d.tails.get(key);
   if (made) return made;
   const tails: Record<string, Note[]> = {};
-  for (const [ch, list] of Object.entries(p.notes)) for (const n of list) {
-    const end = Math.min(n.start + n.duration, p.lengthBeats);
-    if (n.start < offset - EPS && end > offset + EPS && !n.muted) (tails[ch] ??= []).push({ ...structuredClone(n), id: `${n.id}-t${d.tails.size + 1}`, start: offset, duration: end - offset });
+  for (const [ch, list] of Object.entries(p.notes)) {
+    // A tail's id is the next free `<id>-t<k>` in this channel: a carried pattern sliced again already holds `-t1`.
+    const taken = new Set(list.map((n) => n.id));
+    const free = (id: string) => { let k = 1; while (taken.has(`${id}-t${k}`)) k++; taken.add(`${id}-t${k}`); return `${id}-t${k}`; };
+    // Per pitch, only the latest note sounding across the cut carries: in a pattern that already holds a tail, the note
+    // and its tail both cross a later cut, and carrying both would sound the pitch twice.
+    const crossing = new Map<number, Note>();
+    for (const n of list) {
+      const end = Math.min(n.start + n.duration, p.lengthBeats);
+      if (n.start < offset - EPS && end > offset + EPS && !n.muted && (crossing.get(n.pitch)?.start ?? -Infinity) < n.start) crossing.set(n.pitch, n);
+    }
+    for (const n of crossing.values()) (tails[ch] ??= []).push({ ...structuredClone(n), id: free(n.id), start: offset, duration: Math.min(n.start + n.duration, p.lengthBeats) - offset });
   }
   if (!Object.keys(tails).length) { d.tails.set(key, p.id); return p.id; }
   const id = d.id("t");

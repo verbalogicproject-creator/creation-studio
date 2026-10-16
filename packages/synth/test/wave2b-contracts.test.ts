@@ -60,6 +60,16 @@ describe("slice_range: blocks and carried tails", () => {
   });
 });
 
+describe("a carried pattern sliced again (Grok, Wave 2b review)", () => {
+  it("gives the second tail a fresh id, so the slice applies and the pad still sounds to its end", () => {
+    const first = applyCommands(base(), [{ op: "slice_range", start: 4, end: 8, lanes: ["L2"], blocks: ["p1"], carryTails: true, idPrefix: "x" }]).song;
+    const right = first.lanes.find((l) => l.id === "L2")!.blocks.find((b) => b.start === 4)!;
+    const second = applyCommands(first, [{ op: "slice_range", start: 6, end: 8, lanes: ["L2"], blocks: [right.id], carryTails: true, idPrefix: "y" }]).song;
+    expect(padNotes(second)).toEqual([[0, 4], [4, 2], [6, 2]]);
+    for (const p of second.patterns) if (p.kind === "midi") for (const list of Object.values(p.notes)) expect(new Set(list.map((n) => n.id)).size).toBe(list.length);
+  });
+});
+
 describe("the loop follows insert and delete time", () => {
   it("insert before the loop moves it; insert inside grows it; delete shrinks it", () => {
     const s = base({ loop: { enabled: true, start: 8, end: 16 } });

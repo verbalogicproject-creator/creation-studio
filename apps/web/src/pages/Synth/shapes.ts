@@ -72,18 +72,21 @@ export function addShapeTile(song: Song, cols: number, fromPage = 0): { commands
   return { commands: [addShapeCommand(shape), ...commands], shape: shape.id, control: r.id };
 }
 
-/** Keep both shapes reachable from Macros when a tiled automation clip becomes unique. One combined envelope. */
-export function uniqueShapeTileCommands(song: Song, command: Command): Command[] | { problem: string } {
-  if (command.op !== "make_unique") return [command];
+/**
+ * Keep both shapes reachable from Macros when a tiled automation clip becomes unique. One combined envelope. When the Macros
+ * surface is full, the clip is still made unique (with its curve and cables) and `notice` says the tile was not copied.
+ */
+export function uniqueShapeTileCommands(song: Song, command: Command): { commands: Command[]; notice?: string } {
+  if (command.op !== "make_unique") return { commands: [command] };
   const block = song.lanes.find((l) => l.id === command.lane)?.blocks.find((b) => b.id === command.block);
   const pattern = song.patterns.find((p) => p.id === block?.pattern);
-  if (pattern?.kind !== "automation" || !song.surface.controls.some((c) => c.type === "shape" && c.shape === pattern.shape)) return [command];
+  if (pattern?.kind !== "automation" || !song.surface.controls.some((c) => c.type === "shape" && c.shape === pattern.shape)) return { commands: [command] };
   const next = applyCommands(song, [command]).song;
   const shape = next.shapes.find((s) => s.id === `${command.newPattern}-shape`)!;
   // Four columns fit both portrait and landscape; layoutFor reflows the existing canvas without moving saved controls.
   const tile = addControl(next, "shape", 4);
-  if (!tile.commands) return { problem: tile.problem };
-  return [command, ...tile.commands.map((c) => c.op === "add" && c.coll === "surface/controls" ? { ...c, item: { ...c.item, shape: shape.id, name: shape.name.slice(0, 40) } } : c)];
+  if (!tile.commands) return { commands: [command], notice: `The clip is unique, with its own curve; its Macros tile was not copied (${tile.problem})` };
+  return { commands: [command, ...tile.commands.map((c) => c.op === "add" && c.coll === "surface/controls" ? { ...c, item: { ...c.item, shape: shape.id, name: shape.name.slice(0, 40) } } : c)] };
 }
 
 const updateShape = (id: string, patch: Record<string, unknown>): Command => ({ op: "update", coll: "shapes", id, patch });
