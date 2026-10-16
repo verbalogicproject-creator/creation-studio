@@ -1,7 +1,9 @@
 // Shared command builder for Automate and a recorded knob ride. All edits remain one envelope on the song bus.
-import { instrumentRoot, modulationNode, recordedRide, toUnit, fromUnit, specOf, resolve, curveAt, nodeAt, type Song, type NodeAddress, type ModuleSpec, type Command, type ConnectionTarget, type RideSample, type ShapePoint } from "@creation-studio/synth";
-import { addCable, sameTarget, targetCatalog, reachCap, capRow, conv } from "./bay.ts";
-import { newShape, addShapeCommand } from "./shapes.ts";
+import { applyCommands, instrumentRoot, modulationNode, recordedRide, toUnit, fromUnit, specOf, resolve, curveAt, nodeAt, type Song, type NodeAddress, type ModuleSpec, type Command, type ConnectionTarget, type RideSample, type ShapePoint } from "@creation-studio/synth";
+import { addCable, sameTarget, targetCatalog, reachCap, capRow, conv, type TargetEntry } from "./bay.ts";
+import { positionBeat } from "./audio.ts";
+import { usePlaylist } from "./playlistui.ts";
+import { newShape, addShapeCommand, replaceSpan as replaceShapeSpan } from "./shapes.ts";
 import { placeShapeCommands, placedOf } from "./playlist.ts";
 
 /** Only the channel's root instrument and insert parameters are patch-bay targets. */
@@ -16,7 +18,7 @@ export function parameterTarget(song: Song, address: NodeAddress, spec: ModuleSp
 
 export type Take = { samples: RideSample[]; wrapped: boolean };
 export function automationActive(song: Song, target: ConnectionTarget | undefined, beat: number): boolean {
-  const cable = automationOn(song, target), source = cable?.source;
+  const cable = automationOn(song, target, { beat }), source = cable?.source;
   if (source?.kind !== "shape") return false;
   const shape = song.shapes.find((s) => s.id === source.ref);
   if (!shape || shape.layers.find((l) => l.id === source.layer)?.muted) return false;
@@ -24,31 +26,22 @@ export function automationActive(song: Song, target: ConnectionTarget | undefine
   return song.lanes.some((lane) => !lane.muted && lane.blocks.some((block) => !block.muted && beat >= block.start && beat < block.start + block.length && song.patterns.some((p) => p.id === block.pattern && p.kind === "automation" && p.shape === shape.id)));
 }
 
-export function automationOn(song: Song, target: ConnectionTarget | undefined) {
-  return song.connections.findLast((c) => c.on && c.source.kind === "shape" && song.shapes.some((s) => c.source.kind === "shape" && s.id === c.source.ref && s.clock.kind !== "note") && target && sameTarget(c.target, target));
+/** Prefer what is sounding, then the selected clip, then an unplaced/song-clock cable. A copied cable must not hide the original. */
+export function automationOn(song: Song, target: ConnectionTarget | undefined, context: { beat?: number; selected?: readonly string[] } = {}) {
+  if (!target) return undefined;
+  const beat = context.beat ?? positionBeat(), selected = context.selected ?? usePlaylist.getState().selected;
+  const candidates = song.connections.filter((c) => c.on && c.source.kind === "shape" && song.shapes.some((s) => c.source.kind === "shape" && s.id === c.source.ref && s.clock.kind !== "note") && sameTarget(c.target, target));
+  const placements = placedOf(song);
+  const matches = (c: (typeof candidates)[number], selectedOnly: boolean) => placements.some(({ lane, block }) => {
+    const pattern = song.patterns.find((p) => p.id === block.pattern);
+    return c.source.kind === "shape" && pattern?.kind === "automation" && pattern.shape === c.source.ref && !block.muted && !song.lanes.find((l) => l.id === lane)?.muted && (selectedOnly ? selected.includes(block.id) : beat >= block.start && beat < block.start + block.length);
+  });
+  return candidates.findLast((c) => matches(c, false)) ?? candidates.findLast((c) => matches(c, true)) ?? candidates.at(-1);
 }
 
-/** Keep the old points outside the punch. Nonlinear segments crossing its edges are sampled to preserve their audible tails. */
+/** Recorder compatibility wrapper; the Shape and playlist editors share the same punch maths. */
 export function replaceSpan(old: readonly ShapePoint[], points: readonly ShapePoint[], start: number, end: number, length: number): ShapePoint[] {
-  const segmentAt = (beat: number) => old.findLast((p) => p.beat <= beat);
-  const boundary = (beat: number): ShapePoint => {
-    const segment = segmentAt(beat);
-    return { beat, value: curveAt(old, beat, length, false), curve: segment?.curve ?? "linear", tension: segment?.tension ?? 0 };
-  };
-  const nonlinear = (p: ShapePoint | undefined) => p && (p.curve !== "hold" && (p.curve !== "linear" || p.tension !== 0));
-  const sampled = (a: number, b: number, depth = 0): ShapePoint[] => {
-    const first = { ...boundary(a), curve: "linear" as const, tension: 0 };
-    const last = { ...boundary(b), curve: "linear" as const, tension: 0 };
-    const error = Math.max(...[0.25, 0.5, 0.75].map((t) => Math.abs(curveAt(old, a + (b - a) * t, length, false) - (first.value + (last.value - first.value) * t))));
-    if (error <= 1e-5 || depth >= 12) return [first, last];
-    const mid = (a + b) / 2;
-    return [...sampled(a, mid, depth + 1).slice(0, -1), ...sampled(mid, b, depth + 1)];
-  };
-  const left = old.filter((p) => p.beat < start), right = old.filter((p) => p.beat > end);
-  const previous = left.at(-1), following = right[0];
-  const leftEdge = start <= 0 ? [] : previous && nonlinear(previous) ? sampled(previous.beat, start) : [boundary(start)];
-  const rightEdge = end >= length ? [] : following && nonlinear(segmentAt(end)) ? sampled(end, following.beat).slice(0, -1) : [boundary(end)];
-  return [...left, ...leftEdge, ...points, ...rightEdge, ...right];
+  return replaceShapeSpan(old, points, start, end, { length, loop: false });
 }
 
 export function automationCommands(song: Song, address: NodeAddress, spec: ModuleSpec, param: string, span: { start: number; lengthBeats: number; points?: ShapePoint[] }): Command[] | { problem: string } | undefined {
@@ -56,8 +49,14 @@ export function automationCommands(song: Song, address: NodeAddress, spec: Modul
   const p = spec.params.find((p) => p.name === param);
   if (!target || !p) return undefined;
   const entry = targetCatalog(song).find((e) => sameTarget(e.target, target)) ?? { target, param: { name: param, address: param, type: "slider" as const, min: p.min, max: p.max, default: p.default, step: p.step, unit: p.unit, curve: p.curve === "log" ? "log" as const : "lin" as const } };
-  const shape = newShape(song, { lengthBeats: span.lengthBeats, name: `${spec.name} ${p.label ?? param}`.slice(0, 60) });
   const base = nodeAt(song, address)?.state.params[param] ?? p.default;
+  return targetAutomationCommands(song, entry, `${spec.name} ${p.label ?? param}`, base, span);
+}
+
+/** Same creation planner for parameter knobs and strip faders. Uses native units and the patch bay's reach caps. */
+export function targetAutomationCommands(song: Song, entry: Pick<TargetEntry, "target" | "param">, name: string, base: number, span: { start: number; lengthBeats: number; points?: ShapePoint[] }): Command[] | { problem: string } | undefined {
+  const target = entry.target;
+  const shape = newShape(song, { lengthBeats: span.lengthBeats, name: name.slice(0, 60) });
   const converter = specOf(entry.param), cap = reachCap(song, target);
   const unitBase = toUnit(converter, base);
   const low = cap === undefined ? 0 : Math.max(0, Math.min(1 - cap, unitBase - cap / 2));
@@ -98,9 +97,39 @@ export type RideTarget = { target: ConnectionTarget | undefined; converter: Retu
 
 /** One recorded take as ONE list of commands: it punches over an existing automation shape of the target (only the recorded range changes), or makes a new shape, block and cable. */
 export function rideCore(song: Song, t: RideTarget, take: Take): Command[] | undefined {
+  if (!take.samples.length) return undefined;
+  // A long ride can cross from an original into its made-unique copy. Split at placement edges, then punch each cable's source.
+  const cuts = song.lanes.flatMap((l) => l.blocks.flatMap((b) => [b.start, b.start + b.length]));
+  const parts: { cable: ReturnType<typeof automationOn>; samples: RideSample[] }[] = [];
+  for (const run of takeRuns(take.samples, song.loop)) {
+    if (run.length < 2) continue;
+    const first = run[0]!.beat, last = run.at(-1)!.beat;
+    const edges = [...new Set([first, ...cuts.filter((b) => b > first && b < last), last])].sort((a, b) => a - b);
+    const unitRide = recordedRide(run.map((s) => ({ ...s, value: toUnit(t.converter, s.value) })))!;
+    const sampleAt = (beat: number): RideSample => ({ beat, value: fromUnit(t.converter, curveAt(unitRide.points, beat - unitRide.start, unitRide.lengthBeats, false)) });
+    let previous: (typeof parts)[number] | undefined;
+    for (let i = 1; i < edges.length; i++) {
+      const start = edges[i - 1]!, end = edges[i]!;
+      const cable = automationOn(song, t.target, { beat: (start + end) / 2 });
+      const samples = [sampleAt(start), ...run.filter((s) => s.beat > start && s.beat < end), sampleAt(end)];
+      if (previous && previous.cable?.id === cable?.id) previous.samples.push(...samples);
+      else { previous = { cable, samples }; parts.push(previous); }
+    }
+  }
+  if (new Set(parts.map((p) => p.cable?.id)).size <= 1) return rideSingle(song, t, take, parts[0]?.cable ?? automationOn(song, t.target, { beat: take.samples[0]!.beat }));
+  let next = song;
+  const commands: Command[] = [];
+  for (const part of parts) {
+    const plan = rideSingle(next, t, { samples: part.samples, wrapped: false }, part.cable);
+    if (!plan) continue;
+    commands.push(...plan); next = applyCommands(next, plan).song;
+  }
+  return commands.length ? commands : undefined;
+}
+
+function rideSingle(song: Song, t: RideTarget, take: Take, cable: ReturnType<typeof automationOn>): Command[] | undefined {
   const { converter } = t;
   if (!take.samples.length) return undefined;
-  const cable = automationOn(song, t.target);
   const source = cable?.source;
   const shape = source?.kind === "shape" ? song.shapes.find((s) => s.id === source.ref) : undefined;
   const layer = source?.kind === "shape" ? shape?.layers.find((l) => l.id === source.layer) : undefined;
@@ -124,29 +153,30 @@ export function rideCore(song: Song, t: RideTarget, take: Take): Command[] | und
   if (shape && layer && source?.kind === "shape") {
     const axis = source.axis;
     let points = axis === "z" ? layer.z ?? [] : layer.points;
-    const blocks = placedOf(song).filter(({ lane, block }) => !song.lanes.find((l) => l.id === lane)?.muted && !block.muted && song.patterns.some((p) => p.id === block.pattern && p.kind === "automation" && p.shape === shape.id)).sort((a, b) => a.block.start - b.block.start);
+    const blocks = placedOf(song).map((p) => ({ ...p, patternLength: song.patterns.find((pattern) => pattern.id === p.block.pattern)!.lengthBeats })).filter(({ lane, block }) => !song.lanes.find((l) => l.id === lane)?.muted && !block.muted && song.patterns.some((p) => p.id === block.pattern && p.kind === "automation" && p.shape === shape.id)).sort((a, b) => a.block.start - b.block.start);
     if (shape.clock.kind === "song") {
       const start = shape.clock.start;
       const end = shape.clock.mode === "loop" ? Math.max(start + shape.lengthBeats, ...samples.map((s) => s.beat + 0.25)) : start + shape.lengthBeats;
-      blocks.push({ lane: "", block: { id: "", pattern: "", start, length: end - start, offset: 0, muted: false } });
+      blocks.push({ lane: "", patternLength: shape.lengthBeats, block: { id: "", pattern: "", start, length: end - start, offset: 0, muted: false } });
     }
     // Split at wraps; a punch through a repeated block edits the source's corresponding phase.
     const runs = takeRuns(samples, song.loop);
     let changed = false;
     for (const run of runs) {
       const recorded = recordedRide(run)!;
-      for (const { block } of blocks) {
+      for (const { block, patternLength } of blocks) {
         const start = Math.max(block.start, recorded.start), end = Math.min(block.start + block.length, recorded.start + recorded.lengthBeats);
         for (let at = start; at < end - 1e-9;) {
-          const local = ((at - block.start + block.offset) % shape.lengthBeats + shape.lengthBeats) % shape.lengthBeats;
-          const stop = Math.min(end, at + shape.lengthBeats - local);
+          const local = ((at - block.start + block.offset) % patternLength + patternLength) % patternLength;
+          const stop = Math.min(end, at + patternLength - local);
           const pts = [{ beat: local, value: curveAt(recorded.points, at - recorded.start, recorded.lengthBeats, false), curve: "linear" as const, tension: 0 }, ...recorded.points.filter((p) => p.beat + recorded.start > at && p.beat + recorded.start < stop).map((p) => ({ ...p, beat: local + p.beat + recorded.start - at })), { beat: local + stop - at, value: curveAt(recorded.points, stop - recorded.start, recorded.lengthBeats, false), curve: "linear" as const, tension: 0 }];
           points = replaceSpan(points, pts, local, local + stop - at, shape.lengthBeats);
           changed = true; at = stop;
         }
       }
     }
-    if (changed) return [{ op: "update", coll: "shapes", id: shape.id, patch: { layers: shape.layers.map((l) => l.id !== layer.id ? l : axis === "z" ? { ...l, z: points } : { ...l, points }) } }];
+    const lengthBeats = points.reduce((length, p) => Math.max(length, p.beat), shape.lengthBeats);
+    if (changed) return [{ op: "update", coll: "shapes", id: shape.id, patch: { ...(lengthBeats > shape.lengthBeats ? { lengthBeats } : {}), layers: shape.layers.map((l) => l.id !== layer.id ? l : axis === "z" ? { ...l, z: points } : { ...l, points }) } }];
     // A dormant cable has no placed span here: this take gets a new block and cable, so it still records outside the old blocks.
     samples = take.samples.map((s) => ({ beat: s.beat, value: toUnit(converter, s.value) }));
     ride = recordedRide(samples);

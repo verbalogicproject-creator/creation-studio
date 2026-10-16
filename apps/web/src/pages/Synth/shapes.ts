@@ -3,7 +3,7 @@
 // second value z. A line is always drawn with the reader the engine modulates with (`curveAt` and `layerValue` from @creation-studio/synth), so it looks exactly
 // like it sounds: this file never interpolates on its own. The page draws and edits; it does not apply shape cables (the engine owns them, like meters).
 // Pure, no DOM.
-import { curveAt, type Command, type Connection, type Shape, type ShapeLayer, type ShapePoint, type Song } from "@creation-studio/synth";
+import { applyCommands, curveAt, type Command, type Connection, type Shape, type ShapeLayer, type ShapePoint, type Song } from "@creation-studio/synth";
 import { addControl, type ControlType } from "./surface.ts";
 import { sourceName } from "./bay.ts";
 
@@ -70,6 +70,20 @@ export function addShapeTile(song: Song, cols: number, fromPage = 0): { commands
   if (r.commands === undefined) return { problem: r.problem };
   const commands: Command[] = r.commands.map((c) => (c.op === "add" && c.coll === "surface/controls" ? { ...c, item: { ...c.item, shape: shape.id } } : c));
   return { commands: [addShapeCommand(shape), ...commands], shape: shape.id, control: r.id };
+}
+
+/** Keep both shapes reachable from Macros when a tiled automation clip becomes unique. One combined envelope. */
+export function uniqueShapeTileCommands(song: Song, command: Command): Command[] | { problem: string } {
+  if (command.op !== "make_unique") return [command];
+  const block = song.lanes.find((l) => l.id === command.lane)?.blocks.find((b) => b.id === command.block);
+  const pattern = song.patterns.find((p) => p.id === block?.pattern);
+  if (pattern?.kind !== "automation" || !song.surface.controls.some((c) => c.type === "shape" && c.shape === pattern.shape)) return [command];
+  const next = applyCommands(song, [command]).song;
+  const shape = next.shapes.find((s) => s.id === `${command.newPattern}-shape`)!;
+  // Four columns fit both portrait and landscape; layoutFor reflows the existing canvas without moving saved controls.
+  const tile = addControl(next, "shape", 4);
+  if (!tile.commands) return { problem: tile.problem };
+  return [command, ...tile.commands.map((c) => c.op === "add" && c.coll === "surface/controls" ? { ...c, item: { ...c.item, shape: shape.id, name: shape.name.slice(0, 40) } } : c)];
 }
 
 const updateShape = (id: string, patch: Record<string, unknown>): Command => ({ op: "update", coll: "shapes", id, patch });
@@ -301,12 +315,39 @@ export function freehandToPoints(samples: readonly Sample[], o: { lengthBeats: n
   return out.map((s) => pt(s.beat, s.value));
 }
 
+/** Keep the old points outside the punch. Nonlinear segments crossing its edges are sampled to preserve their audible tails. */
+function punchSpan(old: readonly ShapePoint[], points: readonly ShapePoint[], start: number, end: number, length: number): ShapePoint[] {
+  const segmentAt = (beat: number) => old.findLast((p) => p.beat <= beat);
+  const boundary = (beat: number): ShapePoint => {
+    const segment = segmentAt(beat);
+    return { beat, value: curveAt(old, beat, length, false), curve: segment?.curve ?? "hold", tension: segment?.tension ?? 0 };
+  };
+  const nonlinear = (p: ShapePoint | undefined) => p && (p.curve !== "hold" && (p.curve !== "linear" || p.tension !== 0));
+  const sampled = (a: number, b: number, depth = 0): ShapePoint[] => {
+    const first = { ...boundary(a), curve: "linear" as const, tension: 0 };
+    const last = { ...boundary(b), curve: "linear" as const, tension: 0 };
+    const error = Math.max(...[0.25, 0.5, 0.75].map((t) => Math.abs(curveAt(old, a + (b - a) * t, length, false) - (first.value + (last.value - first.value) * t))));
+    if (error <= 1e-5 || depth >= 12) return [first, last];
+    const mid = (a + b) / 2;
+    return [...sampled(a, mid, depth + 1).slice(0, -1), ...sampled(mid, b, depth + 1)];
+  };
+  const left = old.filter((p) => p.beat < start), right = old.filter((p) => p.beat > end);
+  const previous = left.at(-1), following = right[0];
+  const leftEdge = start <= 0 ? [] : previous && nonlinear(previous) ? sampled(previous.beat, start) : [boundary(start)];
+  const rightEdge = end >= length ? [] : following && nonlinear(segmentAt(end)) ? sampled(end, following.beat).slice(0, -1) : [boundary(end)];
+  return [...left, ...leftEdge, ...points, ...rightEdge, ...right].filter((p, i, all) => {
+    const previous = all[i - 1];
+    return !previous || p.beat !== previous.beat || p.value !== previous.value || p.curve !== previous.curve || p.tension !== previous.tension;
+  });
+}
+
 /**
  * Put new points over a span [from, to]: the old points inside it go, the ones outside stay, and the line keeps reading exactly as it did outside the span:
  * a point is added on each edge carrying the OLD line's value there (so the segment from the last point before the span, and the one to the first point
  * after it, are as they were). `length` and `loop` are the shape's, for reading the old line.
  */
 export function replaceSpan(points: readonly ShapePoint[], fresh: readonly ShapePoint[], from: number, to: number, ctx: { length: number; loop: boolean }): ShapePoint[] {
+  if (!ctx.loop) return punchSpan(points, fresh, from, to, ctx.length);
   const before = points.filter((p) => p.beat < from - 1e-9).map((p) => ({ ...p }));
   const after = points.filter((p) => p.beat > to + 1e-9).map((p) => ({ ...p }));
   const leaving = (beat: number) => [...points].reverse().find((p) => p.beat <= beat + 1e-9);

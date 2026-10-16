@@ -5,7 +5,7 @@ import bassRaw from "../../../public/wam/psybass/descriptor.json?raw";
 import { ContextList, runnable, type CtxItem } from "./controls/ContextSheet.tsx";
 import { toggleFineMode, useFineMode } from "./controls/fine.ts";
 import { LONG_PRESS_MS, LONG_PRESS_SLOP, createLongPress, isContextKey, type Timers } from "./controls/longpress.ts";
-import { AUTOMATION_SOON, faderMenu, knobMenu } from "./contextmenus.ts";
+import { faderMenu, knobMenu } from "./contextmenus.ts";
 import { buildPanel } from "./layouts.ts";
 import { parseDescriptor } from "./modules.ts";
 import { createSynthStore } from "./store.ts";
@@ -151,11 +151,16 @@ describe("a knob's menu", () => {
     const items = knobMenu({ channelId: "bass", model, shown: 900, onChange: (v) => log.push(`live ${v}`), onCommit: (v) => log.push(`commit ${v}`), openEntry: () => log.push("entry"), store, ...over });
     return { items, log, store };
   };
-  it("has Reset to default, Fine mode, Type a value, Connect from and a disabled automation item, in that order", () => {
-    const { items } = calls();
+  it("has Reset to default, Fine mode, Type a value, Connect from and an enabled automation item, in that order", () => {
+    const { items, store } = calls();
     expect(items.map((i) => i.id)).toEqual(["reset", "fine", "type", "macro", "automation"]);
     expect(items[0]!.hint).toBe("300 Hz");
-    expect(items[4]).toMatchObject({ disabled: true, reason: AUTOMATION_SOON });
+    expect(items[4]).toMatchObject({ disabled: false });
+    items[4]!.onSelect!();
+    const state = store.getState();
+    expect(state.undoStack).toHaveLength(1);
+    expect(state.song.patterns.some((p) => p.kind === "automation")).toBe(true);
+    expect(state.song.connections[0]!.target).toMatchObject({ kind: "instrument", channel: "bass", param: "cutoff" });
     expect(items[3]).toMatchObject({ id: "macro", label: "Connect from…" });
     expect(items[3]!.children!.map((c) => c.label)).toEqual(["Bass Macro 1", "Bass Macro 2", "Bass Macro 3", "Bass Macro 4"]);
   });

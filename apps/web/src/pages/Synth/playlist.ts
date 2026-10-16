@@ -138,11 +138,27 @@ export function notesMini(song: Song, patternId: string, max = 96): Dash[] {
   const span = Math.max(1, hi - lo);
   return all.slice(0, max).map((n) => ({ x: n.start / p.lengthBeats, y: hi === lo ? 0.5 : (hi - n.pitch) / span, w: Math.max(0.01, Math.min(n.duration, p.lengthBeats - n.start) / p.lengthBeats) }));
 }
-/** A shape's first layer as `n` heights 0..1 (1 = high) over its length, read with the engine's own reader. */
-export function modMini(shape: Shape | undefined, n = 32): number[] {
+// Immutable song shapes are revisions. Weak keys release old undo revisions; each revision keeps a bounded span cache.
+const modMiniCache = new WeakMap<Shape, Map<string, number[]>>();
+/** Real clip span, including slices and repeats. Pattern length owns the block clock. */
+export function modMini(shape: Shape | undefined, n = 32, span?: { offset: number; length: number; patternLength: number }): number[] {
   const layer = shape?.layers.find((l) => !l.muted) ?? shape?.layers[0];
-  if (shape === undefined || layer === undefined || layer.points.length === 0) return [];
-  return Array.from({ length: n }, (_, i) => curveAt(layer.points, (i / (n - 1)) * shape.lengthBeats, shape.lengthBeats, false));
+  if (!shape || !layer || !layer.points.length || n < 1) return [];
+  const offset = span?.offset ?? 0, length = span?.length ?? shape.lengthBeats, patternLength = span?.patternLength ?? shape.lengthBeats;
+  const key = `${n}/${offset}/${length}/${patternLength}`;
+  let cache = modMiniCache.get(shape);
+  if (!cache) { cache = new Map(); modMiniCache.set(shape, cache); }
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const values = Array.from({ length: n }, (_, i) => {
+    const at = offset + i / Math.max(1, n - 1) * length;
+    // Right edge is the left limit of the exclusive block end, not the next repetition's first sample.
+    const beat = span ? (((at - (i === n - 1 && i > 0 ? 1e-9 : 0)) % patternLength) + patternLength) % patternLength : at;
+    return curveAt(layer.points, beat, shape.lengthBeats, false);
+  });
+  if (cache.size >= 64) cache.delete(cache.keys().next().value!);
+  cache.set(key, values);
+  return values;
 }
 /** Peaks (0..1) of an audio take, resampled to `n` bars. */
 export function peaksMini(peaks: readonly number[] | undefined, n = 48): number[] {

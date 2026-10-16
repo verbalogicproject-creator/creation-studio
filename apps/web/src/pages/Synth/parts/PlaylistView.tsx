@@ -24,7 +24,7 @@ import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
 import {
   HEAD_W, KINDS, clipAppearance, patternChannels, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, rangeFromDrag, sliceClipCommand, makeUniqueBlock,
-  modMini, moveLaneCommands, muteBlocks, muteLaneCommand, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
+  moveLaneCommands, muteBlocks, muteLaneCommand, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
   FREE_STEP, GRID_LABEL, SNAPS, gridOf, type OpenTarget, type Placed, type PView,
 } from "../playlist.ts";
 import {
@@ -36,6 +36,8 @@ import { fetchPeaks } from "../samplesApi.ts";
 import { beatsPerBar, newPatternCommands, type Pt } from "../roll.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { MODE_HINT, MODE_LABEL, modeOf, PITCH_RANGE, pitchOf, pitchText, setStretchCommand } from "../stretchmode.ts";
+import { uniqueShapeTileCommands } from "../shapes.ts";
+import { AutoClip } from "./AutoClip.tsx";
 import { ShapeEditor } from "./ShapeEditor.tsx";
 import { StemsSheet } from "./StemsSheet.tsx";
 import { captureGrooveCommands, grooveBpm, grooveNotes, grooveStartSeconds, GROOVE_LABEL, type GroovePart } from "../groove.ts";
@@ -129,6 +131,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   const [deletingLane, setDeletingLane] = useState<string | undefined>(undefined);
   const [dragLane, setDragLane] = useState<string | undefined>(undefined);
   const [dropAt, setDropAt] = useState<number | undefined>(undefined);
+  const [autoSteps, setAutoSteps] = useState(false);
   const [shapeFor, setShapeFor] = useState<string | undefined>(undefined);
   const [stemsFor, setStemsFor] = useState<{ lane: string; block: string; asset: string; title: string; two?: "vocals" } | undefined>(undefined);
   const [takeFor, setTakeFor] = useState<{ lane: string; block: string } | undefined>(undefined);
@@ -472,7 +475,11 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   };
   const unique = (laneId: string, blockId: string) => {
     const u = makeUniqueBlock(song, laneId, blockId);
-    if (u !== undefined) edit("Make unique", [u.command]);
+    if (u !== undefined) {
+      const commands = uniqueShapeTileCommands(song, u.command);
+      if (Array.isArray(commands)) edit("Make unique", commands);
+      else synthStore.getState().setNotice(commands.problem);
+    }
   };
   const startStems = (laneId: string, blockId: string, two?: "vocals") => {
     const src = stemSource(song, laneId, blockId);
@@ -518,7 +525,9 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
     const muted = mine.length > 0 && mine.every((p) => p.block.muted);
     const take = many ? undefined : (() => { const pat = patternOf(song, mine[0]?.block.pattern ?? ""); return pat?.kind === "audio" ? pat : undefined; })();
     const playsAs = (mode: "tape" | "stretch"): CtxItem => ({ id: mode, label: MODE_LABEL[mode], hint: MODE_HINT[mode], pressed: take !== undefined && modeOf(take) === mode, onSelect: () => { if (take !== undefined) edit(`Play the take as ${mode}`, [setStretchCommand(song, take, { mode })]); } });
+    const automation = !many && patternOf(song, mine[0]?.block.pattern ?? "")?.kind === "automation";
     return [
+      ...(automation ? [{ id: "automation-steps", label: "Step mode", hint: "Paint hold points on the playlist grid", pressed: autoSteps, onSelect: () => setAutoSteps((on) => !on) } as CtxItem] : []),
       ...(take === undefined ? [] : [playsAs("tape"), playsAs("stretch"), { id: "pitch", label: `Pitch ${pitchText(pitchOf(take))}`, hint: "Shift the take in semitones", onSelect: () => open(m.lane, m.id) } as CtxItem]),
       ...(take === undefined ? [] : [
         { id: "stems", label: "Split into stems", hint: "Drums, bass, other and vocals on their own tracks", onSelect: () => startStems(m.lane, m.id) } as CtxItem,
@@ -652,6 +661,10 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
 
   return (
     <section className="cs-pl" data-ctl="playlist" aria-label="Playlist" tabIndex={0} onKeyDown={(e) => {
+      if (!(e.target as Element).closest("input, textarea, select, [contenteditable]") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tool = ({ p: "paint", e: "select", d: "erase" } as const)[e.key.toLowerCase() as "p" | "e" | "d"];
+        if (tool) { e.preventDefault(); onToolChange?.(); setPlaylist({ tool }); return; }
+      }
       if (e.key !== "Escape" || (e.target as Element).closest("input, textarea, select, [contenteditable]")) return;
       e.preventDefault(); e.stopPropagation();
       rulerDrag.current = undefined; handleDrag.current = undefined; setLoopDraft(undefined); clearRange();
@@ -670,6 +683,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                 <Key key={s.id} ctl={`playlist.snap.${s.id}`} toggle on={mem.snap === s.id} label={s.label} onClick={() => setPlaylist({ snap: s.id })} />
               ))}
             </div>
+            <Key ctl="playlist.automation.steps" toggle on={autoSteps} label="Auto steps" ariaLabel="Automation step mode: paint hold points on the playlist grid" onClick={() => setAutoSteps((on) => !on)} />
             <span className="cs-pl__grid" data-ctl="playlist.grid" aria-live="polite">{`Grid: ${GRID_LABEL[grid]}${mem.snap === "auto" ? " (auto)" : ""}`}</span>
             <div className="cs-seg" role="group" aria-label="Zoom">
               <Key ctl="playlist.zoom.out" square label="−" ariaLabel="Zoom out" onClick={() => setView(zoomPView(view, 0.7, width / 2))} />
@@ -686,7 +700,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
             : `Paint ${paintPattern.name || paintPattern.id}: tap a lane to place it, drag to repeat it. Occupied spans are skipped.`
           : mem.tool === "erase"
             ? "Erase: tap or swipe over blocks."
-            : desktop ? "Select a block, drag to move or resize it, double-click to open, right-click for actions." : "Select: tap a block, drag to move it, drag its right end to change the length, double tap to delete, hold for its menu."}
+            : desktop ? "Select: edit automation points in the clip body; drag its title to move, its edge to resize. Double-click opens its editor." : "Select: tap a block, drag to move it, drag its right end to change the length, double tap to delete, hold for its menu."}
       </p>
 
       <div ref={wrap} className="cs-pl__frame">
@@ -848,8 +862,12 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                   key={p.block.id}
                   className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted || lanes[idx]?.muted ? " is-muted" : ""}${endAt !== undefined && (song.lengthBeats !== undefined || endDraft !== undefined) && p.block.start >= endAt - 1e-6 ? " is-past-end" : ""}`}
                   data-ctl={`playlist.block.${p.block.id}`}
-                  onDoubleClick={desktop ? (e) => { e.preventDefault(); e.stopPropagation(); open(p.lane, p.block.id); } : undefined}
-                  onContextMenu={desktop ? (e) => { e.preventDefault(); selectClip(p.lane, p.block.id); } : undefined}
+                  data-param-port={pattern.kind === "automation" ? "automation" : undefined}
+                  onDoubleClick={desktop || pattern.kind === "automation" ? (e) => { e.preventDefault(); e.stopPropagation(); open(p.lane, p.block.id); } : undefined}
+                  onContextMenu={desktop || pattern.kind === "automation" ? (e) => {
+                    e.preventDefault(); selectClip(p.lane, p.block.id);
+                    if (pattern.kind === "automation") { e.stopPropagation(); setMenu({ id: p.block.id, lane: p.lane, ids: [p.block.id] }); }
+                  } : undefined}
                   onClick={desktop ? (e) => { if (e.detail === 0) { selectClip(p.lane, p.block.id); setPlaylist({ selected: [p.block.id] }); } } : undefined}
                   data-kind={k}
                   data-selected={selection.includes(p.block.id) ? "true" : undefined}
@@ -858,7 +876,12 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                 >
                   <span className="cs-pl__blkname">{appearance.name}</span>
                   {appearance.stripes.length > 0 && <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", height: 4 }}>{appearance.stripes.map((colour, i) => <i key={i} style={{ flex: 1, background: `var(--cs-cap-${colour})` }} />)}</span>}
-                  <Miniature kind={k} dashes={k === "notes" ? notesMini(song, pattern.id) : []} curve={pattern.kind === "automation" ? modMini(song.shapes.find((s) => s.id === pattern.shape)) : []} peaks={pattern.kind === "audio" ? peaksMini(peaks[pattern.asset.id]) : []} />
+                  {pattern.kind === "automation" ? (() => {
+                    const shape = song.shapes.find((s) => s.id === pattern.shape);
+                    return shape ? <AutoClip viewport={{ left: Math.max(0, -x), right: Math.max(Math.max(0, -x), Math.min(w, width - x)) }} shape={shape} block={p.block.id} clock={{ offset: p.block.offset, length: p.block.length, patternLength: pattern.lengthBeats, ppb: view.ppb }} height={LANE_H - 24}
+                      enabled={specialTool === undefined} tool={mem.tool} grid={gridStep} steps={autoSteps} toggleSteps={() => setAutoSteps((on) => !on)}
+                      select={() => selectClip(p.lane, p.block.id)} open={() => open(p.lane, p.block.id)} menu={() => setMenu({ id: p.block.id, lane: p.lane, ids: [p.block.id] })} commit={edit} /> : null;
+                  })() : <Miniature kind={k} dashes={k === "notes" ? notesMini(song, pattern.id) : []} curve={[]} peaks={pattern.kind === "audio" ? peaksMini(peaks[pattern.asset.id]) : []} />}
                   {seams(p.block, pattern.lengthBeats).map((s) => (
                     <i key={s} className="cs-pl__seam" style={{ left: (s - p.block.start) * view.ppb }} aria-hidden="true" />
                   ))}
@@ -877,7 +900,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                 const beat = beatAtX(viewRef.current, e.clientX - rect.left);
                 const block = lane?.blocks.findLast((b) => beat >= b.start && beat < blockEnd(b));
                 if (lane && block) open(lane.id, block.id);
-              }} style={{ position: "absolute", top: 0, bottom: 0, left: xOfBeat(view, selected.start), width: (selected.end - selected.start) * view.ppb, background: "rgba(242, 179, 61, 0.16)", borderInline: "1px solid var(--cs-amber)", zIndex: 3 }} />;
+              }} style={{ position: "absolute", top: 0, bottom: 0, left: xOfBeat(view, selected.start), width: (selected.end - selected.start) * view.ppb, pointerEvents: "none", background: "rgba(242, 179, 61, 0.16)", borderInline: "1px solid var(--cs-amber)", zIndex: 3 }} />;
             })()}
             {box !== undefined && <i className="cs-pl__box" style={{ left: Math.min(box.a.x, box.b.x), top: Math.min(box.a.y, box.b.y), width: Math.abs(box.a.x - box.b.x), height: Math.abs(box.a.y - box.b.y) }} aria-hidden="true" />}
             {playhead !== undefined && <i className="cs-pl__playhead" data-ctl="playlist.playhead" style={{ left: xOfBeat(view, playhead) }} aria-hidden="true" />}
