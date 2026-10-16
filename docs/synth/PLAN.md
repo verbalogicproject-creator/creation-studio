@@ -2,7 +2,7 @@
 
 ## Context
 
-Creation Studio (`~/projects/creation-studio`, S0–S8 done and pushed) makes music with Lyria, voices and images, and has an ffmpeg Edit timeline. Lyria can't hold an exact grid (LABS.md), so the grid-exact parts are synthesised locally: kick, psytrance rolling/gallop bass, hats and arps. Lyria takes become audio blocks. The author wants a **Lyria + DAW hybrid**, built **modular-synth / VST style**: every instrument, effect, sequencer and modulator is a self-contained module that can be added, removed and patched.
+Creation Studio (`~/Desktop/codex/my_project/creation-studio` since the PC move; S0–S8 done and pushed) makes music with Lyria, voices and images, and has an ffmpeg Edit timeline. Lyria can't hold an exact grid (LABS.md), so the grid-exact parts are synthesised locally: kick, psytrance rolling/gallop bass, hats and arps. Lyria takes become audio blocks. The author wants a **Lyria + DAW hybrid**, built **modular-synth / VST style**: every instrument, effect, sequencer and modulator is a self-contained module that can be added, removed and patched.
 
 **Re-planned 2026-09-29** after an outside review by GPT-6 Astra: [`reviews/astra-2026-09-29.md`](reviews/astra-2026-09-29.md) (findings F01–F29) and [`reviews/astra-hum-to-midi-2026-09-29.md`](reviews/astra-hum-to-midi-2026-09-29.md). Every must-include and should-include finding is in the milestones below. Feature ideas are in the **Roadmap**. Improvements A–H are our own, prompted by the review. The checklist at the end maps each one to where it lands.
 
@@ -309,11 +309,27 @@ The phase-by-phase status is in `docs/reviews/implementation-plan-2026-10-11.md`
 | Area | Delivered |
 |---|---|
 | Persistence | Edit journal with branch on conflict, render jobs, versions, `.csp` and `.cspz` project files with missing-media relink (Phase 1; the `export.json/zip` idea above is superseded by `.cspz`) |
-| The desk | 28 floating window types, the command registry and palette, the full mixer, routing, wiring mode, a face for every module, Detach, History, play and record (Phase 2, DK1–DK5, WM, Phase 4) |
+| The desk | 28 floating window types at the time (32 on 2026-10-16), the command registry and palette, the full mixer, routing, wiring mode, a face for every module, Detach, History, play and record (Phase 2, DK1–DK5, WM, Phase 4) |
 | Engine | The graph engine (full modular routing), bus latency compensation (LABS §100), shared live monitoring, the analysis feed, freeze, modulators in any patch, insert taps (§98), time-stretch (Signalsmith, MIT), the output guard (§91), the real CPU readout (§93) |
-| Instruments | The Wavetable (WT0–WT4, §72, §86), Psy FX with its step sequencer (FX0–FX4, §73, §83, §89–§90), Perc (§99); 173 factory Sounds |
+| Instruments | The Wavetable (WT0–WT4, §72, §86), Psy FX with its step sequencer (FX0–FX4, §73, §83, §89–§90), Perc (§99); 173 factory Sounds at the time (188 on 2026-10-16) |
 | Effects | Pro Filter B+ (§94), Pro EQ 0.2.0 band listen, the Pro Compressor (§97), Drive with Eco/HQ (§102), Space 3D reverb RV0–RV1 (§74–§75), Phaser, Flanger, Chorus, Shifter (§70) |
 | AI | The glassbox surface graph and the grounded Copilot (SG0–SG5, §76–§85), local Qwen or paid Haiku 5.5; listening AL0–AL3 (fingerprints, the Ears window; §88, §92); SAG on every control with the geometry, keys and faces gates |
+
+### Done 2026-10-12 to 2026-10-16 (the FX wave, Wavetable W1–W5, Chain Canvas, Oracle, DAW Waves 1 and 2; LABS §103–§126)
+
+The live state is `HANDOFF.md`; each wave has a plan in `docs/synth/plans/` (below).
+
+| Area | Delivered |
+|---|---|
+| Effects | 3D Delay, Pro Gate, Pro Multiband, Auto-Pan (§103–§106); Polish and the shared true-peak guard (§114) |
+| Instruments | Psy Bass 0.4.0 (§107); the Wavetable W1–W5: envelopes 3/4 and a second filter, four LFOs, the matrix, ten warps, warm banks (§108–§110, §117, §120) |
+| Engine | The Chain Canvas (hybrid: tight loops compile through `packages/faust-compiler`; §111–§113, §116); LFO bar sync (§115); the stretch guard (§119); freeze identity with cabled MIDI (§118, §121) |
+| Oracle | A grid of cells from Lyria or a local model, played live and recorded to audio: the GPU broker `packages/gpu` (Demucs stems, Groove capture), the server pipeline, the engine's quantised launches, the face (§122, §123, §125) |
+| DAW Wave 1 (pushed `6fe214f`) | The selection bus, clip verbs, right-click, FL keys, a hotkey map; key-to-sound latency (§124) |
+| DAW Wave 2 (merged, not pushed) | Time ranges and six range verbs, audio onto the playlist with Bake to tempo, hum into the roll, templates, counted refusals, a 10 ms PC monitor floor (§126) |
+| Plugin track | `../psy-bass` (separate repo): VST3/CLAP, loads in FL Studio; the face from `packages/plugin-ui` over `docs/design/plugin-webview-protocol.md` |
+
+**Plans:** `plans/how-it-all-fits-2026-10-02.md` (the first overall plan), `plans/wavetable-psyfx-2026-10-12.md` (WT, FX, RV tracks), `plans/oracle-2026-10-13.md`, `plans/daw-wave1-2026-10-14.md`, `plans/daw-wave2-2026-10-15.md` (Wave 2b and G06 are listed in its backlog).
 
 ## Roles and file ownership
 

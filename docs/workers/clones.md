@@ -44,7 +44,7 @@ git -C ../cs-$T status --porcelain && git branch --contains $(git -C ../cs-$T re
 rm -rf ../cs-$T && git branch -d $B
 ```
 
-Then free the machine (the PC has 15 GB RAM, no swap, and `/tmp` is RAM-backed):
+Then free the machine (the PC has 15 GB RAM, a 7.8 GB zram swap and a 16 GB swapfile behind it since 2026-10-13 as a safety net, not room to run models from, and `/tmp` is RAM-backed):
 
 ```bash
 pgrep -af "cs-$T/" && pkill -f "[c]s-$T/"     # the worker's leftover test or build processes

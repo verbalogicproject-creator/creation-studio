@@ -69,6 +69,7 @@ Start it strict. A project that already exists starts it as a **ratchet**: the a
 5. **Gate:**
    - the keys gate: play every key of every instrument and judge each journey (Creation Studio: 545 keys);
    - the faces check: no control is clipped.
+6. **Count the gestures** (added 2026-10-16): the harness `~/pw/lib/glassbox.mjs` has a gesture counter (`gesture`, `click`, `press`, `gestures`, `resetGestures`). A journey that scripts a user task reports how many gestures it took, so a redesign is measured, not felt. `~/pw/desk-gestures.mjs` counts three Creation Studio journeys: add Kick + Psy Bass (2), draw 4 notes (5), arrange 16 bars (18 the Wave 1 way, 10 with time ranges).
 
 **For a deployed app**, do not ship this layer. Ship the semantic one instead (the codex-aware pattern, contracts §5): declared commands with safety classes, real auth, and effects observed by the client.
 
