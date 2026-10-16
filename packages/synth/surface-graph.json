@@ -34191,6 +34191,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 127,
+        "title": "DAW Wave 2b: findings from the merge gate (2026-10-16)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::127",
+      "lines": [
+        1677,
+        1685
+      ],
+      "name": "LABS §127: DAW Wave 2b: findings from the merge gate (2026-10-16)",
+      "qualname": "127",
+      "source_hash": "sha256:9bdccf6f185d0d70cf714e9df9e68a961cd0214e8fc98d4de641f71fb12fa93e",
+      "summary": "DAW Wave 2b: findings from the merge gate (2026-10-16)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 13,
         "title": "The two projects are converging into one media studio"
       },
