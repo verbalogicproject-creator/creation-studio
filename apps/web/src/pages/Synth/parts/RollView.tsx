@@ -648,7 +648,7 @@ export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, mem
         <div className="cs-roll__corner" style={{ width: KEY_COL }} data-ctl="roll.corner" aria-label={`Key: ${keyLabel}`}>
           {keyLabel}
         </div>
-        <div tabIndex={0} aria-label="Time ruler: drag to select notes in a range" style={{ position: "relative", overflow: "hidden", touchAction: "none" }} {...rulerPointer}>
+        <div tabIndex={0} aria-label="Time ruler: drag to select notes in a range" style={{ position: "relative", overflow: "hidden", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }} {...rulerPointer}>
           <Ruler width={size.w} view={view} lengthBeats={lengthBeats} beatsPerBar={perBar} kicks={kicks} playhead={playhead} />
           {range && <i aria-hidden="true" style={{ position: "absolute", insetBlock: 0, left: xOfBeat(view, range.start), width: (range.end - range.start) * view.ppb, background: "rgba(242, 179, 61, 0.24)", pointerEvents: "none" }} />}
         </div>
