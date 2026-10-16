@@ -48,3 +48,12 @@ Read at the start of every `/cs-co-planner` session to aim its questions and its
 - **Keeps measuring tools in a wave** (the friction inbox and the journey test stayed when the size gate asked for a cut); cut the small model change (note mute) first. Tooling that shows friction is valued as much as features.
 - **3rd knowledge:** adopted both that reused something already built (Oracle's conform for Bake to tempo; the transcriber's key for the song key); deferred the one that needs new workflow (hum takes per loop pass, after single takes are dependable).
 - **FL-native wins over a theoretical promise when the cost is small (2026-10-16).** On notes that cross a range cut the user picked A: the note ends at the cut, as in FL, instead of the plan's "playback outside the range is unchanged". Pads that sustain across a cut are the known price; copy-on-write of the tail is in the Wave 2b backlog.
+
+## Wave 2b planning (2026-10-16)
+
+- **Wants FL's full tools, hybridised with our faster ones:** for automation clips the user asked for FL's full clip editor plus freehand drawing ("I want clip editor, hybrid with FL full clip editor"), the tool deciding which (P draws, E edits points). Offer FL's complete version beside our shortcut, not one or the other.
+- **Takes a measured improvement over FL's habit when the numbers are shown:** Ctrl+B grows the range (5 gestures for 16 bars) instead of FL's move (16). Show gesture counts when FL's habit and a better design differ.
+- **Keeps every lane that serves the next real-use test:** at the size gate the user kept all four lanes (arranging, notes, the clip editor, Ears) because each one helps G06.
+- **3rd knowledge again adopted when it rides on what is being built:** per-16th filter steps (E9) from the clip editor plus the `hold` curve.
+- **The VST works (2026-10-16)** in FL Studio on Windows 11; the user asked for a reusable VST workflow document and a separate repo for building VSTs without the studio. Tooling that makes a process repeatable is valued.
+
