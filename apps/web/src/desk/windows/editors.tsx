@@ -24,9 +24,9 @@ import "../editors/editors.css";
 
 installEditorTool((id, tool) => {
   const win = workspaceStore.getState().windows.find((w) => w.id === id);
-  if (!win || (win.type !== "playlist" && win.type !== "roll")) return false;
-  if (win.type === "roll" && tool === "mute") {
-    synthStore.getState().setNotice("Notes have no mute field yet. Mute clips in the Playlist.");
+  if (!win || (win.type !== "playlist" && win.type !== "roll" && win.type !== "steps")) return false;
+  if (win.type === "steps" && tool !== "mute" && tool !== "paint") {
+    synthStore.getState().setNotice(`${tool === "select" ? "Select" : tool === "delete" ? "Delete" : "Slice"} has no step tool yet. Use Paint (P), Mute (T), or hold a step for its actions.`);
     return false;
   }
   const memory = memoryFor(synthStore.getState().song, win);
@@ -86,8 +86,9 @@ export function RollWindow(props: WindowBodyProps) {
 }
 export function StepsWindow(props: WindowBodyProps) {
   const song = useSynth((state) => state.song), memory = memoryFor(song, props.window);
+  const specialTool = memory.tool((s) => s.special);
   useEffect(followSelection, [props.window.id]);
-  return <EditorShell {...props}><DrumRoll onNew={() => newClip()} visible={!props.window.minimised} memory={memory.steps} rollMemory={memory.roll} Select={Choice} onSubject={(pattern) => openPatternEditor("steps", pattern)} /></EditorShell>;
+  return <EditorShell {...props}><DrumRoll specialTool={specialTool === "mute" ? "mute" : undefined} onNew={() => newClip()} visible={!props.window.minimised} memory={memory.steps} rollMemory={memory.roll} Select={Choice} onSubject={(pattern) => openPatternEditor("steps", pattern)} /></EditorShell>;
 }
 export function RackWindow(props: WindowBodyProps) {
   const song = useSynth((state) => state.song);

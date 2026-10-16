@@ -598,6 +598,8 @@
 .cs-droll__hit { fill: var(--cs-amber); stroke: var(--cs-ink); stroke-width: 1.5; }
 .cs-droll__cell.is-accent .cs-droll__hit { fill: var(--cs-cap-red); stroke-width: 2.5; }
 .cs-droll__cell.is-muted .cs-droll__hit { fill-opacity: 0.35; }
+.cs-droll__cell.is-muted .cs-droll__acc { opacity: 0.35; }
+.cs-droll__cell.is-selected .cs-droll__hit { stroke: var(--cs-amber); stroke-width: 2; }
 .cs-droll__acc { fill: var(--cs-ink); }
 .cs-droll__selrow { fill: none; stroke: var(--cs-amber); stroke-opacity: 0.5; stroke-width: 1.5; pointer-events: none; }
 .cs-droll__playhead { stroke: var(--cs-amber); stroke-width: 2; pointer-events: none; }
@@ -766,6 +768,8 @@
 .cs-roll__ring { fill: none; stroke: var(--cs-amber); stroke-width: 3; pointer-events: none; }
 .cs-roll__note.is-beyond { opacity: 0.35; }
 .cs-roll__note.is-beyond .cs-roll__body { stroke-dasharray: 4 3; }
+.cs-roll__note.is-muted { opacity: 0.35; }
+.cs-roll__note.is-muted .cs-roll__body { stroke-dasharray: 4 3; }
 .cs-roll__playhead { stroke: var(--cs-amber); stroke-width: 2; pointer-events: none; }
 .cs-roll__box { fill: var(--cs-amber); fill-opacity: 0.12; stroke: var(--cs-amber); stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
 
