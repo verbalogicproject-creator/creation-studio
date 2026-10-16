@@ -196,5 +196,5 @@ The CLI and MCP take the provider too, and both confirm before they spend:
 
 - `studio song copilot <id> "<request>" --provider cloud` prints the model and the worst-case price and asks `[y/N]`. Without a terminal it refuses unless you pass `--yes`.
 - MCP `copilot_propose {id, request, provider?, confirm?}`: `provider` is `local` (default) or `cloud`. A cloud call without `confirm: true` returns the estimate and spends nothing.
-- The estimate is made by running the real packed prompt against a chat that only records its input, so it matches what would be sent. It covers the first model call. If the first answer is invalid, `propose` makes one repair call that the estimate does not include. Pricing both rounds, and a priced estimate on the desk's Ask key, are briefed (`docs/workers/briefs/grok-fixes.md`) and not merged yet.
+- The estimate is made by running the real packed prompt against a chat that only records its input, so it matches what would be sent. It prices both rounds: the first call and the repair call `propose` makes when the first answer is invalid (`packages/core/src/copilot-cloud.ts`, `repairInput`). Whether the desk's Ask key shows the priced estimate is unverified.
 - `studio copilot eval --provider cloud` also spends and asks first (`--yes` skips the question).
