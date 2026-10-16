@@ -1,7 +1,7 @@
 // Shared editor actions; menus and keys consume this same table (lane D2).
 import type { Command } from "@creation-studio/synth";
 import type { VerbTarget } from "../verbs.ts";
-import { getSelection, selectClip, stepChannel } from "../selection.ts";
+import { getSelection, selectClip, selectRange, stepChannel } from "../selection.ts";
 import { workspaceStore } from "../workspace.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
 import { usePlaylist, setPlaylist } from "../../pages/Synth/playlistui.ts";
@@ -60,7 +60,10 @@ function editRange(action: RangeAction, target?: VerbTarget): void {
   if (!range) { synthStore.getState().setNotice("Select a time range on the playlist ruler first."); return; }
   if (action === "clear-track" && !selection.channel) { synthStore.getState().setNotice("Select a track before clearing it in the range."); return; }
   const labels: Record<RangeAction, string> = { duplicate: "Duplicate range", clear: "Clear range", "clear-track": "Clear track in range", slice: "Slice range", "insert-time": "Insert time", "delete-time": "Delete time" };
-  one(labels[action], rangeCommand(action, range, `range-${crypto.randomUUID()}`, selection.channel));
+  const command = rangeCommand(action, range, `range-${crypto.randomUUID()}`, selection.channel);
+  const done = synthStore.getState().edit(labels[action], [command]);
+  // Ctrl+B on the selected range grows the range over its copy: 4, 8, 16, 32 beats in one press each.
+  if (done && action === "duplicate" && !target?.range && selection.range) selectRange({ start: range.start, end: 2 * range.end - range.start });
 }
 export const EDITOR_VERBS: Record<string, EditorVerb> = {
   "select.prev-channel": () => stepChannel(-1),
