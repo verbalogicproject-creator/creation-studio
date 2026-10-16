@@ -47,4 +47,4 @@ Read at the start of every `/cs-co-planner` session to aim its questions and its
 - **FL-native, again:** the time selection is the loop; a dropped file gets its own audio track; Ctrl+B duplicates the selection.
 - **Keeps measuring tools in a wave** (the friction inbox and the journey test stayed when the size gate asked for a cut); cut the small model change (note mute) first. Tooling that shows friction is valued as much as features.
 - **3rd knowledge:** adopted both that reused something already built (Oracle's conform for Bake to tempo; the transcriber's key for the song key); deferred the one that needs new workflow (hum takes per loop pass, after single takes are dependable).
-
+- **FL-native wins over a theoretical promise when the cost is small (2026-10-16).** On notes that cross a range cut the user picked A: the note ends at the cut, as in FL, instead of the plan's "playback outside the range is unchanged". Pads that sustain across a cut are the known price; copy-on-write of the tail is in the Wave 2b backlog.

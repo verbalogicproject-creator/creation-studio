@@ -2,7 +2,7 @@
 
 > **Start with `docs/reviews/how-it-works-2026-10-11.md`** (how the desk is built and the order of work, §4), then `docs/synth/plans/wavetable-psyfx-2026-10-12.md` (the WT, FX and RV engine tracks, now done through WT4, FX4 and RV1) and `docs/reviews/implementation-plan-2026-10-11.md` (Phases 0–6).
 
-*Updated 2026-10-16 (DAW Wave 2 merged locally, not pushed; the Grok review `docs/reviews/grok-wave2-2026-10-16.md` read and mostly fixed; before that 2026-10-14, the trust wave approved; 2026-10-13: the FX wave, follow-ups B–G, Wavetable W1–W2 and the Grok FX-wave fixes; reviews `docs/reviews/grok-fx-wave-2026-10-13.md`, earlier `terra-review-2026-10-12.md`, `grok-wave-oct12.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
+*Updated 2026-10-16 (DAW Wave 2 merged locally, not pushed; the Grok review `docs/reviews/grok-wave2-2026-10-16.md` fixed in `4017106`; before that 2026-10-14, the trust wave approved; 2026-10-13: the FX wave, follow-ups B–G, Wavetable W1–W2 and the Grok FX-wave fixes; reviews `docs/reviews/grok-fx-wave-2026-10-13.md`, earlier `terra-review-2026-10-12.md`, `grok-wave-oct12.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
@@ -60,7 +60,7 @@
 
 ## Decisions to respect
 
-- **Open (2026-10-16), not resolved:** a sustained note that crosses a range cut is cut off at the cut (FL's behaviour), against the plan's claim that "what plays outside the range is unchanged". Grok's Major 1 found it; the slice, delete and insert verbs keep the cut for now. The user decides: keep FL's way, or split the note and carry its tail to the right-hand piece.
+- **Decided (2026-10-16, the user picked A):** range edits keep FL's behaviour. A note that crosses a cut (slice, clear, insert or delete time) ends at the cut; this is the documented behaviour (code: `1c59175`, the `slice_range` description and a pinning test), against the plan's earlier "what plays is unchanged" claim. Wave 2b backlog: carry a cut note's tail as its own note on a copy of the pattern (copy-on-write), so pads survive slices.
 - Acid is a melody and pattern synth (the user's TD-3), **never a bass**; the bass is the Psy Bass with the tempo-locked 1/16 method (`docs/synth/acid-synth-design.md`).
 - Wob: steps 1–2 merged (Vowel effect, syllable picker); steps 3–6 after 2026-10-23 (`docs/future/wob-synth-draft.md`).
 - Pro EQ: a separate effect beside EQ3; brief in `docs/synth/parametric-eq-SOT.md`.
