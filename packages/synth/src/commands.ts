@@ -85,7 +85,7 @@ export const DomainCommand = z.discriminatedUnion("op", [
    */
   z.object({ op: z.literal("commit_oracle_take"), oracle: Id, idPrefix: Id, launches: z.array(z.object({ cell: Id, start: Beats, length: Duration, offset: Beats.default(0), semitones: z.number().int().min(-24).max(24).default(0) })).min(1).max(512) }),
   z.object({ op: z.literal("place_stems"), lane: Id, block: Id, stems: z.record(z.enum(STEM_ROLES), AssetRef).refine((s) => Object.keys(s).length > 0, "no stems"), idPrefix: Id, muteOriginal: z.boolean().default(true) }),
-  /** Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`), so the range holds whole clips. What plays is unchanged. One undo step. */
+  /** Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`), so the range holds whole clips. Notes that start inside a piece play as before; a note that crosses a cut ends there, as in FL (the user's choice, 2026-10-16). One undo step. */
   z.object({ op: z.literal("slice_range"), start: Beats, end: Beats, lanes: z.array(Id).optional(), idPrefix: Id }),
   /** Remove what plays in a time range (all lanes, or `lanes`); with `channel`, only that track's clips and notes (a shared pattern gets its own copy, never an in-place edit). One undo step. */
   z.object({ op: z.literal("clear_range"), start: Beats, end: Beats, lanes: z.array(Id).optional(), channel: Id.optional(), idPrefix: Id }),

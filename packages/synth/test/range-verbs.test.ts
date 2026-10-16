@@ -26,7 +26,7 @@ const played = (s: Song, from = 0, to = Infinity) => unroll(s).timeline.tracks
 const roundTrip = (s: Song, inverse: unknown) => applyCommands(s, JSON.parse(JSON.stringify(inverse))).song;
 
 describe("slice_range", () => {
-  it("cuts clips at both edges; what plays is unchanged; ids are deterministic; undo restores", () => {
+  it("cuts clips at both edges; short notes play as before; ids are deterministic; undo restores", () => {
     const before = song();
     const a = applyCommands(before, [{ op: "slice_range", start: 6, end: 10, idPrefix: "x" }]);
     const b = applyCommands(before, [{ op: "slice_range", start: 6, end: 10, idPrefix: "x" }]);
@@ -40,6 +40,17 @@ describe("slice_range", () => {
   it("refuses an empty range and an unknown lane", () => {
     expect(() => applyCommands(song(), [{ op: "slice_range", start: 4, end: 4, idPrefix: "x" }])).toThrow(/end after its start/);
     expect(() => applyCommands(song(), [{ op: "slice_range", start: 0, end: 4, lanes: ["ghost"], idPrefix: "x" }])).toThrow(/No lane ghost/);
+  });
+});
+
+describe("a note across a cut", () => {
+  it("ends at the cut, as in FL (the user's choice, 2026-10-16; carrying the tail is a Wave 2b item)", () => {
+    const s = song();
+    (s.patterns.find((p) => p.id === "lead") as { notes: Record<string, unknown[]> }).notes.bass = [{ id: "pad", start: 1, duration: 6, pitch: 60, velocity: 0.8 }];
+    const pad = (x: Song) => unroll(x).timeline.tracks.flatMap((t) => t.notes).filter((n) => n.pitch === 60).map((n) => [n.time, n.duration]);
+    expect(pad(Song.parse(s))).toEqual([[2, 6]]); // before: beats 2 to 8
+    const { song: out } = applyCommands(Song.parse(s), [{ op: "slice_range", start: 4, end: 6, lanes: ["L2"], idPrefix: "x" }]);
+    expect(pad(out)).toEqual([[2, 2]]); // after: it ends at the cut at beat 4
   });
 });
 
