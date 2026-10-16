@@ -1,7 +1,7 @@
 // The template song: the first-run song, and the fallback the Synth tab shows when the server
 // cannot be reached. The psy template from /synth-spike-transport.html: a kick, a rolling bass
 // ducked by the kick, the Lite effects (see fx.ts), 145 BPM, a 16-bar loop.
-import { Song, psyPattern, type Command } from "@creation-studio/synth";
+import { applyCommands, Song, psyPattern, type Command } from "@creation-studio/synth";
 import { drumsChannel, psyDrumNotes } from "./drumkit.ts";
 import { withLiteEffects } from "./fx.ts";
 
@@ -42,6 +42,18 @@ export function psyTemplate(now: () => string = () => new Date().toISOString()):
   });
   // Drums (the starter kit and a groove), reverb and delay returns, an EQ on every channel, a compressor on the bass, a limiter on the master.
   return withLiteEffects(base);
+}
+
+/**
+ * The Psy template as a person's new song: the one multi-track "Roll" clip split by track, so Kick, Bass and Drums each sit on
+ * their own named lane with their own clip, and the playlist shows what plays (the user, 2026-10-16). The sound is the same.
+ * `psyTemplate()` stays the multi-track fixture the tests build on.
+ */
+export function psySong(now: () => string = () => new Date().toISOString()): Song {
+  const base = psyTemplate(now);
+  const split = applyCommands(base, [{ op: "split_pattern_by_channel", lane: "L1", block: "b1", idPrefix: "psy" }]).song;
+  const used = new Set(split.lanes.flatMap((l) => l.blocks.map((b) => b.pattern)));
+  return { ...split, revision: base.revision, patterns: split.patterns.filter((p) => used.has(p.id)), lanes: split.lanes.filter((l) => l.blocks.length > 0) };
 }
 
 /**

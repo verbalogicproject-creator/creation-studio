@@ -18,7 +18,7 @@ import { Envelope, replayDecision, SONG_SCHEMA_VERSION, type Song } from "@creat
 import { createSongApi, NotFoundError, RejectedError, StaleError, type SongApi } from "./songApi.ts";
 import { defaultUid, synthStore, type PendingEnvelope, type SynthStore } from "./store.ts";
 import { browserJournal, journalEntry, type Journal } from "./journal.ts";
-import { psyTemplate, templateCommands } from "./template.ts";
+import { psySong, psyTemplate, templateCommands } from "./template.ts";
 
 export const LAST_SONG_KEY = "creation-studio.synth.song";
 /** First run: the id of a song that was created but has no template yet, so the next load finishes it instead of creating another. */
@@ -280,7 +280,7 @@ export function createSync(opts: SyncOptions): Sync {
    * kept apart from the remembered song, and the next load puts the template on that same song.
    */
   async function createFirst(title?: string): Promise<Song> {
-    const template = title === undefined ? psyTemplate() : { ...psyTemplate(), title };
+    const template = title === undefined ? psySong() : { ...psySong(), title };
     const waiting = storage.get(TEMPLATE_PENDING_KEY);
     let target: Song | undefined;
     if (waiting !== null && waiting !== "") {

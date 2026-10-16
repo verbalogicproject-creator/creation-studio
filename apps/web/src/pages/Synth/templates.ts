@@ -8,7 +8,7 @@ import { Song, applyEnvelope, type Command } from "@creation-studio/synth";
 import { createSongApi, type SongApi } from "./songApi.ts";
 import { defaultUid } from "./store.ts";
 import { addTrackCommands, TRACK_MODULES } from "./addtrack.ts";
-import { PSY_BASS_PARAMS, psyTemplate, templateCommands } from "./template.ts";
+import { PSY_BASS_PARAMS, psySong, psyTemplate, templateCommands } from "./template.ts";
 
 export type Template = {
   id: string;
@@ -42,7 +42,7 @@ export function psyStarter(now: () => string = () => new Date().toISOString()): 
 }
 
 export const BUILT_IN_TEMPLATES: readonly Template[] = [
-  { id: "psy", label: "Psy", blurb: "Kick, rolling bass and drums with reverb and delay returns, 145 BPM.", build: () => psyTemplate() },
+  { id: "psy", label: "Psy", blurb: "Kick, rolling bass and drums with reverb and delay returns, 145 BPM.", build: () => psySong() },
   { id: "empty", label: "Empty", blurb: "No tracks. 145 BPM.", build: () => blank("Untitled", new Date().toISOString()) },
   { id: "psy-starter", label: "Psy starter", blurb: "Kick and Psy Bass, each with its lane and a starter clip, tempo Sync on, 145 BPM.", build: () => psyStarter() },
 ];
