@@ -1,3 +1,5 @@
+import { targetAutomationCommands } from "./automation.ts";
+import { usePlaylist } from "./playlistui.ts";
 import { freezeMenu } from "./freeze.tsx";
 import { cableJourney } from "../../debug/reporters.ts";
 // What each target's context sheet offers (contextmenus are made here, the sheet itself is controls/ContextSheet.tsx).
@@ -15,10 +17,21 @@ import type { ModuleParam } from "./modules.ts";
 import { macroSource, macrosOf } from "./macros.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 
-export const AUTOMATION_SOON = "coming with the automation editor";
-
-/** "Create automation clip": not built yet, so it is shown, dimmed, with the reason. */
-export const automationItem = (): CtxItem => ({ id: "automation", label: "Create automation clip", disabled: true, reason: AUTOMATION_SOON });
+/** Create a playable shape, placement and cable in one edit, using the same planner as a plugin's Automate. */
+export const automationItem = (o?: { target: ConnectionTarget; param: ModuleParam; label: string; base: number; store?: SynthStore }): CtxItem => ({
+  id: "automation", label: "Create automation clip",
+  disabled: !o, reason: o ? undefined : "Choose a parameter that can be automated",
+  onSelect: o ? () => {
+    const store = o.store ?? synthStore, song = store.getState().song;
+    const selected = new Set(usePlaylist.getState().selected);
+    const blocks = song.lanes.flatMap((l) => l.blocks).filter((b) => selected.has(b.id));
+    const start = blocks.length ? Math.min(...blocks.map((b) => b.start)) : song.loop.start;
+    const end = blocks.length ? Math.max(...blocks.map((b) => b.start + b.length)) : song.loop.end;
+    const plan = targetAutomationCommands(song, { target: o.target, param: o.param }, o.label, o.base, { start, lengthBeats: Math.min(1024, Math.max(0.25, end - start)) });
+    if (Array.isArray(plan)) store.getState().edit("Create automation clip", plan);
+    else store.getState().setNotice(plan?.problem ?? "This parameter cannot be automated here.");
+  } : undefined,
+});
 
 export const fineItem = (): CtxItem => ({ id: "fine", label: "Fine mode", hint: "Drags move a tenth as far, until you switch it off", pressed: useFineMode.getState().on, onSelect: toggleFineMode });
 
@@ -96,7 +109,7 @@ type KnobMenu = {
   store?: SynthStore;
 };
 
-/** Reset to default, Fine mode, Type a value, Connect from… (a control or a macro, full range), What moves this?, Create automation clip (disabled). */
+/** Reset to default, Fine mode, Type a value, Connect from… (a control or a macro, full range), What moves this?, Create automation clip. */
 export function knobMenu(o: KnobMenu): CtxItem[] {
   const def = o.model.spec.default;
   const items: CtxItem[] = [
@@ -115,11 +128,11 @@ export function knobMenu(o: KnobMenu): CtxItem[] {
   ];
   const target: ConnectionTarget | undefined = o.target ?? (o.channelId === undefined ? undefined : { kind: "instrument", channel: o.channelId, param: o.model.param });
   if (target !== undefined) items.push(...bayItems({ target, param: o.model.native, label: o.model.label, home: o.home ?? o.channelId, scale: o.model.scale, format: (v) => formatParam(v, o.model.spec), store: o.store }));
-  items.push(automationItem());
+  items.push(automationItem(target ? { target, param: o.model.native, label: o.model.label, base: o.shown / o.model.scale, store: o.store } : undefined));
   return items;
 }
 
-/** A fader's menu (a channel or bus volume): Reset, Fine mode, Type a value, Connect from…, What moves this?, Create automation clip (disabled). */
+/** A fader's menu (a channel or bus volume): Reset, Fine mode, Type a value, Connect from…, What moves this?, Create automation clip. */
 export function faderMenu(o: { spec: { default: number }; shown: number; format: (v: number) => string; onChange: (v: number) => void; onCommit: (v: number) => void; openEntry: () => void; /** The cables of this fader's target, when it is a target of the bay. */ bay?: { target: ConnectionTarget; param: ModuleParam; label: string; home?: string; store?: SynthStore } }): CtxItem[] {
   return [
     {
@@ -135,7 +148,7 @@ export function faderMenu(o: { spec: { default: number }; shown: number; format:
     fineItem(),
     { id: "type", label: "Type a value", hint: "Open the number entry", onSelect: o.openEntry },
     ...(o.bay === undefined ? [] : bayItems({ ...o.bay, format: o.format })),
-    automationItem(),
+    automationItem(o.bay ? { ...o.bay, base: o.shown } : undefined),
   ];
 }
 
