@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracle compact</title>
+<style>
+:root {
+  --bg: #17161d; --bezel: #24232c; --bezel-hi: #2f2e39; --well: #111015; --glass: #4e4a5e;
+  --legend: #c9a46a; --champagne: #e8dcc0; --text: #d8d3c6; --dim: #8a8577; --amber: #f2b33d; --amber-soft: rgba(242,179,61,.22);
+  --teal: #7fc7b4; --red: #e0705f; --line: #34323d;
+  --font: "Barlow Semi Condensed", "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.3 var(--font); padding: 24px 16px 48px; }
+h1 { font-size: 15px; font-weight: 600; color: var(--champagne); margin: 0 0 4px; }
+.note { color: var(--dim); max-width: 860px; margin: 0 0 20px; }
+.states { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.caption { color: var(--legend); font-size: 12px; margin: 0 0 6px; letter-spacing: .02em; }
+
+/* ---------- the face ---------- */
+.face { width: 420px; background: linear-gradient(180deg, var(--bezel-hi), var(--bezel) 40px); border-radius: 10px; padding: 8px 10px 10px;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.06), inset -1px -1px 0 rgba(0,0,0,.5), 0 6px 18px rgba(0,0,0,.45); }
+.head { display: flex; align-items: center; gap: 8px; height: 28px; }
+.mark { font-weight: 600; font-size: 15px; color: var(--champagne); letter-spacing: .01em; display: flex; align-items: center; gap: 6px; }
+.iris { width: 10px; height: 10px; border-radius: 50%; background: #3c4a46; box-shadow: inset 0 0 0 2px #1b2120; }
+.iris.lit { background: var(--teal); box-shadow: 0 0 0 2px rgba(127,199,180,.25); animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .55; } }
+.spacer { flex: 1; }
+.chip { height: 22px; padding: 0 8px; border-radius: 5px; background: var(--well); color: var(--text); border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 12px; }
+.chip b { color: var(--legend); font-weight: 500; }
+.chip.rec { color: var(--dim); }
+.chip.rec::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #5a3a36; }
+.chip.rec.on { color: var(--champagne); border-color: #6b3a33; }
+.chip.rec.on::before { background: var(--red); }
+.chip.warm { color: var(--dim); }
+
+.well { margin-top: 6px; background: var(--well); border-radius: 7px; padding: 4px 6px 6px; box-shadow: inset 0 0 0 1px #2a2833, inset 0 0 0 3px rgba(78,74,94,.35); }
+.grid { display: grid; grid-template-columns: 112px repeat(8, 1fr); gap: 3px; align-items: center; }
+.scene { height: 16px; border-radius: 3px; font-size: 10px; color: var(--dim); display: flex; align-items: center; justify-content: center; }
+.scene.named { color: var(--legend); }
+.scene:hover { background: #1e1d25; }
+.row { display: contents; }
+.rh { display: flex; align-items: center; gap: 5px; height: 26px; padding-right: 2px; }
+.rh .tick { width: 3px; height: 16px; border-radius: 2px; }
+.rh .name { width: 42px; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rh .stop { width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--line); flex: none; }
+.rh .stop.live { background: var(--champagne); border-color: var(--champagne); }
+
+/* the new kit control: the compact slider */
+.cs { position: relative; width: 38px; height: 14px; flex: none; }
+.cs .track { position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 2px; background: #2a2833; box-shadow: inset 0 1px 0 rgba(0,0,0,.6); }
+.cs .fill { position: absolute; left: 0; top: 5px; height: 4px; border-radius: 2px; background: var(--legend); }
+.cs .detent { position: absolute; top: 3px; width: 1px; height: 8px; background: #5b5866; }
+.cs .thumb { position: absolute; top: 1px; width: 3px; height: 12px; border-radius: 1px; background: var(--champagne); box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.cs.drag .fill { background: var(--amber); }
+.cs .tip { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); padding: 1px 5px; border-radius: 3px; background: #2c2a35; color: var(--champagne); font-size: 11px; white-space: nowrap; }
+
+.cell { height: 26px; border-radius: 4px; position: relative; background: #1a1920; box-shadow: inset 0 0 0 1px #24222b; overflow: hidden; }
+.cell.ready { background: #26252f; box-shadow: inset 0 2px 0 var(--teal), inset 0 0 0 1px #34323d; }
+.cell.playing { background: linear-gradient(180deg, #4a3d22, #3a311d); box-shadow: inset 0 2px 0 var(--amber), inset 0 0 0 1px #6a5426; }
+.cell.playing .prog { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--amber); }
+.cell.next::after { content: ""; position: absolute; right: 3px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); animation: blink .8s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.cell.gen { background: repeating-linear-gradient(135deg, #1f2a28 0 5px, #18201f 5px 10px); box-shadow: inset 0 0 0 1px #2e4a43; animation: slide 1.2s linear infinite; background-size: 28px 28px; }
+@keyframes slide { to { background-position: 28px 0; } }
+.cell.wait { box-shadow: inset 0 0 0 1px #3a3844; background: #17161c; }
+.cell.wait::after { content: "…"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 12px; }
+.cell.fail { background: #2a1a19; box-shadow: inset 0 0 0 1px var(--red); }
+.cell.fail::after { content: "!"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--red); font-weight: 700; }
+.cell.sel { outline: 1px solid var(--champagne); outline-offset: 1px; }
+.cell .stem { position: absolute; left: 3px; bottom: 3px; font-size: 9px; color: var(--legend); }
+.cell.keys::before { content: "⌨"; position: absolute; left: 3px; top: 2px; font-size: 9px; color: var(--teal); }
+
+.sel-strip { display: flex; align-items: center; gap: 6px; height: 26px; margin-top: 6px; padding: 0 2px; font-size: 12px; }
+.sel-strip .what { color: var(--champagne); white-space: nowrap; }
+.sel-strip .facts { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.seg { display: inline-flex; background: var(--well); border-radius: 5px; border: 1px solid var(--line); height: 22px; }
+.seg span { padding: 0 5px; display: flex; align-items: center; font-size: 11px; color: var(--dim); }
+.seg span.on { color: var(--well); background: var(--legend); border-radius: 4px; }
+.sel-strip.fail .facts { color: var(--red); }
+
+.knobs { display: flex; justify-content: space-between; margin-top: 6px; padding: 6px 4px 2px; border-top: 1px solid #2c2a34; }
+.k { width: 58px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.k .dial { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3b3946, #1c1b22 70%); box-shadow: 0 1px 2px rgba(0,0,0,.6), inset 0 0 0 1px #47444f; position: relative; }
+.k .dial::after { content: ""; position: absolute; left: 12px; top: 3px; width: 2px; height: 8px; border-radius: 1px; background: var(--champagne); transform-origin: 1px 10px; transform: rotate(var(--r, 0deg)); }
+.k .l { font-size: 10px; color: var(--legend); }
+.k .v { font-size: 10px; color: var(--dim); }
+
+/* the 960 layout */
+.wide { width: 960px; }
+.wide .grid { grid-template-columns: 150px repeat(16, 1fr); }
+.wide .cs { width: 62px; }
+.wide .rh .name { width: 50px; }
+.wide-body { display: grid; grid-template-columns: 1fr 210px; gap: 10px; }
+.eye { width: 200px; height: 200px; }
+.eye circle { fill: none; stroke: #2e2c37; stroke-width: 6; }
+.eye path { fill: none; stroke: var(--amber); stroke-width: 6; stroke-linecap: round; }
+.eye .irisc { fill: var(--teal); stroke: none; }
+.side { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.keystrip { height: 26px; margin-top: 6px; border-radius: 4px; background: repeating-linear-gradient(90deg, #d9d2be 0 22px, #8f8a7c 22px 23px); position: relative; }
+</style>
+</head>
+<body>
+<h1>Oracle, compact (Claude's entry)</h1>
+<p class="note">420 px wide, about 330 px tall (today: about 1040 × 980). One 26 px row per part; the cell's fill and top edge say its state; a playing cell carries its loop progress as a bar along the bottom, so the eye monitor is no longer needed at this size. The level knob, its dB box and the Stop button per row become one compact slider and a stop square. The selected cell gets one line. The six sound knobs fold into one small row; the key strip appears only in keys mode.</p>
+
+<div class="states">
+
+<!-- ===== state 1: idle, a few ready cells ===== -->
+<div>
+<p class="caption">1 · Idle: ready cells, nothing playing</p>
+<div class="face">
+  <div class="head">
+    <span class="mark"><span class="iris"></span>Oracle</span>
+    <span class="spacer"></span>
+    <button class="chip">Launch <b>Bar</b> ▾</button>
+    <button class="chip rec">Record</button>
+    <button class="chip warm">Warm up</button>
+  </div>
+  <div class="well">
+    <div class="grid">
+      <span></span>
+      <span class="scene named" title="Intro">Intro</span><span class="scene named">Build</span><span class="scene named">Drop</span><span class="scene">4</span><span class="scene">5</span><span class="scene">6</span><span class="scene">7</span><span class="scene">8</span>
+
+      <div class="row"><div class="rh"><span class="tick" style="background:#d8865a"></span><span class="name">Drums</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell ready"></span><span class="cell ready"><span class="stem">Drums</span></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#c9a46a"></span><span class="name">Bass</span><span class="cs"><span class="track"></span><span class="fill" style="width:68%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(68% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell ready sel"></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#7fc7b4"></span><span class="name">Lead</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell"></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#8b86c9"></span><span class="name">Atmos</span><span class="cs"><span class="track"></span><span class="fill" style="width:60%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(60% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell ready"></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#c97f9e"></span><span class="name">Vox</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#9aa36a"></span><span class="name">FX</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+    </div>
+  </div>
+  <div class="sel-strip">
+    <span class="what">Bass · Intro</span>
+    <span class="facts">145 BPM · A minor · ace-turbo, 8 bars</span>
+    <span class="seg"><span class="on">Full</span><span>Dr</span><span>Bs</span><span>Ot</span><span>Vx</span><span>−Dr</span></span>
+    <button class="chip">Keys</button>
+  </div>
+  <div class="knobs">
+    <div class="k"><span class="dial" style="--r:120deg"></span><span class="l">Gain</span><span class="v">0 dB</span></div>
+    <div class="k"><span class="dial" style="--r:0deg"></span><span class="l">Energy</span><span class="v">50 %</span></div>
+    <div class="k"><span class="dial" style="--r:0deg"></span><span class="l">Darkness</span><span class="v">50 %</span></div>
+    <div class="k"><span class="dial" style="--r:0deg"></span><span class="l">Density</span><span class="v">50 %</span></div>
+    <div class="k"><span class="dial" style="--r:-110deg"></span><span class="l">Crossfade</span><span class="v">20 ms</span></div>
+    <div class="k"><span class="dial" style="--r:-135deg"></span><span class="l">Refill</span><span class="v">0 %</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ===== state 2: playing, a queued launch, a cell generating ===== -->
+<div>
+<p class="caption">2 · Playing: Drums and Atmos play, Bass queued for the next bar, a Vox cell generating</p>
+<div class="face">
+  <div class="head">
+    <span class="mark"><span class="iris lit"></span>Oracle</span>
+    <span class="spacer"></span>
+    <button class="chip">Launch <b>Bar</b> ▾</button>
+    <button class="chip rec on">Record</button>
+    <button class="chip warm">Warm up</button>
+  </div>
+  <div class="well">
+    <div class="grid">
+      <span></span>
+      <span class="scene named">Intro</span><span class="scene named">Build</span><span class="scene named">Drop</span><span class="scene">4</span><span class="scene">5</span><span class="scene">6</span><span class="scene">7</span><span class="scene">8</span>
+      <div class="row"><div class="rh"><span class="tick" style="background:#d8865a"></span><span class="name">Drums</span><span class="cs drag"><span class="track"></span><span class="fill" style="width:82%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(82% - 1px)"></span><span class="tip">+1.8 dB</span></span><span class="stop live" title="Stop Drums"></span></div>
+        <span class="cell playing"><span class="prog" style="width:62%"></span></span><span class="cell ready"><span class="stem">Drums</span></span><span class="cell ready"></span><span class="cell wait" title="Waiting for the GPU"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#c9a46a"></span><span class="name">Bass</span><span class="cs"><span class="track"></span><span class="fill" style="width:68%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(68% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell ready next sel" title="Launches on the next bar"></span><span class="cell ready"></span><span class="cell fail" title="Demucs stem lengths do not match"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#7fc7b4"></span><span class="name">Lead</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell"></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#8b86c9"></span><span class="name">Atmos</span><span class="cs"><span class="track"></span><span class="fill" style="width:60%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(60% - 1px)"></span></span><span class="stop live"></span></div>
+        <span class="cell playing"><span class="prog" style="width:31%"></span></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#c97f9e"></span><span class="name">Vox</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell"></span><span class="cell"></span><span class="cell gen" title="Generating"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#9aa36a"></span><span class="name">FX</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+    </div>
+  </div>
+  <div class="sel-strip">
+    <span class="what">Bass · Intro</span>
+    <span class="facts">next bar · 145 BPM · A minor</span>
+    <span class="seg"><span class="on">Full</span><span>Dr</span><span>Bs</span><span>Ot</span><span>Vx</span><span>−Dr</span></span>
+    <button class="chip">Keys</button>
+  </div>
+  <div class="knobs">
+    <div class="k"><span class="dial" style="--r:120deg"></span><span class="l">Gain</span><span class="v">0 dB</span></div>
+    <div class="k"><span class="dial" style="--r:40deg"></span><span class="l">Energy</span><span class="v">65 %</span></div>
+    <div class="k"><span class="dial" style="--r:0deg"></span><span class="l">Darkness</span><span class="v">50 %</span></div>
+    <div class="k"><span class="dial" style="--r:0deg"></span><span class="l">Density</span><span class="v">50 %</span></div>
+    <div class="k"><span class="dial" style="--r:-110deg"></span><span class="l">Crossfade</span><span class="v">20 ms</span></div>
+    <div class="k"><span class="dial" style="--r:-135deg"></span><span class="l">Refill</span><span class="v">0 %</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ===== state 3: a failed cell selected ===== -->
+<div>
+<p class="caption">3 · A failed cell selected: its reason in the strip</p>
+<div class="face">
+  <div class="head">
+    <span class="mark"><span class="iris"></span>Oracle</span>
+    <span class="spacer"></span>
+    <button class="chip">Launch <b>2 bars</b> ▾</button>
+    <button class="chip rec">Record</button>
+    <button class="chip warm">Warm up</button>
+  </div>
+  <div class="well">
+    <div class="grid">
+      <span></span>
+      <span class="scene named">Intro</span><span class="scene named">Build</span><span class="scene named">Drop</span><span class="scene">4</span><span class="scene">5</span><span class="scene">6</span><span class="scene">7</span><span class="scene">8</span>
+      <div class="row"><div class="rh"><span class="tick" style="background:#d8865a"></span><span class="name">Drums</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell ready"></span><span class="cell ready"></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#c9a46a"></span><span class="name">Bass</span><span class="cs"><span class="track"></span><span class="fill" style="width:68%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(68% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell ready"></span><span class="cell ready keys"></span><span class="cell fail sel"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      <div class="row"><div class="rh"><span class="tick" style="background:#7fc7b4"></span><span class="name">Lead</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+        <span class="cell"></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+    </div>
+  </div>
+  <div class="sel-strip fail">
+    <span class="what">Bass · Drop</span>
+    <span class="facts">Failed: the stems do not match the cell's length</span>
+    <button class="chip">Details</button>
+  </div>
+  <div class="keystrip" title="Keys mode: the Bass · Build cell plays as a phrase"></div>
+</div>
+</div>
+
+</div>
+
+<!-- ===== the 960 layout ===== -->
+<p class="caption" style="margin-top:32px">960 px: sixteen columns, the eye returns beside the grid (row rings with loop progress, the iris lit while the GPU works)</p>
+<div class="face wide">
+  <div class="head">
+    <span class="mark"><span class="iris lit"></span>Oracle</span>
+    <span class="spacer"></span>
+    <button class="chip">Launch <b>Bar</b> ▾</button><button class="chip rec on">Record</button><button class="chip warm">Warm up</button>
+  </div>
+  <div class="wide-body">
+    <div class="well">
+      <div class="grid">
+        <span></span>
+        <span class="scene named">Intro</span><span class="scene named">Build</span><span class="scene named">Drop</span><span class="scene">4</span><span class="scene">5</span><span class="scene">6</span><span class="scene">7</span><span class="scene">8</span><span class="scene">9</span><span class="scene">10</span><span class="scene">11</span><span class="scene">12</span><span class="scene">13</span><span class="scene">14</span><span class="scene">15</span><span class="scene">16</span>
+        <div class="row"><div class="rh"><span class="tick" style="background:#d8865a"></span><span class="name">Drums</span><span class="cs"><span class="track"></span><span class="fill" style="width:82%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(82% - 1px)"></span></span><span class="stop live"></span></div>
+          <span class="cell playing"><span class="prog" style="width:62%"></span></span><span class="cell ready"></span><span class="cell ready"></span><span class="cell wait"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+        <div class="row"><div class="rh"><span class="tick" style="background:#c9a46a"></span><span class="name">Bass</span><span class="cs"><span class="track"></span><span class="fill" style="width:68%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(68% - 1px)"></span></span><span class="stop"></span></div>
+          <span class="cell ready next"></span><span class="cell ready"></span><span class="cell fail"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+        <div class="row"><div class="rh"><span class="tick" style="background:#8b86c9"></span><span class="name">Atmos</span><span class="cs"><span class="track"></span><span class="fill" style="width:60%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(60% - 1px)"></span></span><span class="stop live"></span></div>
+          <span class="cell playing"><span class="prog" style="width:31%"></span></span><span class="cell ready"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+        <div class="row"><div class="rh"><span class="tick" style="background:#c97f9e"></span><span class="name">Vox</span><span class="cs"><span class="track"></span><span class="fill" style="width:75%"></span><span class="detent" style="left:75%"></span><span class="thumb" style="left:calc(75% - 1px)"></span></span><span class="stop"></span></div>
+          <span class="cell"></span><span class="cell"></span><span class="cell gen"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></div>
+      </div>
+    </div>
+    <div class="side">
+      <svg class="eye" viewBox="0 0 200 200" aria-label="Eye monitor"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="72"/><circle cx="100" cy="100" r="52"/><circle cx="100" cy="100" r="32"/><path d="M100 8 A92 92 0 1 1 26 154"/><path d="M100 48 A52 52 0 0 1 148 120"/><circle class="irisc" cx="100" cy="100" r="14"/></svg>
+    </div>
+  </div>
+</div>
+</body>
+</html>
