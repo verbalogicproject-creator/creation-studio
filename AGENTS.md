@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Read First
-Read `CLAUDE.md` (its entire Rules section binds contributors), then `HANDOFF.md` and the current plan, `docs/synth/plans/how-it-all-fits-2026-10-02.md`. Use `index.md` and `architecture.mmd` for orientation; `docs/synth/PLAN.md` for ownership and decisions; `LABS.md` before changing surprising behavior. Older status descriptions may lag the handoff.
+Read `CLAUDE.md` (its entire Rules section binds contributors), then `HANDOFF.md` and the current plan, `docs/synth/plans/daw-wave2-2026-10-15.md` (the earlier wave plans are listed in `docs/synth/PLAN.md`). Use `index.md` and `architecture.mmd` for orientation; `docs/synth/PLAN.md` for ownership and decisions; `LABS.md` before changing surprising behavior. Older status descriptions may lag the handoff.
 
 ## Project Structure & Architecture
 `packages/*` contains shared libraries, CLI, MCP, media pipelines, and Synth logic. `apps/server/src/` hosts the Hono API; `apps/web/src/` contains React views. Synth UI lives in `pages/Synth/`; Faust sources in `packages/synth-dsp/dsp/`; committed modules, kits, and Sounds in `apps/web/public/`. Cue presets use `presets/*.yaml`.
@@ -29,9 +29,8 @@ Commits use descriptive subjects, sometimes task prefixes. PRs should explain be
 Never spend, push, delete user data, or change `.env` without explicit authorization; never print keys. Spending routes cannot answer GET. Preserve licence attribution and pass `studio licence-audit --profile sellable`.
 
 ## Current Work for Codex
-- **Next task:** `docs/synth/eq-completion-refinements.md` (Pro EQ CPU fix, then full DAW integration: the High-quality FX tab, wiring mode, macros). It is the brief; `docs/synth/parametric-eq-SOT.md` holds the host contracts with file and line.
-- The standalone Pro EQ lives in `tools/proeq/` (port 5180, `npm start --prefix tools/proeq`); its state and measured limits are in `tools/proeq/completion-report.md`. One equation source (`src/equations.mjs`) generates the Faust DSP (`scripts/faust-source.mjs`) and the JS response; keep it that way.
-- Measure CPU the DAW's way (`packages/synth-dsp/scripts/measure.ts`, written to `descriptor.cpu`), so numbers compare with other modules (EQ3 0.4%, compressor 0.5%, reverb 1.6%, Acid voice 2.3% of a phone core).
+- **The task is the brief you are given** (`docs/workers/briefs/`, with `docs/workers/briefs/wave2-common.md` for a wave). Where the work stands is `HANDOFF.md`; the Pro EQ completion that used to be listed here is done (`tools/proeq/completion-report.md`, `docs/synth/parametric-eq-SOT.md` for the host contracts).
+- Measure CPU the DAW's way (`packages/synth-dsp/scripts/measure.ts`, written to `descriptor.cpu` in phone-core units; see the CPU rule in `CLAUDE.md`), so numbers compare with other modules.
 
 ## Working with the User
 - The user is the product owner and a psytrance producer; this DAW is built for psytrance producers. They read every report and push back when they know better: state facts, grade honestly, say plainly what is unverified. No flattery.
