@@ -495,7 +495,8 @@ export function mountPerformance() {
   const offStop = onAudioStop(() => { if (!preparing) { finishRecord(); releaseAll(); } });
   const offAudio = useAudio.subscribe((s, old) => {
     if (s.status === "ready" && old.status !== "ready") noteRepeat(usePerformance.getState().repeat);
-    if (s.status !== old.status && s.status !== "ready" && voice) {
+    // Only a real stop ends a Voice take: "starting" is the engine coming up for this very take (a cold first take).
+    if (s.status !== old.status && (s.status === "off" || s.status === "error") && voice) {
       voice.abort.abort(); voice = undefined; take = undefined; count = undefined; ++request;
       silenceMetronome(); usePerformance.setState({ recording: "off", countdown: 0 });
       completeTake(takeReport, false, "Sound engine stopped"); takeReport = undefined;

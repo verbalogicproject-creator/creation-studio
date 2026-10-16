@@ -12,7 +12,8 @@ vi.mock("../../pages/Synth/audio.ts", async () => {
     useAudio, useLive, audioClock: () => clock.seconds, playbackBeat: () => clock.beat, positionBeat: () => clock.beat,
     masterAnalysisSource: () => ({ context: { currentTime: clock.seconds } }),
     play: vi.fn(() => useAudio.setState({ playing: true })), pause: vi.fn(() => { for (const f of clock.stops) f(); useAudio.setState({ playing: false }); }),
-    startAudio: vi.fn(async () => { useAudio.setState({ status: "ready" }); return true; }),
+    // Like the real engine: off -> starting -> ready (a Voice take that starts the engine must survive "starting").
+    startAudio: vi.fn(async () => { if (useAudio.getState().status !== "ready") useAudio.setState({ status: "starting" }); await Promise.resolve(); useAudio.setState({ status: "ready" }); return true; }),
     syncArm: vi.fn(async () => { useLive.setState({ armed: useLive.getState().wanted }); return true; }),
     wantArm: vi.fn((channel: string) => useLive.setState({ wanted: channel })), releaseArm: vi.fn(() => useLive.setState({ wanted: null, armed: null })),
     pressNote: vi.fn(async () => true), releaseNote: vi.fn(), liveParam: vi.fn(), noteRepeat: vi.fn(), metronomeClick: vi.fn(), silenceMetronome: vi.fn(),
