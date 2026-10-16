@@ -173,6 +173,9 @@ function collection(song: any, coll: string, create: boolean): any[] {
   return owner.notes[parts[3]!];
 }
 
+/** Fields whose value may be `null` on purpose (a frozen render cleared, a lane with no home track, an Oracle grid's keys mode, a cell's unknown bpm or key): `null` there is kept, not removed. */
+const NULLABLE_FIELDS = new Set(["frozen", "channel", "keys", "bpm", "key"]);
+
 function applyPrimitive(song: any, p: Primitive): Primitive {
   if (p.op === "set") {
     const before = song[p.field];
@@ -193,9 +196,11 @@ function applyPrimitive(song: any, p: Primitive): Primitive {
     return { op: "add", coll: p.coll, item, index: at };
   }
   if ("id" in p.patch && p.patch.id !== p.id) throw new InvalidCommandError("An update can't change an id.");
-  const before = Object.fromEntries(Object.keys(p.patch).map((k) => [k, list[at][k]]));
+  // A key the item did not have is undone with `null` (JSON keeps it; `undefined` would be dropped on the way to the server),
+  // and `null` removes a field, except the few fields whose meaning includes null (LABS §127).
+  const before = Object.fromEntries(Object.keys(p.patch).map((k) => [k, k in list[at] ? list[at][k] : null]));
   list[at] = { ...list[at], ...structuredClone(p.patch) };
-  for (const [k, v] of Object.entries(list[at])) if (v === undefined) delete list[at][k];
+  for (const [k, v] of Object.entries(list[at])) if (v === undefined || (v === null && k in p.patch && !NULLABLE_FIELDS.has(k))) delete list[at][k];
   return { op: "update", coll: p.coll, id: p.id, patch: before };
 }
 
