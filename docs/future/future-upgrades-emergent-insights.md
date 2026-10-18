@@ -119,6 +119,8 @@ Ideas that were **not planned**. They are candidates for the roadmap, not commit
 
 | T38 | **B** | The output guard (now true-peak and always on, in playback and every export) | The export report and the mixer's master strip | **One delivery truth.** The guard's work is measured where it happens and shown twice: a light on the master strip while you play, and "the guard reduced N peaks, max X dB" in the export report, so what you heard, what you exported and what the report says agree | Emerged in the pre-G06 planning, 2026-10-16: playback was guarded but exports only with a master limiter | planned, pre-G06 lane L2 |
 
+| T39 | **B** | T36's gesture counter and the playback measurement (`~/pw`: fps and React commits per second) | The speed work of Wave 3 | **A frame budget.** Each journey gets a gesture count and, while playing with the mixer, playlist and an instrument open, a frame-rate floor and a commit ceiling; a wave that drops below fails the check, so "the GUI feels laggy" becomes a number caught before the user feels it | Emerged in Wave 3 planning, 2026-10-18: measured 60 fps idle, 28 fps and ~40 commits/s while playing after the pre-G06 wave | adopted, Wave 3 lane S + lane B |
+
 E1 is also third knowledge: the note-scheduled duck + audio blocks.
 
 Worker A also reported "the duck cost no longer grows with playback length, so sessions of hours are possible". That is a fixed defect, not an insight, so it is not logged.

@@ -65,3 +65,11 @@ Read at the start of every `/cs-co-planner` session to aim its questions and its
 - **Judging by ear, blind:** picked a loudness-matched blind A/B over plain renders for the listening session (T1); the user wants honest comparisons.
 - **Picks the recommended option when the evidence is shown** (all stem modes but the slow per-group wet; audio clips only for gain).
 
+## Wave 3 planning (2026-10-18)
+
+- **FL-native over the recommendation, again:** for saving the user picked Chrome's save dialog and "Ctrl+S rewrites that file" (FL's .flp model) over the recommended fixed folder. When FL has a clear habit, offer it first.
+- **No hotfixes:** chose to fix the lag inside Wave 3 rather than patch it now; prefers whole fixes in a wave over interruptions.
+- **Keeps everything in the wave** (twice now): said "keep everything" at the size gate; plan in batches instead of cutting.
+- **Adopts measured budgets:** the frame budget (fps and commits/s) joined the speed lane at once.
+- **Wants standalone modules** (Wave 4 candidate): each instrument and effect as its own package, so a VST builds from it and it upgrades without touching the DAW.
+
