@@ -254,8 +254,9 @@ function liteSong(over: Record<string, unknown> = {}) {
     ...over,
   });
 }
+/** An offline render as an export makes it: with the one output guard in the graph (playback's is the browser's). */
 function renderSong(song: Song, seconds: number, beat0 = 0) {
-  const compiled = compileSong(song, installedModules());
+  const compiled = compileSong(song, installedModules(), { outputGuard: true });
   const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types) }, SR);
   const frames = Math.round(seconds * SR);
   core.push(songEvents(song, compiled, beat0, beat0 + seconds * 145 / 60, SR));

@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { compileSong, createShared, FLAG, LIVE_NOTE, MONITOR_AHEAD, playerQuantum, RenderAhead, RING, Song, views, load } from "../src/index.ts";
 import { installedModules, loadModules } from "../src/node/index.ts";
+import { OutputLimiter, OUTPUT_LIMITER_KEY } from "../src/engine/output.ts";
+import { loadModuleCode } from "../src/node/faust.ts";
 
 const SR = 48000, Q = 128;
 const node = (id: string, type: string, params: Record<string, number> = {}) => ({ id, module: { id: type, version: "0.1.0" }, state: { params } });
@@ -15,14 +17,15 @@ const infos = installedModules();
 const modules = loadModules(infos.keys());
 
 /** A render-ahead and a player, run together for `quanta` player quanta; `at(i)` runs before quantum i. Returns the player's output. */
-function run(ra: RenderAhead, v: ReturnType<typeof views>, quanta: number, at: (i: number) => void = () => {}) {
+/** `guard`: the browser's output limiter after the player, as in Chrome (playback's one output guard). */
+function run(ra: RenderAhead, v: ReturnType<typeof views>, quanta: number, at: (i: number) => void = () => {}, guard?: OutputLimiter) {
   const st = { fade: 0, lastPanic: 0 }, out = new Float32Array(quanta * Q);
   for (let i = 0; i < quanta; i++) {
     at(i);
     ra.step();
     const o = [new Float32Array(Q), new Float32Array(Q)];
     playerQuantum(v, o, Q, st);
-    out.set(o[0]!, i * Q);
+    if (guard) { const g = [new Float32Array(Q), new Float32Array(Q)]; guard.process(o, g, Q); out.set(g[0]!, i * Q); } else out.set(o[0]!, i * Q);
   }
   return out;
 }
@@ -89,11 +92,13 @@ describe("shared monitoring", () => {
     const ra = new RenderAhead(v, { song: hot, modules, infos, sampleRate: SR, chunk: Q, now: () => 0 });
     Atomics.store(v.flags, FLAG.PLAYING, 1);
     ra.monitor("bass");
-    const out = run(ra, v, 1500, (i) => { if (i === 0) ra.liveEvent(LIVE_NOTE.ON, 45, 127); });
+    // Playback's one output guard is the browser's OutputLimiter after the engine (Grok, pre-G06 review: a master limiter no
+    // longer adds a second guard in the graph). The final ceiling holds through it.
+    const out = run(ra, v, 1500, (i) => { if (i === 0) ra.liveEvent(LIVE_NOTE.ON, 45, 127); }, new OutputLimiter(loadModuleCode("limiter"), SR));
     expect(peak(out)).toBeGreaterThan(0.1);
     expect(peak(out)).toBeLessThanOrEqual(10 ** (-1 / 20) * (1 + 1e-6));
     const c = compileSong(hot, infos);
-    expect(c.program.units.at(-1)).toMatchObject({ kind: "effect", type: "limiter", out: c.program.output });
+    expect(c.program.units.some((u) => u.kind === "effect" && u.key === OUTPUT_LIMITER_KEY)).toBe(false);
   });
 
   it("repeats a held note on the song's grid, and disarming stops every note", () => {
