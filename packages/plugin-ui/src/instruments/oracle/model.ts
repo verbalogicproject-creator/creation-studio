@@ -25,6 +25,9 @@ export type OracleCellView = {
   hasStems: boolean;
   /** A line about the recipe, for the cell's tooltip: "ace-turbo, 8 bars". */
   note?: string;
+  /** DSP measurements from this cell's gate, never recipe targets. */
+  bpm?: number;
+  key?: string;
   /** Why a failed cell failed, in plain words. */
   error?: string;
   /** The cell's length in bars, for the progress arc. */
@@ -58,10 +61,11 @@ export type OraclePlayView = {
 export type OracleHost = { grid(): OracleGridView; play(): OraclePlayView; subscribe(fn: () => void): () => void };
 
 /** The actions the face fires through `bridge.action` (payloads are plain data; a refused action returns false). */
-export const ORACLE_ACTIONS = ["oracle-launch", "oracle-stop", "oracle-scene", "oracle-view", "oracle-quantize", "oracle-warm-up", "oracle-arm", "oracle-keys"] as const;
+export const ORACLE_ACTIONS = ["oracle-launch", "oracle-stop", "oracle-scene", "oracle-view", "oracle-quantize", "oracle-warm-up", "oracle-arm", "oracle-keys", "oracle-reroll"] as const;
 export type OracleActionName = (typeof ORACLE_ACTIONS)[number];
 export type OracleActionPayload = {
   "oracle-launch": { cell: string };
+  "oracle-reroll": { cell: string };
   "oracle-stop": { row: string };
   "oracle-scene": { col: number; scene?: string };
   "oracle-view": { cell: string; view: OracleStemView };
@@ -109,14 +113,15 @@ export const ringRadius = (index: number, count: number, inner: number, outer: n
 
 /** The text a cell tells a screen reader and a tooltip. */
 export function cellLabel(row: OracleRowView, col: number, cell: OracleCellView | undefined, state: OracleCellState): string {
-  const where = `${row.name}, column ${col + 1}`;
+  const facts = [cell?.bpm === undefined ? undefined : `${cell.bpm} BPM`, cell?.key, cell?.note].filter(Boolean).join(", ");
+  const where = `${row.name}, column ${col + 1}${cell ? `, ${STEM_LEGENDS[ORACLE_VIEWS.indexOf(cell.view)]}${facts ? `, ${facts}` : ""}` : ""}`;
   switch (state) {
     case "empty": return `${where}: empty`;
     case "queued": return `${where}: waiting for the GPU`;
     case "generating": return `${where}: generating`;
     case "failed": return `${where}: failed${cell?.error ? `. ${cell.error}` : ""}`;
     case "playing": return `${where}: playing, press to stop the row`;
-    default: return `${where}: ready${cell?.note ? `, ${cell.note}` : ""}, press to launch`;
+    default: return `${where}: ready, press to launch`;
   }
 }
 

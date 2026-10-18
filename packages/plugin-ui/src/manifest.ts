@@ -43,9 +43,9 @@ export const FACES: readonly FaceEntry[] = [
   auto("litesynth", "map", TINTS.instrument),
   custom("wavetable", "the table frame stack and warped cycle", TINTS.instrument, "map", ["table"]),
   auto("samplesynth", "map", TINTS.instrument, [], ["sample", "root", "loop"]),
-  // Oracle (C2): the clip grid with the eye monitor, and the eye-centred view; its actions are the grid's verbs.
-  custom("oracle", "the clip grid (rows by columns, cell states, stem switch) with the eye monitor, or the eye in the centre", TINTS.instrument, "map",
-    ["oracle-launch", "oracle-stop", "oracle-scene", "oracle-view", "oracle-quantize", "oracle-warm-up", "oracle-arm", "oracle-keys"]),
+  // Oracle: the compact clip grid; the eye monitor returns beside it at 960 px.
+  custom("oracle", "the compact clip grid with cell states, stem switch and a responsive eye monitor", TINTS.instrument, "map",
+    ["oracle-launch", "oracle-stop", "oracle-scene", "oracle-view", "oracle-quantize", "oracle-warm-up", "oracle-arm", "oracle-keys", "oracle-reroll"]),
   // The plugin line.
   custom("proeq", "the eight-band curve with the band strip", TINTS.proeq, "map"),
   custom("profilter", "the response curve, the vowel pair and the note envelope", TINTS.profilter, "map"),

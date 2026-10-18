@@ -29,7 +29,7 @@ const address: NodeAddress = { owner: { kind: "channel", id: "oracle1" }, patch:
 function fakeSession() {
   const calls: unknown[][] = [];
   const rec = (n: string) => (...a: unknown[]) => { calls.push([n, ...a]); return true; };
-  const session: OracleSession = { launch: rec("launch"), stop: rec("stop"), scene: rec("scene"), keys: rec("keys"), arm: rec("arm"), warmUp: rec("warmUp") };
+  const session: OracleSession = { launch: rec("launch"), stop: rec("stop"), scene: rec("scene"), keys: rec("keys"), arm: rec("arm"), warmUp: rec("warmUp"), reroll: rec("reroll") };
   return { session, calls };
 }
 const bridgeOf = (store = withOracle(), session = fakeSession()) => ({ store, ...session, b: studioBridge(address, spec, { store, oracle: session.session }) });
@@ -102,8 +102,8 @@ describe("the session seam", () => {
 });
 
 describe("the bridge's Oracle actions", () => {
-  it("knows all eight names", () => {
-    expect(ORACLE_ACTIONS).toHaveLength(8);
+  it("knows all nine names", () => {
+    expect(ORACLE_ACTIONS).toHaveLength(9);
   });
   it("oracle-view updates the cell's stem as one undo step; no stems, no change", () => {
     const { store, b } = bridgeOf();
@@ -141,13 +141,15 @@ describe("the bridge's Oracle actions", () => {
   });
   it("the engine and server actions go to the session with the channel, and refuse bad payloads", () => {
     const { b, calls } = bridgeOf();
+    expect(b.bridge.action("oracle-reroll", { cell: "c1" })).toBe(true);
+    expect(b.bridge.action("oracle-reroll", {})).toBe(false);
     expect(b.bridge.action("oracle-launch", { cell: "c1" })).toBe(true);
     expect(b.bridge.action("oracle-stop", { row: "drums" })).toBe(true);
     expect(b.bridge.action("oracle-scene", { col: 3, scene: "s4" })).toBe(true);
     expect(b.bridge.action("oracle-scene", { col: 3 })).toBe(true);
     expect(b.bridge.action("oracle-arm", { armed: true })).toBe(true);
     expect(b.bridge.action("oracle-warm-up", {})).toBe(true);
-    expect(calls).toEqual([["launch", "oracle1", "c1"], ["stop", "oracle1", "drums"], ["scene", "oracle1", 3, "s4"], ["scene", "oracle1", 3, undefined], ["arm", "oracle1", true], ["warmUp", "oracle1"]]);
+    expect(calls).toEqual([["reroll", "oracle1", "c1"], ["launch", "oracle1", "c1"], ["stop", "oracle1", "drums"], ["scene", "oracle1", 3, "s4"], ["scene", "oracle1", 3, undefined], ["arm", "oracle1", true], ["warmUp", "oracle1"]]);
     expect(b.bridge.action("oracle-launch", {})).toBe(false);
     expect(b.bridge.action("oracle-scene", { col: 99 })).toBe(false);
     expect(b.bridge.action("oracle-arm", { armed: "yes" })).toBe(false);

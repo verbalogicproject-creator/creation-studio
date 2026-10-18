@@ -13,7 +13,7 @@ export const ORACLE_FIXTURE: OracleGridView = {
   scenes: [{ id: "s0", col: 0, name: "Intro" }, { id: "s1", col: 1, name: "Build" }, { id: "s2", col: 2, name: "Drop" }],
   cells: [
     cell("drums", 0, "ready"), cell("drums", 1, "ready", { view: "drums" }), cell("drums", 2, "generating"), cell("drums", 3, "queued"),
-    cell("bass", 0, "ready"), cell("bass", 1, "ready", { hasStems: false }), cell("bass", 2, "failed", { hasStems: false, error: "The model ran out of memory. Try again with fewer bars." }),
+    cell("bass", 0, "ready", { bpm: 145.1, key: "A minor", note: "ace-turbo, 8 bars" }), cell("bass", 1, "ready", { hasStems: false }), cell("bass", 2, "failed", { hasStems: false, error: "The model ran out of memory. Try again with fewer bars." }),
     cell("lead", 1, "ready"), cell("atmos", 0, "ready"), cell("atmos", 1, "ready"), cell("vox", 2, "queued"), cell("fx", 3, "ready", { hasStems: false }),
   ],
   quantize: "bar",

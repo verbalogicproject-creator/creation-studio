@@ -164,6 +164,7 @@ import { oracleOf, oracleOpenChannels, oraclePlay, onOracleWindows, setOracleSes
 import { oracleApi, type OracleSubmission } from "./oracleApi.ts";
 import { planCommands, planWarmUp } from "./oracleplan.ts";
 import { createOracleRefill } from "./oraclerefill.ts";
+import { createOracleReroll } from "./oraclereroll.ts";
 import { discardOracleTakes, recordOracleState, startOracleTake, stopOracleTake } from "./oraclerec.ts";
 
 export type OracleTransport = Pick<Transport, "oracle" | "onOracleState" | "monitorOracle" | "audibleFrame" | "appliedValue">;
@@ -268,7 +269,7 @@ function oracleTick() {
         return { row: p.row, cell: p.cell, progress: duration > 0 ? p.endFrame === null ? (elapsed % duration) / duration : Math.min(1, elapsed / duration) : 0 };
       }),
       pending: oraclePending.filter((s) => s.oracle === grid.id).flatMap((s) => s.playing.filter((p) => p.fromFrame === s.frame).map((p) => p.cell)),
-      generating: grid.cells.some((c) => c.status === "queued" || c.status === "generating"),
+      generating: grid.cells.some((c) => c.status === "generating"),
       warming: oracleWarm.has(grid.id), armed: oracleArmed.has(grid.id),
     };
     const previous = oraclePlay.getState().byChannel[grid.id];
@@ -349,7 +350,12 @@ async function oracleSend(msg: OracleMessage): Promise<boolean> {
   return true;
 }
 
+const oracleReroll = createOracleReroll({ beforeSubmit: oracleSaved });
 setOracleSession({
+  reroll: (channel, cell) => {
+    if (oracleArmed.has(channel)) throw new Error("Stop recording before re-rolling a cell.");
+    return oracleReroll(channel, cell);
+  },
   launch: (oracle, cell) => oracleSend({ oracle, kind: "launch", cell }),
   stop: (oracle, row) => oracleSend({ oracle, kind: "stop", row }),
   scene: (oracle, col) => oracleSend({ oracle, kind: "scene", col }),
