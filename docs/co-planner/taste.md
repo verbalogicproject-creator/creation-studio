@@ -57,3 +57,11 @@ Read at the start of every `/cs-co-planner` session to aim its questions and its
 - **3rd knowledge again adopted when it rides on what is being built:** per-16th filter steps (E9) from the clip editor plus the `hold` curve.
 - **The VST works (2026-10-16)** in FL Studio on Windows 11; the user asked for a reusable VST workflow document and a separate repo for building VSTs without the studio. Tooling that makes a process repeatable is valued.
 - **Picks the smallest, quietest face** (Oracle compact, 2026-10-16): Claude's 420 × ~355 px entry over Sol's ~565 px one with icons, a legend and an inspector. State by fill and edge, numbers on hover, the big monitor only when there is room.
+
+## Pre-G06 wave planning (2026-10-16)
+
+- **"Both" again:** fast handles on the clip and an exact-value properties popover (the second time after the clip editor), now design rule R9.
+- **Export = what you hear:** picked the always-on guard for playback and every export over raw exports; consistency between hearing and delivering matters more than a raw option.
+- **Judging by ear, blind:** picked a loudness-matched blind A/B over plain renders for the listening session (T1); the user wants honest comparisons.
+- **Picks the recommended option when the evidence is shown** (all stem modes but the slow per-group wet; audio clips only for gain).
+
