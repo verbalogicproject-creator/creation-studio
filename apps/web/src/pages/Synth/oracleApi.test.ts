@@ -20,7 +20,7 @@ function fixture() {
 afterEach(() => vi.useRealTimers());
 
 describe("Oracle pipeline API", () => {
-  it("submits, polls at 250 ms, then quietly commits the ready cell once without an undo step", async () => {
+  it("submits, polls at 250 ms, then quietly commits progress and the ready cell without undo steps", async () => {
     vi.useFakeTimers();
     const { store, song, result, job, reply } = fixture();
     const undo = store.getState().undoStack, quiet = vi.spyOn(store.getState(), "commitQuiet");
@@ -32,11 +32,12 @@ describe("Oracle pipeline API", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(fetch).toHaveBeenCalledTimes(2);
+    expect(store.getState().song.oracle[0]!.cells[0]!.status).toBe("generating");
     await vi.advanceTimersByTimeAsync(250);
     await batch.done;
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([`/api/oracle/${song.id}/cells`, `/api/oracle/jobs/${job.id}`, `/api/oracle/jobs/${job.id}`]);
     expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({ oracle: "oracle1", priority: "interactive", cells: [request] });
-    expect(quiet).toHaveBeenCalledTimes(1);
+    expect(quiet).toHaveBeenCalledTimes(2);
     expect(store.getState().song.oracle[0]!.cells[0]).toMatchObject({ status: "ready", asset: result.asset });
     expect(store.getState().undoStack).toBe(undo);
   });
@@ -60,7 +61,7 @@ describe("Oracle pipeline API", () => {
     await vi.advanceTimersByTimeAsync(250);
     batch.cancel(); await batch.done;
     await vi.advanceTimersByTimeAsync(1000);
-    expect(fetch).toHaveBeenCalledTimes(2); expect(quiet).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(2); expect(quiet).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
   });
   it("ignores a ready response already in flight when cancelled", async () => {

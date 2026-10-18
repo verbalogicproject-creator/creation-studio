@@ -19,7 +19,7 @@ const noteOf = (cell: Oracle["cells"][number]): string | undefined => {
 export function gridView(o: Oracle): OracleGridView {
   const cells: OracleCellView[] = o.cells.map((c) => {
     const note = noteOf(c), bars = c.recipe?.bars ?? (c.lengthBeats ? c.lengthBeats / 4 : undefined);
-    return { id: c.id, row: c.row, col: c.col, status: c.status, view: c.view, hasStems: c.stems !== undefined, ...(note ? { note } : {}), ...(c.error ? { error: c.error } : {}), ...(bars ? { bars } : {}) };
+    return { id: c.id, row: c.row, col: c.col, status: c.status, view: c.view, hasStems: c.stems !== undefined, ...(note ? { note } : {}), ...(c.error ? { error: c.error } : {}), ...(bars ? { bars } : {}), ...(c.gate?.bpm == null ? {} : { bpm: c.gate.bpm }), ...(c.gate?.key == null ? {} : { key: c.gate.key }) };
   });
   return {
     rows: o.rows.map((r) => ({ id: r.id, name: r.name, role: r.role })),
@@ -132,9 +132,11 @@ export type OracleSession = {
   arm(channel: string, armed: boolean): boolean | Promise<boolean>;
   /** The Warm up button: fill the grid (see `planWarmUp` in oracleplan.ts). */
   warmUp(channel: string): boolean | Promise<boolean>;
+  /** Generate the selected cell again with local ACE, never a paid provider. */
+  reroll(channel: string, cell: string): boolean | Promise<boolean>;
 };
 export const NO_ORACLE_SESSION: OracleSession = {
-  launch: () => false, stop: () => false, scene: () => false, keys: () => false, arm: () => false, warmUp: () => false,
+  launch: () => false, stop: () => false, scene: () => false, keys: () => false, arm: () => false, warmUp: () => false, reroll: () => false,
 };
 let session: OracleSession = NO_ORACLE_SESSION;
 /** The current session (the typed no-op defaults until the engine lane sets one). */
@@ -145,6 +147,7 @@ export const oracleSession: OracleSession = {
   keys: (c, cell) => session.keys(c, cell),
   arm: (c, armed) => session.arm(c, armed),
   warmUp: (c) => session.warmUp(c),
+  reroll: (c, cell) => session.reroll(c, cell),
 };
 /** The engine lane installs its implementation here; pass nothing to go back to the defaults. Returns the previous one. */
 export function setOracleSession(impl: Partial<OracleSession> = {}): OracleSession {

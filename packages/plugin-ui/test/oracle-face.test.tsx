@@ -30,10 +30,10 @@ describe("Oracle face: the states of a cell", () => {
     expect(cellState(undefined, EMPTY_PLAY)).toBe("empty");
     expect(cellState(cellAt(ORACLE_FIXTURE, "drums", 2), { ...EMPTY_PLAY, playing: [{ row: "drums", cell: "drums-2", progress: 0 }] })).toBe("generating");
   });
-  it("shows the error of a failed cell on hover, and a bar-progress arc on a playing one", () => {
+  it("shows the error of a failed cell on hover, and a loop-progress bar on a playing one", () => {
     expect(html).toContain("The model ran out of memory");
-    expect(html).toContain('class="pf-oracle-cell-arc"');
-    expect(html.match(/class="pf-oracle-cell-arc"/g)).toHaveLength(2);
+    expect(html).toContain('class="pf-oracle-cell-progress"');
+    expect(html.match(/class="pf-oracle-cell-progress"/g)).toHaveLength(2);
     expect(html).toContain("pf-oracle-cell-next");
   });
 });
@@ -44,7 +44,7 @@ describe("Oracle face: the eye", () => {
     expect(html.match(/data-ring=/g)).toHaveLength(6);
     expect(html.match(/class="pf-oracle-arc" d="M[^"]+"/g)!.length).toBeGreaterThanOrEqual(2);
     expect(html).toContain('data-iris="lit"');
-    expect(render(ORACLE_FIXTURE, { ...ORACLE_FIXTURE_PLAY, generating: false })).toContain('data-iris="dark"');
+    expect(render({ ...ORACLE_FIXTURE, cells: ORACLE_FIXTURE.cells.filter((c) => c.status !== "generating") }, { ...ORACLE_FIXTURE_PLAY, generating: false })).toContain('data-iris="dark"');
   });
   it("draws arcs that are finite, empty at the start and closed at the end", () => {
     expect(ringArc(100, 100, 50, 0)).toBe("");
@@ -52,12 +52,12 @@ describe("Oracle face: the eye", () => {
     expect(ringArc(100, 100, 50, 1).match(/A/g)).toHaveLength(2);
     expect(ringArc(100, 100, 50, Number.NaN)).toBe("");
   });
-  it("offers the eye-centred view as a toggle with a large eye", () => {
+  it("uses width to reveal the eye beside the grid, without an eye-centred toggle", () => {
     const grid = render(), eye = render(ORACLE_FIXTURE, ORACLE_FIXTURE_PLAY, "eye");
-    expect(grid).toContain('data-view="grid"'); expect(grid).not.toContain("is-large");
-    expect(eye).toContain('data-view="eye"'); expect(eye).toContain("pf-oracle-eye is-large");
+    expect(grid).toContain('data-view="grid"'); expect(eye).toContain('data-view="grid"');
+    expect(grid).not.toContain('aria-label="View"');
     expect(eye.match(/data-cell=/g)).toHaveLength(ORACLE_FIXTURE.cells.length);
-    expect(grid).toContain('aria-label="View"');
+    expect(grid).toContain('class="pf-oracle-eye-side"');
   });
 });
 
@@ -69,14 +69,14 @@ describe("Oracle face: controls, wording and reach", () => {
       expect(tag, tag).toContain("data-sag-id=");
     }
     for (const tag of html.match(/<button[^>]*(?:data-cell|pf-oracle-scene|pf-oracle-stop)[^>]*>/g)!) expect(tag, tag).not.toContain("tabindex");
-    for (const id of ["view", "quantize", "arm", "warm-up", "stem", "keys"]) expect(html).toContain(`data-sag-id="c:face.${id}:`);
+    for (const id of ["quantize", "arm", "warm-up", "stem", "keys", "reroll"]) expect(html).toContain(`data-sag-id="c:face.${id}:`);
     expect(html.match(/data-sag-id="c:face\.scene:/g)).toHaveLength(8);
     expect(html.match(/data-sag-id="c:face\.stop:/g)).toHaveLength(6);
   });
   it("uses plain words: no select, no middle dot, no arrow, no all-caps words", () => {
     expect(html).not.toMatch(/<select/i); expect(html).not.toContain("·"); expect(html).not.toContain("→");
     expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\b[A-Z]{4,}\b/);
-    for (const word of ["Warm up", "Record", "Launch on", "Bar", "No drums", "Intro"]) expect(html).toContain(word);
+    for (const word of ["Warm up", "Record", "Launch", "Bar", "No drums", "Intro"]) expect(html).toContain(word);
   });
   it("places every parameter of an eight-row Oracle, and the layout leaves none on a More plate", () => {
     const full = render({ ...ORACLE_FULL }, EMPTY_PLAY);

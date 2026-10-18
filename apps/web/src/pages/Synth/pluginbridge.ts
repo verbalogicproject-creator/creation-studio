@@ -374,6 +374,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         void Promise.resolve(ses.keys(channelId, cell)).catch(() => false);
         return true;
       }
+      case "oracle-reroll": return a !== undefined && typeof a.cell === "string" ? ses.reroll(channelId, a.cell) : false;
       case "oracle-launch": return a !== undefined && typeof a.cell === "string" ? ses.launch(channelId, a.cell) : false;
       case "oracle-stop": return a !== undefined && typeof a.row === "string" ? ses.stop(channelId, a.row) : false;
       case "oracle-scene": return a !== undefined && isInt(a.col, 0, 15) ? ses.scene(channelId, a.col, typeof a.scene === "string" ? a.scene : undefined) : false;

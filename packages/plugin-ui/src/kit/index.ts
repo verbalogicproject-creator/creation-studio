@@ -20,3 +20,4 @@ export * from "./Tabs.tsx";
 export * from "./voice.ts";
 export { ModChip } from "./ModChip.tsx";
 export * from "./modulation.ts";
+export { CompactSlider, compactSliderGesture, type CompactSliderProps } from "./CompactSlider.tsx";

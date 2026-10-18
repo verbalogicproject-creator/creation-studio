@@ -1,4 +1,4 @@
-// Oracle pipeline ids are not GPU broker ids. Only terminal, validated cells enter the song.
+// Oracle pipeline ids are not GPU broker ids. Progress updates only change status; terminal audio is schema-validated.
 import { bpmAt, OracleCell, type OracleRecipe } from "@creation-studio/synth";
 import { oracleConformStale } from "@creation-studio/analysis/gate";
 import type { ExportFetch } from "./exportApi.ts";
@@ -63,6 +63,8 @@ export function createOracleApi(opts: { store?: SynthStore; fetch?: ExportFetch;
             return;
           }
           if (!["queued", "waiting", "loading", "running"].includes(String(job.status))) throw new Error("The Oracle job has an unknown status.");
+          const status = job.status === "loading" || job.status === "running" ? "generating" : "queued";
+          if (current(request)?.status !== status) write(request, { status });
         }
       };
       const run = async () => {

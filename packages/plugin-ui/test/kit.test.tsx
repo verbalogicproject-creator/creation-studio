@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
 import {
-  arcPath, BandKey, commitTyped, formatValue, fromNorm, Glass, Knob, Latch, Meter, mockBridge, parseValue, Port, portAnchor, PresetStrip, Readout,
+  arcPath, CompactSlider, BandKey, commitTyped, formatValue, fromNorm, Glass, Knob, Latch, Meter, mockBridge, parseValue, Port, portAnchor, PresetStrip, Readout,
   rangeOf, resetParam, Segments, Tabs, Rail, startDrag, STATES, stepParam, toNorm, type ForcedState,
 } from "../src/index.ts";
 
@@ -166,6 +166,7 @@ const comp = () => mockBridge(specOf("comp"));
 const lfo = () => mockBridge(specOf("lfo"));
 type Case = { name: string; legend: string; render: (state: ForcedState) => string };
 const cases: Case[] = [
+  { name: "CompactSlider", legend: "Threshold", render: (s) => renderToStaticMarkup(<CompactSlider bridge={comp().bridge} param="threshold" label="Threshold" state={s} />) },
   { name: "Tabs", legend: "Oscillator", render: (s) => renderToStaticMarkup(<Tabs bridge={comp().bridge} face="test" panels={[{ id: "osc", label: "Oscillator", params: ["threshold"], content: null }]} state={s} />) },
   { name: "Rail", legend: "Output", render: (s) => renderToStaticMarkup(<Rail state={s}><span>Output</span></Rail>) },
   { name: "Knob L", legend: "Threshold", render: (s) => renderToStaticMarkup(<Knob bridge={comp().bridge} param="threshold" label="Threshold" size="L" state={s} />) },
