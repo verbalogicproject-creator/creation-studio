@@ -42,6 +42,7 @@ export const DESK_VERBS: readonly DeskVerb[] = [
   { id: "clip.unique", label: "Make unique", menu: "Edit", sub: "Clip" },
   { id: "clip.duplicate", label: "Duplicate", menu: "Edit", sub: "Clip", keys: "Ctrl+B", scope: "editor" },
   { id: "clip.split-by-channel", label: "Split by track", menu: "Edit", sub: "Clip" },
+  { id: "clip.split-repeats", label: "Split into repeats", menu: "Edit", sub: "Clip" },
   { id: "clip.rename", label: "Rename…", menu: "Edit", sub: "Clip", keys: "F2", scope: "editor" },
   { id: "clip.colour", label: "Colour", menu: "Edit", sub: "Clip" },
   { id: "clip.mute", label: "Mute clip", menu: "Edit", sub: "Clip" },
@@ -102,7 +103,7 @@ export const DESK_VERBS: readonly DeskVerb[] = [
 
 /** The verbs each object kind offers, in menu order. Window commands (registry `COMMANDS`) may appear too. */
 export const OBJECT_VERBS: Record<DeskObjectKind, readonly string[]> = {
-  clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.bake-tempo", "clip.properties", "clip.fades-reset", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
+  clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.split-repeats", "clip.bake-tempo", "clip.properties", "clip.fades-reset", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
   lane: ["lane.open-instrument", "lane.new-clip", "lane.home", "lane.mute", "lane.rename", "lane.add-below", "lane.delete"],
   note: ["note.quantize", "note.mute", "note.delete", "edit.cut", "edit.copy", "edit.paste"],
   knob: ["param.link", "param.modulate", "param.automate", "param.reset", "param.type", "param.ask"],

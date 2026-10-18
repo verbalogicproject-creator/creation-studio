@@ -59,8 +59,8 @@ describe("split_pattern_by_channel", () => {
     const before = song();
     const { song: out, inverse } = applyCommands(before, [{ op: "split_pattern_by_channel", lane: "L1", block: "b1", idPrefix: "sp" }]);
     // Kick's home L2 is free at 4–12; Bass's home L3 is busy at 6–8, so Bass and Acid (no home) get new lanes after L1.
-    expect(out.lanes.map((l) => [l.id, l.channel])).toEqual([["L1", null], ["sp-2-l", "bass"], ["sp-3-l", "acid"], ["L2", "kick"], ["L3", "bass"]]);
-    expect(out.lanes[0]!.blocks).toEqual([]);
+    // The emptied source lane L1 (no home track) goes (Wave 3).
+    expect(out.lanes.map((l) => [l.id, l.channel])).toEqual([["sp-2-l", "bass"], ["sp-3-l", "acid"], ["L2", "kick"], ["L3", "bass"]]);
     expect(out.lanes.find((l) => l.id === "L2")!.blocks.map((b) => b.pattern)).toEqual(["kick-1", "sp-1-p"]);
     expect(out.patterns.find((p) => p.id === "sp-2-p")).toMatchObject({ name: "Roll · PsyBass", notes: { bass: [expect.objectContaining({ id: "b1" })] } });
     expect(out.lanes.find((l) => l.id === "sp-3-l")!.blocks[0]).toMatchObject({ start: 4, length: 8, offset: 1 });

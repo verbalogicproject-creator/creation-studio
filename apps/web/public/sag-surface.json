@@ -1,7 +1,7 @@
 {
   "counts": {
     "windows": 32,
-    "commands": 125,
+    "commands": 126,
     "modules": 41,
     "parameters": 1106
   },
@@ -1072,6 +1072,16 @@
       "words": [
         "Split by track",
         "clip split-by-channel"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:clip.split-repeats",
+      "name": "Split into repeats",
+      "words": [
+        "Split into repeats",
+        "clip split-repeats"
       ],
       "menu": "Edit",
       "keys": null
