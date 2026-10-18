@@ -59,3 +59,18 @@ describe("carry tails (Grok, pre-G06 review)", () => {
     expect(added.sort()).toEqual([["long-t1", 4], ["short-t1", 2]]);
   });
 });
+
+describe("split_into_repeats on a looping audio clip (Grok, Wave 3 review)", () => {
+  it("shortens an outer fade to its piece, as Slice does, and undo restores it over JSON", () => {
+    const s = Song.parse({
+      schemaVersion: 2, id: "sa", title: "SA", created: "x", updated: "x",
+      channels: [{ id: "a", name: "Audio", kind: "audio" }],
+      patterns: [{ id: "loop", kind: "audio", name: "Loop", lengthBeats: 4, asset: { id: "asset-loop" }, channel: "a", loop: true }],
+      lanes: [{ id: "L", channel: "a", blocks: [{ id: "b", pattern: "loop", start: 0, length: 12, fadeIn: { beats: 6 }, fadeOut: { beats: 5, curve: "eq" }, gainDb: -2 }] }],
+    });
+    const { song: out, inverse } = applyCommands(s, overJson([{ op: "split_into_repeats", lane: "L", block: "b", idPrefix: "r" }]) as never);
+    const blocks = out.lanes[0]!.blocks.map((b) => [b.id, b.length, b.fadeIn?.beats ?? null, b.fadeOut?.beats ?? null, b.fadeOut?.curve ?? null, b.gainDb]);
+    expect(blocks).toEqual([["b", 4, 4, null, null, -2], ["r-r1", 4, null, null, null, -2], ["r-r2", 4, null, 4, "eq", -2]]);
+    expect(applyCommands(out, overJson(inverse) as never).song.lanes).toEqual(s.lanes);
+  });
+});

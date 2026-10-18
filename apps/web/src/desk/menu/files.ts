@@ -11,7 +11,7 @@ import { drumRows } from "../../pages/Synth/droll.ts";
 import { drumPatternPlan, loadDrumPatternCommands } from "../../pages/Synth/packmidi.ts";
 import { createFromTemplate, saveSongAsTemplate, type Template } from "../../pages/Synth/templates.ts";
 import { downloadProject, projectApi, type ProjectApi } from "../windows/projectApi.ts";
-import { handles, isCancel, mayWrite, projectFileName, recall, remember, savePicker, writeFile, type HandleStore, type SavePicker } from "../../pages/Synth/filehandle.ts";
+import { forget, handles, isCancel, isNotFound, loadedHandle, mayWrite, projectFileName, recall, remember, savePicker, writeFile, type HandleStore, type SavePicker } from "../../pages/Synth/filehandle.ts";
 import { workspaceSnapshot } from "../workspace.ts";
 import type { CommandHandler } from "../commands.ts";
 import { host, useMenuHost } from "./host.ts";
@@ -120,12 +120,20 @@ export async function saveAs(title: string, fetcher: typeof fetch = (i, n) => fe
 /** Save: the song autosaves, so this keeps a named version of it (Project, Versions) and, when the song remembers a file, rewrites that file. */
 export async function saveVersion(api: ProjectApi = projectApi, d: Omit<FileDeps, "api"> = {}): Promise<void> {
   const id = needSaved("Save");
-  const handle = await recall(id, d.store ?? handles);
-  const allowed = handle ? await mayWrite(handle) : false; // the permission prompt needs this key press
+  // The permission request must start in this key press, before any await: use the handle the song opened with.
+  const early = loadedHandle(id), asking = early ? mayWrite(early) : undefined;
+  const handle = early ?? await recall(id, d.store ?? handles);
+  const allowed = handle ? await (asking ?? mayWrite(handle)) : false;
   const v = await api.saveVersion(id, "Saved from the File menu");
   if (!handle) { host.say(`Saved. Revision ${v.revision} is kept in Project, Versions.`); return; }
   if (!allowed) { host.say(`Revision ${v.revision} is kept in Project, Versions, but ${handle.name} was not rewritten: the browser did not give write permission. Use Save as to choose the file again.`, "fault"); return; }
-  await writeFile(handle, await api.save(id, "cspz", d.workspace ?? workspaceSnapshot()));
+  try { await writeFile(handle, await api.save(id, "cspz", d.workspace ?? workspaceSnapshot())); }
+  catch (e) {
+    if (!isNotFound(e)) throw e;
+    await forget(id, d.store ?? handles);
+    host.say(`Revision ${v.revision} is kept in Project, Versions, but ${handle.name} is gone (deleted or moved). Use Save as to choose a file again.`, "fault");
+    return;
+  }
   host.say(`Saved ${handle.name}. Revision ${v.revision} is kept in Project, Versions.`);
 }
 

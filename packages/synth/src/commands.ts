@@ -58,7 +58,7 @@ export const DomainCommand = z.discriminatedUnion("op", [
    * `<newPattern>-shape`) with every cable it drives (`<newPattern>-c<n>`), so editing the copy never changes the others. One undo step.
    */
   z.object({ op: z.literal("make_unique"), lane: Id, block: Id, newPattern: Id }),
-  /** Split a clip longer than its pattern into one clip per repeat (the first keeps its id and fade-in, the last its fade-out, all the gain). What plays is unchanged. One undo step. */
+  /** Split a clip longer than its pattern into one clip per repeat (the first keeps its id and fade-in, the last its fade-out, all the gain; a fade longer than its piece is shortened, as Slice does). Otherwise what plays is unchanged. One undo step. */
   z.object({ op: z.literal("split_into_repeats"), lane: Id, block: Id, idPrefix: Id }),
   /** Mute or unmute notes: a muted note stays in the pattern and the editors but never plays or exports. One undo step. */
   z.object({ op: z.literal("set_notes_muted"), ...NoteRef, ids: z.array(Id).min(1).max(4096), muted: z.boolean() }),
@@ -460,7 +460,8 @@ function splitByChannel(song: Song, c: Extract<DomainCommand, { op: "split_patte
 /**
  * One long clip becomes one clip per repeat of its pattern (Wave 3, FL's look): the first piece keeps the block's id, start
  * and fade-in and runs to the pattern's end; the others are one pattern long (the last may be shorter) with offset 0 and ids
- * `<idPrefix>-r<k>`; the last keeps the fade-out; every piece keeps the gain. What plays is unchanged.
+ * `<idPrefix>-r<k>`; the last keeps the fade-out; every piece keeps the gain. What plays is unchanged, except that a fade
+ * longer than its outer piece is shortened to it, as Slice does.
  */
 function splitIntoRepeats(song: Song, c: Extract<DomainCommand, { op: "split_into_repeats" }>): Primitive[] {
   const block = song.lanes.find((l) => l.id === c.lane)?.blocks.find((b) => b.id === c.block);
@@ -469,12 +470,14 @@ function splitIntoRepeats(song: Song, c: Extract<DomainCommand, { op: "split_int
   if (pattern.kind === "audio" && !pattern.loop) throw new InvalidCommandError("A one-shot audio clip does not repeat.");
   const len = pattern.lengthBeats, first = Math.min(block.length, len - (block.offset % len));
   if (first >= block.length - EPS) throw new InvalidCommandError("This clip is not longer than its pattern; there is nothing to split.");
-  const coll = `lanes/${c.lane}/blocks`, { fadeIn: _in, fadeOut, ...rest } = structuredClone(block);
-  const out: Primitive[] = [{ op: "update", coll, id: block.id, patch: { length: first, ...(fadeOut ? { fadeOut: null } : {}) } }];
+  const coll = `lanes/${c.lane}/blocks`, { fadeIn, fadeOut, ...rest } = structuredClone(block);
+  // As Slice does (sliceAt): a fade longer than its outer piece is shortened to that piece (Grok, Wave 3 review).
+  const fit = (f: ClipFade | undefined, room: number) => (f && f.beats > room ? { ...f, beats: room } : f);
+  const out: Primitive[] = [{ op: "update", coll, id: block.id, patch: { length: first, ...(fadeOut ? { fadeOut: null } : {}), ...(fadeIn && fadeIn.beats > first ? { fadeIn: fit(fadeIn, first) } : {}) } }];
   let at = block.start + first, k = 1;
   while (at < block.start + block.length - EPS) {
-    const length = Math.min(len, block.start + block.length - at), last = at + length >= block.start + block.length - EPS;
-    out.push({ op: "add", coll, item: { ...rest, id: `${c.idPrefix}-r${k++}`, start: at, length, offset: 0, ...(last && fadeOut ? { fadeOut } : {}) } });
+    const length = Math.min(len, block.start + block.length - at), last = at + length >= block.start + block.length - EPS, outFade = last ? fit(fadeOut, length) : undefined;
+    out.push({ op: "add", coll, item: { ...rest, id: `${c.idPrefix}-r${k++}`, start: at, length, offset: 0, ...(outFade ? { fadeOut: outFade } : {}) } });
     at += length;
   }
   return out;

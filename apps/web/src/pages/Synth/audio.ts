@@ -363,7 +363,8 @@ export async function startAudio(): Promise<boolean> {
     if (latest !== song) syncEngine(latest);
     statusTimer = window.setInterval(statusTick, STATUS_POLL_MS);
     document.addEventListener("visibilitychange", onVisible);
-    set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [], guardActive: false });
+    // guardActive is not cleared here: the output worklet already exists and sends only edges (Grok, Wave 3 review).
+    set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [] });
     announceTransport();
     director.event("engine", "Started", true, `${c.sampleRate} Hz, context ${c.state}`);
     void syncArm(); // a view that wanted a channel armed before the audio started gets it now

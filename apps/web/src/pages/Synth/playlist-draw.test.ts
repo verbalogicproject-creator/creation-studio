@@ -268,7 +268,7 @@ it("hides the clock completely and watches stopped seeks only at the slow cadenc
   expect(read).not.toHaveBeenCalled();
   const stop = watchPlaylistClock(read, true, false);
   expect(read).toHaveBeenCalledTimes(1);
-  vi.advanceTimersByTime(800);
+  vi.advanceTimersByTime(200);
   expect(read).toHaveBeenCalledTimes(3);
   stop?.(); expect(vi.getTimerCount()).toBe(0);
 });

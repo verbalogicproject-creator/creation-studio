@@ -32,19 +32,25 @@ export function createOracleReroll(opts: { store?: SynthStore; api?: OracleApi; 
       const s = store.getState().song, cell = s.oracle.find((o) => o.id === channel)?.cells.find((c) => c.id === id);
       return s.id === song.id && cell?.status === "queued" && JSON.stringify(cell.recipe) === JSON.stringify(plan.cell.recipe);
     };
+    // Undo during the job does not stop it: the poll follows the local job to its end (Grok, Wave 3 review), so a redo gets
+    // its result. A result that lands while the cell is undone waits here and is written if the redo brings the cell back.
+    let parked: unknown;
+    const offLater = () => { const stop = store.subscribe(() => { if (parked === undefined || store.getState().song.id !== song.id) { stop(); off(); } }); };
     const off = store.subscribe(() => {
-      if (store.getState().song.id !== song.id || !store.getState().song.oracle.some((o) => o.id === channel && o.cells.some((c) => c.id === id && JSON.stringify(c.recipe) === JSON.stringify(plan.cell.recipe)))) flight.batch?.cancel();
+      if (store.getState().song.id !== song.id) { flight.batch?.cancel(); return; }
+      if (parked !== undefined && current()) { const cell = parked; parked = undefined; store.getState().commitQuiet("Oracle cell arrived", [{ op: "update", coll: `oracle/${channel}/cells`, id, patch: cell as Record<string, unknown> }]); }
     });
     try {
       await opts.beforeSubmit(song.id);
       if (!current()) return false;
-      flight.batch = api.submit(song.id, channel, [plan.cell], "interactive");
+      flight.batch = api.submit(song.id, channel, [plan.cell], "interactive", { follow: true, onUnwritten: (_r, cell) => { parked = cell; } });
       await flight.batch.done;
+      if (parked !== undefined) { offLater(); return false; }
       const ready = store.getState().song.oracle.find((o) => o.id === channel)?.cells.find((c) => c.id === id);
       return store.getState().song.id === song.id && ready?.status === "ready" && JSON.stringify(ready.recipe) === JSON.stringify(plan.cell.recipe);
     } catch (e) {
       if (current()) store.getState().commitQuiet("Oracle re-roll failed", [{ op: "update", coll: `oracle/${channel}/cells`, id, patch: { status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 500) } }]);
       throw e;
-    } finally { off(); flights.delete(key); }
+    } finally { if (parked === undefined) off(); flights.delete(key); }
   };
 }

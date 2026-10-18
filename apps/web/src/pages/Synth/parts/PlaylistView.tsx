@@ -35,6 +35,7 @@ import { beatsPerBar, newPatternCommands, type Pt } from "../roll.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { MODE_HINT, MODE_LABEL, modeOf, pitchOf, pitchText, setStretchCommand } from "../stretchmode.ts";
 import { uniqueShapeTileCommands } from "../shapes.ts";
+import { viewOf } from "@creation-studio/plugin-ui/kit";
 import { PlaylistBlock, NoteOverlap, watchPlaylistClock, type PlaylistBlockActions } from "./PlaylistBlock.tsx";
 import { ClipPopover } from "./ClipPopover.tsx";
 import { ShapeEditor } from "./ShapeEditor.tsx";
@@ -130,6 +131,8 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   const laneIds = useMemo(() => lanes.map((l) => l.id), [lanes]);
   const placed = useMemo(() => placedOf(song), [song]);
   const shown = draft ?? placed;
+  // Only the clips a gesture changes show their draft readouts (the gain value), not every clip (Grok, Wave 3 review).
+  const drafted = useMemo(() => { if (!draft) return undefined; const was = new Map(placed.map((p) => [p.block.id, p.block])); return new Set(draft.filter((p) => was.get(p.block.id) !== p.block).map((p) => p.block.id)); }, [draft, placed]);
   const overlaps = useMemo(() => audioOverlaps(song, shown), [song, shown]);
   const noteOverlap = useMemo(() => noteOverlaps(song, shown), [song, shown]);
   const length = songLength(song);
@@ -180,7 +183,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
     if (playheadEl.current) playheadEl.current.style.transform = `translateX(${xOfBeat(viewRef.current, at)}px)`;
     const text = positionText(songRef.current, at);
     if (positionEl.current && positionEl.current.textContent !== text) positionEl.current.textContent = text;
-  }, visible, playing), [playing, visible, view.x, view.ppb, song.meter]);
+  }, visible, playing, viewOf(playheadEl.current)), [playing, visible, view.x, view.ppb, song.meter]);
 
   const peaks = usePeaks(useMemo(() => [...new Set(song.patterns.flatMap((p) => (p.kind === "audio" ? [p.asset.id] : [])))], [song.patterns]));
 
@@ -890,7 +893,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                 position={positionText(song, p.block.start)} bars={(p.block.length / bpb).toFixed(2)}
                 selected={selection.includes(p.block.id)} muted={!!(p.block.muted || lanes[idx]?.muted)}
                 pastEnd={endAt !== undefined && (song.lengthBeats !== undefined || endDraft !== undefined) && p.block.start >= endAt - 1e-6}
-                draft={!!draft} desktop={desktop} enabled={specialTool === undefined} tool={mem.tool} grid={gridStep} steps={autoSteps} actions={blockActions} />;
+                draft={!!drafted?.has(p.block.id)} desktop={desktop} enabled={specialTool === undefined} tool={mem.tool} grid={gridStep} steps={autoSteps} actions={blockActions} />;
             })}
             {noteOverlap.map((o) => <NoteOverlap key={`${o.left.block.id}/${o.right.block.id}`} overlap={o} view={view} index={laneIds.indexOf(o.left.lane)} />)}
             {overlaps.filter((o) => o.left.block.fadeOut && o.right.block.fadeIn && o.end - o.left.block.fadeOut.beats <= o.start + 1e-6 && o.start + o.right.block.fadeIn.beats >= o.end - 1e-6).map((o) => {

@@ -4,7 +4,7 @@ vi.mock("./session.ts", () => ({ session: { openSong: mocks.openSong, newSong: v
 vi.mock("./store.ts", () => ({ synthStore: { getState: () => mocks.state }, saveBadge: (s: typeof mocks.state) => ({ kind: s.savedRevision === s.song.revision ? "saved" : "unsaved" }) }));
 import { useMenuHost } from "../../desk/menu/host.ts";
 import { saveAs, saveVersion } from "../../desk/menu/files.ts";
-import { projectFileName, safeFileName, useFileNames, type FileHandle, type HandleStore, type SavePicker } from "./filehandle.ts";
+import { clearLoadedHandles, projectFileName, safeFileName, useFileNames, type FileHandle, type HandleStore, type SavePicker } from "./filehandle.ts";
 import type { ProjectApi } from "../../desk/windows/projectApi.ts";
 
 function fakeHandle(name: string, permission: PermissionState = "granted") {
@@ -25,7 +25,7 @@ const branch = () => vi.fn(async () => new Response(JSON.stringify({ id: "song-2
 const api = (blob = new Blob(["zip"])) => ({ save: vi.fn(async () => blob), saveVersion: vi.fn(async () => ({ revision: 5, label: "x", at: "t" })) }) as unknown as ProjectApi & { save: ReturnType<typeof vi.fn>; saveVersion: ReturnType<typeof vi.fn> };
 const workspace = { windows: [] } as never;
 
-beforeEach(() => { vi.clearAllMocks(); mocks.state.savedRevision = 4; useMenuHost.setState({ dialog: undefined, notice: undefined, recent: [] }); useFileNames.setState({ names: {} }); });
+beforeEach(() => { vi.clearAllMocks(); mocks.state.savedRevision = 4; useMenuHost.setState({ dialog: undefined, notice: undefined, recent: [] }); useFileNames.setState({ names: {} }); clearLoadedHandles(); });
 
 describe("saving to a file like FL", () => {
   it("Save as picks the file first, writes the copy once and remembers the file for the new song", async () => {
@@ -84,5 +84,15 @@ describe("saving to a file like FL", () => {
     expect(safeFileName("x".repeat(200))).toHaveLength(80);
     expect(projectFileName("psy roll copy")).toBe("psy roll copy.cspz");
     expect(projectFileName("שיר", "csp")).toBe("שיר.csp");
+  });
+
+  it("a file deleted on disk is forgotten, and Save says to use Save as (Grok, Wave 3 review)", async () => {
+    const store = memoryStore(), { handle } = fakeHandle("gone.cspz");
+    handle.createWritable = async () => { throw new DOMException("The file is gone.", "NotFoundError"); };
+    store.map.set("song-1", handle);
+    useFileNames.setState({ names: { "song-1": "gone.cspz" } });
+    await saveVersion(api(), { store, workspace });
+    expect(useMenuHost.getState().notice?.text ?? String(useMenuHost.getState().notice)).toMatch(/gone\.cspz is gone.*Save as/);
+    expect(useFileNames.getState().names["song-1"]).toBeUndefined();
   });
 });

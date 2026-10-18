@@ -1,0 +1,25 @@
+41082ba Wave 3 docs: LABS §129 (the frame budget, the two causes the merge found, the commit-probe trap, server restart for a new command), HANDOFF, index and CLAUDE.md ranges, doc facts
+466d75e Wave 3 merge gate fixes: the Oracle face keeps its preset strip (own row under the head) until the host window has a title menu; PlaylistBlock gets its home in the registry; the file-name store is in the state registry
+5c8605e Runtime bundle regenerated after the Wave 3 merges (the carry-tail fix and split_into_repeats in the engine's command copy)
+4dea2b5 Merge Wave 3 lane O: the compact Oracle face, CompactSlider, measured BPM/key and the local re-roll
+94652eb DAW Wave 3 lane O: the compact Oracle face (420 px, state by fill and edge, the one-line selected-cell strip, 16 columns and the eye at 960 px), the kit's CompactSlider with exact entry, measured BPM/key in the face contract, and a free local ACE re-roll (one undo, refused while recording); the poller writes generating
+17ba959 Wave 3 frame budget, found at the merge: the controller tick wrote a fresh previews {} every 25 ms (now only when a preview is shown), and the mixer meters live in a per-key store, so a meter frame re-renders only the meters that changed, not every strip (idle 47 -> 8 commits/s; playing 28 -> 60 fps; ~34 leaf commits/s, ~/pw/budgets.json ceiling 40)
+91ca84b Merge Wave 3 lane S: the GUI lag (the guard light writes only on/off edges, session views cached, Ears swaps its tap without rebuilding, the step grid indexes notes once per render)
+3cbb876 DAW Wave 3: index DrumRoll notes per row (and the lane S report)
+6695d0b DAW Wave 3: retain Ears worklets across track changes
+22438b7 DAW Wave 3: edge-trigger the output guard and cache session views
+4c09a04 Merge Wave 3 lane P: the playlist draws notes per repeat, hatches overlapping note clips, splits into repeats, and no longer re-renders its blocks on each playhead tick
+90502be DAW Wave 3 lane P: draw playlist repeats and isolate the audible playhead
+2f7eda4 Wave 3 task G: Grok as a writer, researched and trialled (grok 1.0.52, dontAsk + allow rules + a clone-local strict profile): not adopted; findings, the always-approve global default and the lock in the Grok guide; CLAUDE.md row
+fc771bc Doc facts: drop the test-file count (every new test would stale it); README and index say 186 factory Sounds and LABS §18–§128
+20448c2 Merge Wave 3 lane B: doc facts that check themselves (docs-facts.json, test/docs-facts.test.ts, npm run docs:facts); ~/pw budgets.json, desk-frames.mjs and the gesture budget check (outside git)
+a388031 Wave 3 lane B report
+1725b49 VST-FORGE-SOT.md: the source of truth for the from-scratch plugin workshop (goal, decisions with D2 shared module packages, what exists, the module package contract, gates, phases 0-4, open decisions); vst-forge-plan points to it
+888ffc7 Wave 3 lane B: docs-facts generator, committed facts, and the test that keeps doc numbers honest
+49998e9 Wave 3 brief: lane B, budgets (gesture and frame) and doc facts
+1e64c64 Merge Wave 3 lane F: saving like FL (Save as through the browser's save dialog, Ctrl+S rewrites the remembered file, downloads named by title, the file name in the title bar)
+a6fbc9a Wave 3 lane F report
+b528300 Wave 3 lane F: Save as opens the browser's save dialog and the song remembers the file; Ctrl+S rewrites it; downloads named by title; the title bar shows the file name
+6babffb Wave 3 C4, the Grok pre-G06 Minors: carry tails carry every crossing note of a pitch whose end differs (one per end); the guard report says a peak is a run of reducing 128-frame blocks of the limiter the file passes through; group stems tested with the guard engaged (they sum to the master input, not the guarded mix) and a return feeding a return
+ee61ac3 Wave 3 task 0: plan docs/synth/plans/daw-wave3-2026-10-18.md, briefs wave3-{common,speed,playlist,oracle-face,save}, taste, T39 the frame budget, HANDOFF
+ca18459 DAW Wave 3 contracts: Split by track removes the source lane it empties; split_into_repeats (one clip per repeat of its pattern, deterministic ids, gain kept, fades at the outer edges, what plays unchanged); verb clip.split-repeats (stub until lane P)

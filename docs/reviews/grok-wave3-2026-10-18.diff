@@ -1,0 +1,2339 @@
+diff --git a/apps/server/src/song-project.ts b/apps/server/src/song-project.ts
+index ead9dbe..3511d96 100644
+--- a/apps/server/src/song-project.ts
++++ b/apps/server/src/song-project.ts
+@@ -2,10 +2,20 @@ import { Hono } from "hono";
+ import { bodyLimit } from "hono/body-limit";
+ import { z } from "zod";
+ import { ProjectError, Workspace } from "@creation-studio/synth";
+-import { missingProjectMedia, openProjectBytes, projectForSong, relinkSong } from "@creation-studio/synth/node";
++import { getSong, missingProjectMedia, openProjectBytes, projectForSong, relinkSong } from "@creation-studio/synth/node";
+ 
+ export const projectRoutes = new Hono();
+ const SongId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/).refine((s) => !s.includes(".."));
++/** A filename the OS accepts, from a song title (the same rule as the web app's `safeFileName`). */
++export function safeFileName(title: string): string {
++  const cleaned = title.replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "").replace(/[. ]+$/, "").slice(0, 80).trim();
++  return cleaned || "project";
++}
++/** `Content-Disposition` for a download named by the title: an ASCII fallback plus the UTF-8 name. */
++export function attachment(title: string, format: string): string {
++  const name = `${safeFileName(title)}.${format}`;
++  return `attachment; filename="${name.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "")}"; filename*=UTF-8''${encodeURIComponent(name)}`;
++}
+ export const MAX_IMPORT_BYTES = 256 * 1024 * 1024;
+ projectRoutes.use("/import", bodyLimit({ maxSize: MAX_IMPORT_BYTES, onError: (c) => c.json({ error: "The project is over 256 MB. Save a smaller archive or use a .csp with media already in the library." }, 413) }));
+ projectRoutes.post("/import", async (c) => {
+@@ -19,7 +29,7 @@ projectRoutes.post("/:id/project", async (c) => {
+   const body = z.object({ format: z.enum(["csp", "cspz"]), workspace: Workspace.optional(), includeUser: z.boolean().optional() }).safeParse(await c.req.json().catch(() => undefined));
+   if (!body.success) return c.json({ error: "Send {format: csp or cspz, workspace?, includeUser?}." }, 422);
+   const result = await projectForSong(id, { collect: body.data.format === "cspz", workspace: body.data.workspace, includeUser: body.data.includeUser });
+-  return new Response(new Uint8Array(result.bytes), { headers: { "Content-Type": body.data.format === "cspz" ? "application/zip" : "application/json", "Content-Disposition": `attachment; filename="${id}.${body.data.format}"`, "Content-Length": String(result.bytes.length) } });
++  return new Response(new Uint8Array(result.bytes), { headers: { "Content-Type": body.data.format === "cspz" ? "application/zip" : "application/json", "Content-Disposition": attachment(getSong(id).title, body.data.format), "Content-Length": String(result.bytes.length) } });
+ });
+ projectRoutes.post("/:id/relink", async (c) => {
+   const id = SongId.parse(c.req.param("id"));
+diff --git a/apps/web/src/desk/Desk.tsx b/apps/web/src/desk/Desk.tsx
+index 9d25bca..a498e50 100644
+--- a/apps/web/src/desk/Desk.tsx
++++ b/apps/web/src/desk/Desk.tsx
+@@ -33,6 +33,7 @@ import { useBrowserShown } from "./browserState.ts";
+ import type { VerbTarget } from "./verbs.ts";
+ import { Palette } from "./Palette.tsx";
+ import type { Guide } from "./layout.ts";
++import { FileNameTag } from "./menu/FileNameTag.tsx";
+ import "../pages/Synth/synth.css";
+ import "./desk.css";
+ 
+@@ -57,6 +58,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
+   const layouts = useWorkspace((s) => s.layouts);
+   const problem = useWorkspace((s) => s.problem);
+   const title = useSession("title");
++  const songId = useSession("songId");
+   const song = useSynth((s) => s.song);
+   const notice = useSession("notice");
+   const [guides, setGuides] = useState<Guide[]>([]);
+@@ -179,7 +181,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
+   }, [openPalette, openSave]);
+   return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1} onContextMenuCapture={contextCapture} onContextMenu={(e) => { if (!inPopup(e) && !e.defaultPrevented && contextAction(e.target as unknown as Probe) !== "native") { e.preventDefault(); openRouted(e); } }}>
+     <div className="desk-transport" data-pinned={PINNED.transport?.join(",")}>
+-      <span className="desk-brand"><img src={BRAND.wordmark} alt={APP_NAME} height={26} /></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
++      <span className="desk-brand"><img src={BRAND.wordmark} alt={APP_NAME} height={26} /></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><FileNameTag songId={songId} /><TransportBar enableRecording />
+     </div>
+     <nav className="desk-windowbar" aria-label="Window bar">
+       <MenuBar run={run} />
+diff --git a/apps/web/src/desk/commands.ts b/apps/web/src/desk/commands.ts
+index d37e6db..04ccb62 100644
+--- a/apps/web/src/desk/commands.ts
++++ b/apps/web/src/desk/commands.ts
+@@ -35,7 +35,7 @@ const editorVerb = (id: string): CommandHandler => (c) => {
+ };
+ const EDITOR_VERB_IDS = [
+   "select.prev-channel", "select.next-channel",
+-  "clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.rename", "clip.colour", "clip.mute", "clip.delete",
++  "clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.split-repeats", "clip.rename", "clip.colour", "clip.mute", "clip.delete",
+   "lane.open-instrument", "lane.new-clip", "lane.home", "lane.mute", "lane.rename", "lane.add-below", "lane.delete",
+   "note.quantize", "note.mute", "note.delete",
+   "channel.open-instrument", "channel.notes", "channel.new-clip", "channel.rename", "channel.colour", "channel.mute", "channel.solo", "channel.duplicate", "channel.delete",
+diff --git a/apps/web/src/desk/desk.css b/apps/web/src/desk/desk.css
+index 001a50a..376c368 100644
+--- a/apps/web/src/desk/desk.css
++++ b/apps/web/src/desk/desk.css
+@@ -199,3 +199,4 @@ body.desk { margin: 0; }
+ .desk .desk-midi-window { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; overflow: auto; height: 100%; }
+ .desk .desk-midi-window h3, .desk .desk-midi-window h2 { margin: 10px 0 2px; }
+ .desk .desk-midi-window p { margin: 0; color: var(--etched); }
++.desk-song-file { font-size: var(--type-transport); opacity: 0.65; max-width: 200px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+diff --git a/apps/web/src/desk/ears/EarsBody.tsx b/apps/web/src/desk/ears/EarsBody.tsx
+index c2ee1c8..fac9f37 100644
+--- a/apps/web/src/desk/ears/EarsBody.tsx
++++ b/apps/web/src/desk/ears/EarsBody.tsx
+@@ -10,6 +10,7 @@ import { useSelectedChannel } from "../followSelection.ts";
+ import "./ears.css";
+ 
+ const number = (value: number | null | undefined, digits = 1) => value == null ? "Waiting" : value.toFixed(digits);
++export const TRACK_SELECTION_DEBOUNCE_MS = 150;
+ export const loudnessPosition = (lu: number | null) => lu === null ? 0 : Math.max(0, Math.min(100, (lu + 60) / 60 * 100));
+ function LoudnessRow({ title, value }: { title: string; value: number | null }) {
+   return <div className="ears-loudness-row"><span>{title}</span><div className="ears-strip" aria-hidden="true"><div className="ears-level" style={{ width: `${loudnessPosition(value)}%` }} />{[-14, -9].map((lu) => <i key={lu} style={{ left: `${loudnessPosition(lu)}%` }} />)}</div><output>{number(value)} LUFS</output></div>;
+@@ -21,9 +22,14 @@ export function EarsBody({ window: win }: WindowBodyProps) {
+   const selectedChannel = useSelectedChannel();
+   const songTempo = useSynth((s) => s.song.tempo[0]?.bpm ?? 120);
+   useEffect(() => {
+-    if (!win.minimised && source === "track" && ready) void startEars("track", false, selectedChannel);
+-    return source === "track" ? () => { if (useEars.getState().source === "track") stopEars(); } : undefined;
++    if (win.minimised || source !== "track" || !ready) return;
++    const timer = window.setTimeout(() => { void startEars("track", false, selectedChannel); }, TRACK_SELECTION_DEBOUNCE_MS);
++    return () => window.clearTimeout(timer);
+   }, [win.minimised, source, ready, selectedChannel]);
++  useEffect(() => {
++    if (source !== "track") return;
++    return () => { if (useEars.getState().source === "track") stopEars(); };
++  }, [source]);
+   useEffect(() => {
+     if (!win.minimised && source === "master" && ready && status !== "starting" && status !== "running") void startEars("master");
+     return source === "master" ? () => { if (useEars.getState().source === "master") stopEars(); } : undefined;
+diff --git a/apps/web/src/desk/ears/controller.ts b/apps/web/src/desk/ears/controller.ts
+index 6821027..dbbfed4 100644
+--- a/apps/web/src/desk/ears/controller.ts
++++ b/apps/web/src/desk/ears/controller.ts
+@@ -11,8 +11,10 @@ director.registerState("ears", liveReadings);
+ export const MICROPHONE_EXPLANATION = "Click Open microphone. Chrome will ask to use your microphone. Allow it to see live readings. Nothing is recorded or sent out of this page. Identify sends only fingerprints to your local library.";
+ const set = (state: Partial<ReturnType<typeof useEars.getState>>) => useEars.setState(state);
+ type TrackLease = { stop(): void; shared: unknown; ring: unknown; heardFrames: number };
+-type Session = { context: AudioContext; ownsContext: boolean; stream?: MediaStream; source: AudioNode; track?: TrackLease; node?: AudioWorkletNode };
++type Session = { context: AudioContext; ownsContext: boolean; stream?: MediaStream; source: AudioNode; track?: TrackLease; trackPlayer?: AudioWorkletNode; node?: AudioWorkletNode };
+ let current: Session | undefined;
++/** A tap acquired while its two worklets are still loading. `stopEars` must be able to release it immediately. */
++let pendingTrack: TrackLease | undefined;
+ let generation = 0;
+ let sequence = 0;
+ let journey: string | undefined;
+@@ -40,12 +42,14 @@ export function stopEars() {
+   generation++;
+   cancelStart?.(); cancelStart = undefined;
+   cancelIdentify?.(); cancelIdentify = undefined;
++  pendingTrack?.stop(); pendingTrack = undefined;
+   if (journey) { director.stage(journey, "result", null, "Listening cancelled"); director.end(journey); journey = undefined; }
+   const session = current; current = undefined;
+   if (session) {
+     session.stream?.getTracks().forEach((track) => track.stop());
+     if (session.node) { try { session.source.disconnect(session.node); } catch { /* Engine may already be disposed. */ } session.node.port.postMessage({ type: "stop" }); session.node.port.close(); session.node.disconnect(); }
+     session.track?.stop();
++    if (session.trackPlayer) { session.trackPlayer.port.close(); session.trackPlayer.disconnect(); }
+     if (session.ownsContext) { session.source.disconnect(); void session.context.close().catch(() => undefined); }
+   }
+   for (const request of pending.values()) { clearTimeout(request.timer); request.reject(new Error("Listening stopped")); }
+@@ -53,6 +57,25 @@ export function stopEars() {
+   set({ status: "off", readings: null, receivedAt: null, identifying: false, match: "", message: "Listening stopped" });
+ }
+ 
++/** Change a running selected-track Ears session without recreating its tap player or analysis worklet. */
++function swapTrack(channel: string): boolean {
++  const session = current;
++  if (!session?.track || !session.trackPlayer) return false;
++  // Free the old slot before asking for the new lease. The four-slot tap pool must never observe
++  // Ears owning two leases, even for one task turn.
++  session.track.stop();
++  session.track = undefined;
++  const result = trackAnalysisSource(channel);
++  if ("error" in result || result.context !== session.context) {
++    if (!("error" in result)) result.tap.stop();
++    return false;
++  }
++  session.track = result.tap;
++  session.trackPlayer.port.postMessage({ type: "source", shared: result.tap.shared, ring: result.tap.ring, heardFrames: result.tap.heardFrames });
++  set({ source: "track", status: "running", message: "Listening to the selected track" });
++  return true;
++}
++
+ /** Choose a safe Ears source. The mounted window starts track/master listening with the current selection. */
+ export function chooseEarsSource(source: EarsSource) {
+   stopEars();
+@@ -62,6 +85,7 @@ export function chooseEarsSource(source: EarsSource) {
+ /** Selected-track and master taps are agent-safe; microphone requests require a trusted user click. */
+ export async function startEars(source: EarsSource, userClick = false, channel?: string) {
+   if (source === "microphone" && !userClick) { set({ message: "Click Open microphone yourself to allow microphone access" }); return; }
++  if (source === "track" && useEars.getState().source === "track" && useEars.getState().status === "running" && swapTrack(channel ?? "")) return;
+   stopEars();
+   const mine = generation;
+   set({ source, status: source === "microphone" ? "permission" : "starting", message: source === "microphone" ? "Waiting for Chrome permission" : source === "track" ? "Connecting the selected track" : "Connecting the master output" });
+@@ -95,11 +119,13 @@ export async function startEars(source: EarsSource, userClick = false, channel?:
+         session = { ...master, ownsContext: false };
+       } else {
+         unclaimedTrack = result.tap;
++        pendingTrack = unclaimedTrack;
+         await loadWorklet(result.context, true);
+-        if (mine !== generation) { unclaimedTrack.stop(); return; }
++        if (mine !== generation) { if (pendingTrack === unclaimedTrack) pendingTrack = undefined; unclaimedTrack.stop(); return; }
+         const player = new AudioWorkletNode(result.context, "studio-ears-tap-player", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { shared: result.tap.shared, ring: result.tap.ring, heardFrames: result.tap.heardFrames } });
+-        session = { context: result.context, ownsContext: false, source: player, track: result.tap };
++        session = { context: result.context, ownsContext: false, source: player, track: result.tap, trackPlayer: player };
+         unclaimedTrack = undefined;
++        if (pendingTrack === result.tap) pendingTrack = undefined;
+       }
+     } else {
+       director.stage(id, "permission", null, "Engine output requires no microphone permission"); stage = "stream";
+@@ -132,6 +158,7 @@ export async function startEars(source: EarsSource, userClick = false, channel?:
+     director.stage(id, "result", true, "Readings stay on this page"); director.end(id); journey = undefined;
+     set({ source: activeSource, status: "running", message: activeSource === "track" ? "Listening to the selected track" : activeSource === "master" ? `${fallback ? `${fallback} ` : ""}Listening to the master output` : "Microphone open, listening locally" });
+   } catch (e) {
++    if (pendingTrack === unclaimedTrack) pendingTrack = undefined;
+     unclaimedTrack?.stop();
+     if (mine !== generation) return;
+     const message = e instanceof Error ? e.message : String(e);
+diff --git a/apps/web/src/desk/ears/tap-worklet.ts b/apps/web/src/desk/ears/tap-worklet.ts
+index 47b8ceb..078c9c4 100644
+--- a/apps/web/src/desk/ears/tap-worklet.ts
++++ b/apps/web/src/desk/ears/tap-worklet.ts
+@@ -9,14 +9,22 @@ type Options = { processorOptions: { shared: Shared; ring: TapRing; heardFrames:
+ declare function registerProcessor(name: string, processor: { new(options: Options): AudioWorkletProcessor }): void;
+ 
+ class EarsTapPlayer extends AudioWorkletProcessor {
+-  private readonly shared: ReturnType<typeof views>;
+-  private readonly tap: ReturnType<typeof tapViews>;
+-  private readonly heardFrames: number;
++  private shared: ReturnType<typeof views>;
++  private tap: ReturnType<typeof tapViews>;
++  private heardFrames: number;
+   constructor(options: Options) {
+     super();
+     this.shared = views(options.processorOptions.shared);
+     this.tap = tapViews(options.processorOptions.ring);
+     this.heardFrames = options.processorOptions.heardFrames;
++    // A selected-track change only replaces the producer ring. Keep this reader and the downstream
++    // analysis worklet alive, so changing desk focus does not rebuild two AudioWorkletNodes.
++    this.port.onmessage = ({ data }) => {
++      if (data?.type !== "source") return;
++      this.shared = views(data.shared as Shared);
++      this.tap = tapViews(data.ring as TapRing);
++      this.heardFrames = data.heardFrames as number;
++    };
+   }
+   private complete(start: number, n: number) {
+     if (start < 0) return false;
+diff --git a/apps/web/src/desk/editors/verbs.ts b/apps/web/src/desk/editors/verbs.ts
+index 3870b00..a18f3ec 100644
+--- a/apps/web/src/desk/editors/verbs.ts
++++ b/apps/web/src/desk/editors/verbs.ts
+@@ -119,6 +119,7 @@ export const EDITOR_VERBS: Record<string, EditorVerb> = {
+   "range.insert-time": (t) => editRange("insert-time", t),
+   "range.delete-time": (t) => editRange("delete-time", t),
+   "clip.bake-tempo": bakeTempo,
++  "clip.split-repeats": (t) => { const { clip, pattern } = subject(t); if (clip && pattern && clip.block.length > pattern.lengthBeats) one("Split into repeats", { op: "split_into_repeats", lane: clip.lane, block: clip.block.id, idPrefix: `repeats-${crypto.randomUUID()}` }); },
+   "clip.properties": (t) => { if (subject(t).pattern?.kind !== "audio") { synthStore.getState().setNotice("Properties are available for an audio clip."); return; } return clipOpen(t); },
+   "clip.fades-reset": (t) => { const { clip, pattern } = subject(t); if (clip && pattern?.kind === "audio") one("Reset clip gain and fades", { op: "set_clip_fades", lane: clip.lane, block: clip.block.id, gainDb: null, fadeIn: null, fadeOut: null }); else synthStore.getState().setNotice("Select an audio clip to reset its gain and fades."); },
+   "note.mute": (t) => { const state = synthStore.getState(), ws = workspaceStore.getState(), win = ws.windows.find((w) => w.id === (t?.window ?? ws.focused) && !w.minimised && (w.type === "roll" || w.type === "steps")); if (!win) { state.setNotice("Focus the piano roll or steps and select the notes to mute."); return; } const memory = memoryFor(state.song, win).roll.getState(), pattern = state.song.patterns.find((p) => p.id === (t?.pattern ?? memory.pattern)), channel = t?.channel ?? memory.channel; const ids = t?.note && !memory.selected.includes(t.note) ? [t.note] : memory.selected; const notes = pattern?.kind === "midi" && channel ? pattern.notes[channel] ?? [] : [], selected = ids.map((id) => notes.find((n) => n.id === id)).filter((n) => n !== undefined); if (!pattern || !channel || !selected.length) { state.setNotice("Select notes in the piano roll, or Shift-click filled steps, then choose Mute or unmute notes."); return; } one("Mute selected notes", { op: "set_notes_muted", pattern: pattern.id, channel, ids: selected.map((n) => n.id), muted: !selected[0]!.muted }); },
+diff --git a/apps/web/src/desk/menu/FileNameTag.tsx b/apps/web/src/desk/menu/FileNameTag.tsx
+new file mode 100644
+index 0000000..5a641b9
+--- /dev/null
++++ b/apps/web/src/desk/menu/FileNameTag.tsx
+@@ -0,0 +1,12 @@
++import { useEffect } from "react";
++import { recall, useFileName } from "../../pages/Synth/filehandle.ts";
++
++/** The title bar's file name: the file this song was saved to, when it has one. */
++export function FileNameTag({ songId }: { songId: string | undefined }) {
++  const name = useFileName(songId);
++  useEffect(() => {
++    // Storage that is unavailable or empty simply means no file name; Save reports a refused write in words.
++    if (songId !== undefined) void recall(songId).catch(() => undefined);
++  }, [songId]);
++  return name === undefined ? null : <span className="desk-song-file" data-hint={`Save rewrites ${name}`}>{name}</span>;
++}
+diff --git a/apps/web/src/desk/menu/MenuHost.tsx b/apps/web/src/desk/menu/MenuHost.tsx
+index 679e34e..307fa19 100644
+--- a/apps/web/src/desk/menu/MenuHost.tsx
++++ b/apps/web/src/desk/menu/MenuHost.tsx
+@@ -71,7 +71,7 @@ export function MenuHost() {
+       <p>If the badge does not clear, Project, Recover lists the edits that are still waiting.</p>
+       <div className="desk-menu-actions"><button type="button" onClick={() => { workspaceStore.getState().open("project"); close(); }}>Open Project</button><button type="button" onClick={close}>Keep editing</button></div>
+     </Dialog>}
+-    {dialog?.kind === "saveas" && <AskText label="Save as" field="Name of the new project" initial={dialog.title} submit="Save a copy" action={(v) => saveAs(v)} onClose={close} hint="This makes a new song from the saved one and opens it. The original stays in your library." />}
++    {dialog?.kind === "saveas" && <AskText label="Save as" field="Name of the new project" initial={dialog.title} submit="Save a copy" action={(v) => saveAs(v)} onClose={close} hint="This makes a new song from the saved one and opens it. The original stays in your library. Chrome then asks where to save the file; Save (Ctrl+S) rewrites that file." />}
+     {dialog?.kind === "pack" && <AskText label="Add a sample pack folder" field="Folder path" initial="" submit="Add pack" action={addPackFolder} onClose={close} hint="The full path of a folder of audio files, starting with /. The files are read in place and never copied." />}
+     {dialog?.kind === "templates" && <TemplatesDialog onClose={close} />}
+     {dialog?.kind === "recent" && <Dialog label="Open recent" onClose={close}>
+diff --git a/apps/web/src/desk/menu/files.ts b/apps/web/src/desk/menu/files.ts
+index 137947a..00419c8 100644
+--- a/apps/web/src/desk/menu/files.ts
++++ b/apps/web/src/desk/menu/files.ts
+@@ -11,6 +11,7 @@ import { drumRows } from "../../pages/Synth/droll.ts";
+ import { drumPatternPlan, loadDrumPatternCommands } from "../../pages/Synth/packmidi.ts";
+ import { createFromTemplate, saveSongAsTemplate, type Template } from "../../pages/Synth/templates.ts";
+ import { downloadProject, projectApi, type ProjectApi } from "../windows/projectApi.ts";
++import { handles, isCancel, mayWrite, projectFileName, recall, remember, savePicker, writeFile, type HandleStore, type SavePicker } from "../../pages/Synth/filehandle.ts";
+ import { workspaceSnapshot } from "../workspace.ts";
+ import type { CommandHandler } from "../commands.ts";
+ import { host, useMenuHost } from "./host.ts";
+@@ -80,26 +81,52 @@ export async function addPackFolder(path: string): Promise<void> {
+ export async function downloadProjectFile(format: "csp" | "cspz", api: ProjectApi = projectApi, workspace: Workspace = workspaceSnapshot()): Promise<void> {
+   const id = needSaved(format === "cspz" ? "Saving a collected project" : "Exporting the project");
+   const blob = await api.save(id, format, workspace);
+-  downloadProject(blob, `${id}.${format}`);
++  downloadProject(blob, projectFileName(songState().title, format));
+   host.say(format === "cspz" ? "The project with its samples is downloading (.cspz)." : "The project is downloading (.csp).");
+ }
+-/** A new song from this one at its saved revision, opened at once. */
+-export async function saveAs(title: string, fetcher: typeof fetch = (i, n) => fetch(i, n)): Promise<void> {
++/** What Save as and Save use besides the song: the project routes, the browser's save dialog and the remembered files. */
++export interface FileDeps { api?: ProjectApi; picker?: SavePicker | undefined; store?: HandleStore; workspace?: Workspace }
++
++/**
++ * Save as, like FL: the browser's save dialog opens first (it needs this click), then the song is branched into a copy, opened,
++ * and written to the chosen file, which the copy remembers for Save. Without a dialog (not Chromium) or when it is cancelled,
++ * the copy lives in the library only, and the notice says so.
++ */
++export async function saveAs(title: string, fetcher: typeof fetch = (i, n) => fetch(i, n), deps: FileDeps = {}): Promise<void> {
+   const id = needSaved("Save as");
+   const name = title.trim();
+   if (!name) throw new Error("Give the new project a name.");
++  const picker = "picker" in deps ? deps.picker : savePicker();
++  let handle;
++  let cancelled = false;
++  if (picker) {
++    try { handle = await picker({ suggestedName: projectFileName(name), types: [{ description: "Creation Studio project", accept: { "application/zip": [".cspz"] } }] }); }
++    catch (e) { if (!isCancel(e)) throw e; cancelled = true; }
++  }
+   const res = await fetcher(`/api/songs/${encodeURIComponent(id)}/branch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ revision: songState().revision, title: name }) });
+   const body = await res.json().catch(() => ({})) as { id?: string; error?: string };
+   if (!res.ok || typeof body.id !== "string") throw new Error(body.error ?? `The studio server answered ${res.status}. Try again.`);
+   await session.openSong(body.id);
+   noteOpened(body.id, name);
+-  host.say(`Saved as ${name}. You are now editing the copy.`);
++  if (!handle) {
++    host.say(`Saved as ${name}. The copy is in the studio library, not in a file${picker ? (cancelled ? " (you cancelled the save dialog)" : "") : " (this browser has no save dialog)"}. Use File, Export, Collected project to get a file.`);
++    return;
++  }
++  const bytes = await (deps.api ?? projectApi).save(body.id, "cspz", deps.workspace ?? workspaceSnapshot());
++  await writeFile(handle, bytes);
++  await remember(body.id, handle, deps.store ?? handles);
++  host.say(`Saved ${handle.name}. You are now editing the copy: Save rewrites that file.`);
+ }
+-/** Save: the song autosaves, so this keeps a named version of it (Project, Versions) and says which. */
+-export async function saveVersion(api: ProjectApi = projectApi): Promise<void> {
++/** Save: the song autosaves, so this keeps a named version of it (Project, Versions) and, when the song remembers a file, rewrites that file. */
++export async function saveVersion(api: ProjectApi = projectApi, d: Omit<FileDeps, "api"> = {}): Promise<void> {
+   const id = needSaved("Save");
++  const handle = await recall(id, d.store ?? handles);
++  const allowed = handle ? await mayWrite(handle) : false; // the permission prompt needs this key press
+   const v = await api.saveVersion(id, "Saved from the File menu");
+-  host.say(`Saved. Revision ${v.revision} is kept in Project, Versions.`);
++  if (!handle) { host.say(`Saved. Revision ${v.revision} is kept in Project, Versions.`); return; }
++  if (!allowed) { host.say(`Revision ${v.revision} is kept in Project, Versions, but ${handle.name} was not rewritten: the browser did not give write permission. Use Save as to choose the file again.`, "fault"); return; }
++  await writeFile(handle, await api.save(id, "cspz", d.workspace ?? workspaceSnapshot()));
++  host.say(`Saved ${handle.name}. Revision ${v.revision} is kept in Project, Versions.`);
+ }
+ 
+ /** File, New from template: a new song from the template, opened at once. Refused in words while this song has unsaved edits. */
+diff --git a/apps/web/src/desk/mixer/meters.ts b/apps/web/src/desk/mixer/meters.ts
+index 2f7ed02..29998fd 100644
+--- a/apps/web/src/desk/mixer/meters.ts
++++ b/apps/web/src/desk/mixer/meters.ts
+@@ -1,4 +1,4 @@
+-import { useEffect, useState, type RefObject } from "react";
++import { useEffect, useMemo, useSyncExternalStore, type RefObject } from "react";
+ import { viewOf } from "@creation-studio/plugin-ui/kit";
+ import { sampleMeter, useAudio } from "../../pages/Synth/audio.ts";
+ import { readingOf, type MeterReading, type MeterSource, type PeakState } from "../../pages/Synth/meters.ts";
+@@ -44,20 +44,41 @@ export function createMeterLoop(sources: Sources, io: MeterLoopIO) {
+   };
+ }
+ 
++/** The latest reading per strip, outside React state: each meter subscribes to its own key, so a frame re-renders only
++ * the meters whose reading changed, never the mixer or its strips (Wave 3, the frame budget). */
++export type MeterStore = { get(key: string): MeterReading; subscribe(key: string, fn: () => void): () => void; push(readings: Record<string, MeterReading>): void };
++const same = (a: MeterReading, b: MeterReading) => a === b || (a !== undefined && b !== undefined && a.kind === b.kind && a.db === b.db && a.fill === b.fill && (a.kind !== "level" || (b.kind === "level" && a.clip === b.clip)));
++export function createMeterStore(): MeterStore {
++  let current: Record<string, MeterReading> = {};
++  const listeners = new Map<string, Set<() => void>>();
++  return {
++    get: (key) => current[key],
++    subscribe(key, fn) { const set = listeners.get(key) ?? new Set(); set.add(fn); listeners.set(key, set); return () => { set.delete(fn); }; },
++    push(readings) {
++      const prev = current; current = readings;
++      for (const [key, set] of listeners) if (!same(prev[key], readings[key])) for (const fn of set) fn();
++    },
++  };
++}
++export function useMeterReading(store: MeterStore, key: string): MeterReading {
++  const get = () => store.get(key);
++  return useSyncExternalStore((fn) => store.subscribe(key, fn), get, get);
++}
++
+ /** `host` is an element of the mixer, so frames and visibility follow the window it is drawn in (a detached window's popup). */
+-export function useMixerMeters(strips: Strip[], visible: boolean, host?: RefObject<Element | null>) {
++export function useMixerMeters(strips: Strip[], visible: boolean, host?: RefObject<Element | null>): MeterStore {
+   const ready = useAudio((s) => s.status === "ready");
+-  const [readings, setReadings] = useState<Record<string, MeterReading>>({});
++  const store = useMemo(createMeterStore, []);
+   // Sources stay the same across fader and slot edits; changing topology rebuilds the subscription.
+   const key = JSON.stringify(strips.map((s) => ({ key: s.key, source: { kind: "strip", target: stripTarget(s.owner, "gainDb") } })));
+   useEffect(() => {
+-    if (!visible || !ready) { setReadings({}); return; }
++    if (!visible || !ready) { store.push({}); return; }
+     const view = viewOf(host?.current), doc = view.document;
+-    const loop = createMeterLoop(JSON.parse(key) as Sources, { request: (fn) => view.requestAnimationFrame(fn), cancel: (id) => view.cancelAnimationFrame(id), sample: sampleMeter, push: setReadings });
++    const loop = createMeterLoop(JSON.parse(key) as Sources, { request: (fn) => view.requestAnimationFrame(fn), cancel: (id) => view.cancelAnimationFrame(id), sample: sampleMeter, push: store.push });
+     const update = () => loop.setActive(doc.visibilityState === "visible");
+     doc.addEventListener("visibilitychange", update);
+     update();
+     return () => { doc.removeEventListener("visibilitychange", update); loop.setActive(false); };
+-  }, [key, visible, ready]);
+-  return readings;
++  }, [key, visible, ready, store]);
++  return store;
+ }
+diff --git a/apps/web/src/desk/performance/controller.ts b/apps/web/src/desk/performance/controller.ts
+index 51e44f8..33c394f 100644
+--- a/apps/web/src/desk/performance/controller.ts
++++ b/apps/web/src/desk/performance/controller.ts
+@@ -482,7 +482,8 @@ function tick() {
+     }
+   }
+   for (const [key, run] of rides) if (run.ride.flush(performance.now())) { run.dispose(); rides.delete(key); }
+-  if (!rides.size) useMidiLearn.setState({ previews: {} });
++  // Only when something is shown: a fresh {} every 25 ms woke every knob and fader that reads a preview (Wave 3, the frame budget).
++  if (!rides.size && Object.keys(useMidiLearn.getState().previews).length) useMidiLearn.setState({ previews: {} });
+   rememberControllerValues(performance.now());
+ }
+ /** One desk mount owns all listeners, and releases every note on exit or focus loss. */
+diff --git a/apps/web/src/desk/registry.ts b/apps/web/src/desk/registry.ts
+index 8ac1391..d59cdc3 100644
+--- a/apps/web/src/desk/registry.ts
++++ b/apps/web/src/desk/registry.ts
+@@ -34,7 +34,7 @@ export const WINDOWS: readonly WindowDef[] = [
+   { type: "journeys", title: "Journeys", multi: false, size: { w: 780, h: 520 }, command: "window.journeys", wraps: [], stage: "DK5", status: "built" },
+   { type: "findings", title: "Findings", multi: false, size: { w: 980, h: 640 }, command: "window.findings", wraps: [], stage: "DK5", status: "built" },
+   { type: "copilot", title: "Copilot", multi: false, size: { w: 620, h: 600 }, command: "window.copilot", wraps: [], stage: "DK4", status: "built" },
+-  { type: "playlist", title: "Playlist", multi: false, size: { w: 1200, h: 520 }, command: "window.playlist", wraps: ["parts/PlaylistView.tsx", "parts/StemsSheet.tsx", "parts/AutoClip.tsx", "parts/ClipPopover.tsx"], stage: "DK3", status: "built" },
++  { type: "playlist", title: "Playlist", multi: false, size: { w: 1200, h: 520 }, command: "window.playlist", wraps: ["parts/PlaylistView.tsx", "parts/StemsSheet.tsx", "parts/AutoClip.tsx", "parts/ClipPopover.tsx", "parts/PlaylistBlock.tsx"], stage: "DK3", status: "built" },
+   { type: "roll", title: "Piano roll", multi: true, size: { w: 1100, h: 560 }, command: "window.roll", wraps: ["parts/RollView.tsx", "parts/RollGrid.tsx"], stage: "DK3", status: "built" },
+   { type: "steps", title: "Step sequencer", multi: true, size: { w: 900, h: 420 }, command: "window.steps", wraps: ["parts/DrumRoll.tsx"], stage: "DK3", status: "built" },
+   { type: "rack", title: "Channel rack", multi: false, size: { w: 760, h: 520 }, command: "window.rack", wraps: ["parts/RackView.tsx", "parts/AddTrackSheet.tsx"], stage: "DK3", status: "built" },
+diff --git a/apps/web/src/desk/state.ts b/apps/web/src/desk/state.ts
+index 142372a..92a32e6 100644
+--- a/apps/web/src/desk/state.ts
++++ b/apps/web/src/desk/state.ts
+@@ -45,6 +45,7 @@ export const STATE: readonly StateEntry[] = [
+   { name: "useModules", file: "modules.ts", owner: "cache", saved: "none", onProjectSwitch: "keep", note: "Module descriptors. Becomes the ModuleSpec cache (schema/spec.ts) in DK1e." },
+   { name: "useSamples", file: "samples.ts", owner: "cache", saved: "none", onProjectSwitch: "reload", note: "Sample peaks and the missing list; the missing list feeds the Missing media dialog (DK2 A)." },
+   { name: "useSounds", file: "sounds.ts", owner: "cache", saved: "none", onProjectSwitch: "keep", note: "The Sound list (factory and user)." },
++  { name: "useFileNames", file: "filehandle.ts", owner: "prefs", saved: "browser", onProjectSwitch: "keep", note: "The file each song was saved to (Save as through the browser dialog); the handles live in IndexedDB, the names here for the title bar. Never in the song." },
+   { name: "usePresetPrefs", file: "sounds.ts", owner: "prefs", saved: "browser", onProjectSwitch: "keep", note: "Open instruments on their presets." },
+   { name: "useRoll", file: "rollui.ts", owner: "window", saved: "browser", onProjectSwitch: "reset", instanceKey: "piano roll window id", note: "Pattern, channel, zoom and scroll. The drum roll shares its pattern today; on the desk each window has its own, with a shared selection only when linked." },
+   { name: "useDroll", file: "drollui.ts", owner: "window", saved: "browser", onProjectSwitch: "reset", instanceKey: "step sequencer window id", note: "Step view memory." },
+diff --git a/apps/web/src/desk/verbs.ts b/apps/web/src/desk/verbs.ts
+index 3e68b68..72279e4 100644
+--- a/apps/web/src/desk/verbs.ts
++++ b/apps/web/src/desk/verbs.ts
+@@ -42,6 +42,7 @@ export const DESK_VERBS: readonly DeskVerb[] = [
+   { id: "clip.unique", label: "Make unique", menu: "Edit", sub: "Clip" },
+   { id: "clip.duplicate", label: "Duplicate", menu: "Edit", sub: "Clip", keys: "Ctrl+B", scope: "editor" },
+   { id: "clip.split-by-channel", label: "Split by track", menu: "Edit", sub: "Clip" },
++  { id: "clip.split-repeats", label: "Split into repeats", menu: "Edit", sub: "Clip" },
+   { id: "clip.rename", label: "Rename…", menu: "Edit", sub: "Clip", keys: "F2", scope: "editor" },
+   { id: "clip.colour", label: "Colour", menu: "Edit", sub: "Clip" },
+   { id: "clip.mute", label: "Mute clip", menu: "Edit", sub: "Clip" },
+@@ -102,7 +103,7 @@ export const DESK_VERBS: readonly DeskVerb[] = [
+ 
+ /** The verbs each object kind offers, in menu order. Window commands (registry `COMMANDS`) may appear too. */
+ export const OBJECT_VERBS: Record<DeskObjectKind, readonly string[]> = {
+-  clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.bake-tempo", "clip.properties", "clip.fades-reset", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
++  clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.split-repeats", "clip.bake-tempo", "clip.properties", "clip.fades-reset", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
+   lane: ["lane.open-instrument", "lane.new-clip", "lane.home", "lane.mute", "lane.rename", "lane.add-below", "lane.delete"],
+   note: ["note.quantize", "note.mute", "note.delete", "edit.cut", "edit.copy", "edit.paste"],
+   knob: ["param.link", "param.modulate", "param.automate", "param.reset", "param.type", "param.ask"],
+diff --git a/apps/web/src/desk/windows/mixer.tsx b/apps/web/src/desk/windows/mixer.tsx
+index 31aee20..a1b8d7f 100644
+--- a/apps/web/src/desk/windows/mixer.tsx
++++ b/apps/web/src/desk/windows/mixer.tsx
+@@ -22,7 +22,7 @@ import { dbText, type MeterReading } from "../../pages/Synth/meters.ts";
+ import type { Owner } from "../../pages/Synth/fx.ts";
+ import { ReductionPlace } from "../../pages/Synth/parts/FxControls.tsx";
+ import { isKeyedComp } from "../../pages/Synth/fx.ts";
+-import { useMixerMeters } from "../mixer/meters.ts";
++import { useMeterReading, useMixerMeters, type MeterStore } from "../mixer/meters.ts";
+ import { mixerStrips, insertList, outputChoices, sendChoices, keyChoices, planAction, planDrop, stripTarget, sendTarget, mixLiveWrites, liveSendValue, removeBusNotice, type MixerAction, type Strip, type CommandPlan } from "../mixer/model.ts";
+ import { FitLamp } from "../../pages/Synth/parts/FitLamp.tsx";
+ import "../mixer/mixer.css";
+@@ -54,8 +54,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
+   const [menu, setMenu] = useState<Menu>();
+   const [problem, setProblem] = useState<string>();
+   const frame = useRef<HTMLElement>(null);
+-  const readings = useMixerMeters(strips, visible && !matrix, frame);
+-  const guardReduction = useAudio((s) => s.guardReduction);
++  const meters = useMixerMeters(strips, visible && !matrix, frame);
+   const execute = (plan: CommandPlan, label: string) => {
+     if (plan.problem) { setProblem(plan.problem); return false; }
+     if (!plan.commands.length) { setProblem(undefined); return true; }
+@@ -77,7 +76,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
+       <button type="button" onClick={() => show({ type: "bus", kind: "return" })}>New return</button><button type="button" onClick={() => show({ type: "bus", kind: "group" })}>New group</button>
+     </header>
+     {matrix ? <SendMatrix song={song} strips={strips} run={run} /> : <div className="desk-mixer-strips" aria-label="Mixer strips">
+-      {strips.map((strip) => <MixerStrip key={strip.key} song={song} strip={strip} selected={selected.key === strip.key} reading={readings[strip.key]} guardReduction={guardReduction} run={run} show={show} drop={drop} pick={() => pickStrip(strip)} />)}
++      {strips.map((strip) => <MixerStrip key={strip.key} song={song} strip={strip} selected={selected.key === strip.key} meters={meters} run={run} show={show} drop={drop} pick={() => pickStrip(strip)} />)}
+     </div>}
+     <MixerDetails song={song} strip={selected} run={run} show={show} drop={drop} />
+     <div className={`desk-mixer-status${problem ? " is-problem" : ""}`} role={problem ? "alert" : "status"}>{problem ?? "Drag slots onto a wire to move. Hold Ctrl or Alt to copy. Click a slot to open its plugin."}</div>
+@@ -85,7 +84,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
+   </section>;
+ }
+ 
+-function MixerStrip({ song, strip, selected, reading, guardReduction, run, show, drop, pick }: { song: Song; strip: Strip; selected: boolean; reading: MeterReading; guardReduction: number; run: Run; show: (m: Menu) => void; drop: Drop; pick: () => void }) {
++function MixerStrip({ song, strip, selected, meters, run, show, drop, pick }: { song: Song; strip: Strip; selected: boolean; meters: MeterStore; run: Run; show: (m: Menu) => void; drop: Drop; pick: () => void }) {
+   const volumePreview = useControllerPreview({ kind: "strip", owner: strip.id, param: "volDb" });
+   const panPreview = useControllerPreview({ kind: "strip", owner: strip.id, param: "pan" });
+   const silenced = strip.mute || (strip.kind === "channel" && song.channels.some((c) => c.solo) && !strip.solo);
+@@ -93,12 +92,12 @@ function MixerStrip({ song, strip, selected, reading, guardReduction, run, show,
+     <button type="button" className="desk-mixer-name" aria-pressed={selected} onClick={pick}>{strip.name}</button>
+     {strip.kind === "channel" && <><button type="button" aria-label={`${strip.name} track menu`} onClick={() => show({ type: "channel", id: strip.id })}>Track menu</button><FreezeLine channel={strip.id} /></>}
+     <span className="desk-mixer-kind">{strip.source ? `Pad ${strip.source.pad}` : strip.kind === "channel" ? "Channel" : strip.kind === "master" ? "Main output" : `${strip.kind === "return" ? "Return" : "Group"} bus`}</span>
+-    {strip.kind === "master" && <GuardLight reduction={guardReduction ?? 0} />}
++    {strip.kind === "master" && <GuardLight />}
+     {strip.kind === "channel" && !strip.source && <FitLamp channelId={strip.id} ctl={`desk.mixer.${strip.key}.fit`} />}
+     <div className={`desk-mixer-level${silenced ? " is-muted" : ""}`}>
+       <div data-port={stripAnchor(strip.owner, "volDb")}><Fader sagId={sagIds.strip(ownerKey(strip.owner), "volDb")} journeyTarget={{ kind: "strip", owner: strip.id, param: "volDb" }} ctl={`desk.mixer.${strip.key}.volume`} label={`${strip.name} volume`} cap={strip.colour} height={124} value={volumePreview ?? strip.volDb} spec={VOLUME_DB} onTouch={(on) => { if (on) touchTarget({ kind: "strip", owner: strip.id, param: "volDb" }, `${strip.name} volume`); setTouched(on); }} onChange={(v) => { for (const write of mixLiveWrites(synthStore.getState().song, strip.owner, "gainDb", v)) liveParam(write.target, write.value); }} onCommit={(v) => run({ type: "mix", owner: strip.owner, patch: { volDb: v } }, `${strip.name} volume`)} /></div>
+       <div className="desk-mixer-level-side">
+-        <div data-port={sourceAnchor({ kind: "meter", channel: strip.id, ref: "level" })}><PeakMeter name={strip.name} reading={reading} /></div>
++        <div data-port={sourceAnchor({ kind: "meter", channel: strip.id, ref: "level" })}><PeakMeter name={strip.name} meters={meters} id={strip.key} /></div>
+         <div data-port={stripAnchor(strip.owner, "pan")}><Knob sagId={sagIds.strip(ownerKey(strip.owner), "pan")} journeyTarget={{ kind: "strip", owner: strip.id, param: "pan" }} ctl={`desk.mixer.${strip.key}.pan`} label={`${strip.name} pan`} size="sm" value={panPreview ?? strip.pan} spec={PAN} onTouch={(on) => { if (on) touchTarget({ kind: "strip", owner: strip.id, param: "pan" }, `${strip.name} pan`); setTouched(on); }} onChange={(v) => liveParam(stripTarget(strip.owner, "pan"), v)} onCommit={(v) => run({ type: "mix", owner: strip.owner, patch: { pan: v } }, `${strip.name} pan`)} /></div>
+         <div className="desk-mixer-latches"><button type="button" data-sag-id={sagIds.strip(ownerKey(strip.owner), "mute")} aria-label={`Mute ${strip.name}`} aria-pressed={strip.mute} onClick={() => run({ type: "mix", owner: strip.owner, patch: { mute: !strip.mute } }, `${strip.name} mute`)}>Mute</button>
+           {strip.kind === "channel" && <button type="button" data-sag-id={sagIds.strip(ownerKey(strip.owner), "solo")} aria-label={`Solo ${strip.name}`} aria-pressed={!!strip.solo} onClick={() => run({ type: "mix", owner: strip.owner, patch: { solo: !strip.solo } }, `${strip.name} solo`)}>Solo</button>}</div>
+@@ -127,12 +126,13 @@ function MixerStrip({ song, strip, selected, reading, guardReduction, run, show,
+   </article>;
+ }
+ 
+-function GuardLight({ reduction }: { reduction: number }) {
+-  const active = reduction > 0.00001;
++function GuardLight() {
++  const active = useAudio((s) => s.guardActive);
+   return <span className={`desk-mixer-guard${active ? " is-reducing" : ""}`} role="status" aria-label={active ? "Output true-peak guard reducing" : "Output true-peak guard ready"} title={active ? "Output true-peak guard is reducing" : "Output true-peak guard ready"}><i aria-hidden="true" />Guard</span>;
+ }
+ 
+-function PeakMeter({ name, reading }: { name: string; reading: MeterReading }) {
++function PeakMeter({ name, meters, id }: { name: string; meters: MeterStore; id: string }) {
++  const reading = useMeterReading(meters, id);
+   return <div className="desk-mixer-meter" role="meter" aria-label={`${name} peak`} aria-valuemin={-120} aria-valuemax={12} aria-valuenow={reading?.db} aria-valuetext={reading ? `${dbText(reading.db)}${reading.kind === "level" && reading.clip ? ", clipping" : ""}` : "No reading"}>
+     <div className={`desk-mixer-meter-bar${reading?.kind === "level" && reading.clip ? " is-clipping" : ""}`}><i style={{ height: `${(reading?.fill ?? 0) * 100}%` }} /></div><span>{dbText(reading?.db)}</span>
+   </div>;
+diff --git a/apps/web/src/pages/Synth/audio.ts b/apps/web/src/pages/Synth/audio.ts
+index c5ac01e..0af67f4 100644
+--- a/apps/web/src/pages/Synth/audio.ts
++++ b/apps/web/src/pages/Synth/audio.ts
+@@ -45,8 +45,8 @@ export type AudioState = {
+   engineErrors: string[];
+   wakeLock: "off" | "held" | "unsupported" | "failed";
+   sampleRate: number | undefined;
+-  /** Linear reduction reported by the audible true-peak guard at meter rate. */
+-  guardReduction: number;
++  /** Whether the audible true-peak guard is reducing right now. */
++  guardActive: boolean;
+ };
+ 
+ export const useAudio = create<AudioState>()(() => ({
+@@ -58,10 +58,15 @@ export const useAudio = create<AudioState>()(() => ({
+   engineErrors: [],
+   wakeLock: "off",
+   sampleRate: undefined,
+-  guardReduction: 0,
++  guardActive: false,
+ }));
+ const set = (patch: Partial<AudioState>) => useAudio.setState(patch);
+ 
++/** Apply the output guard's edge-triggered state without waking audio subscribers for duplicate messages. */
++export function setGuardActive(active: boolean) {
++  if (useAudio.getState().guardActive !== active) set({ guardActive: active });
++}
++
+ /** How long the engine may take to start before we call it failed. */
+ const START_TIMEOUT_MS = 20_000;
+ const STATUS_POLL_MS = 250;
+@@ -328,7 +333,7 @@ export async function startAudio(): Promise<boolean> {
+     // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
+     void c.resume().catch(() => undefined);
+     const song = synthStore.getState().song;
+-    const t = await withTimeout(createTransport(c, song, { engineControls: true, ...(desktop ? { monitorAheadMs: 10 } : {}), runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => { director.event("engine", "Live disarm", false, reason); setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }); }, onGuardReduction: (guardReduction) => set({ guardReduction }) }), START_TIMEOUT_MS, "starting the sound engine");
++    const t = await withTimeout(createTransport(c, song, { engineControls: true, ...(desktop ? { monitorAheadMs: 10 } : {}), runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => { director.event("engine", "Live disarm", false, reason); setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }); }, onGuardActive: setGuardActive }), START_TIMEOUT_MS, "starting the sound engine");
+     if (mine !== generation) {
+       // The tab was closed while the engine loaded.
+       t.destroy();
+@@ -358,7 +363,7 @@ export async function startAudio(): Promise<boolean> {
+     if (latest !== song) syncEngine(latest);
+     statusTimer = window.setInterval(statusTick, STATUS_POLL_MS);
+     document.addEventListener("visibilitychange", onVisible);
+-    set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [], guardReduction: 0 });
++    set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [], guardActive: false });
+     announceTransport();
+     director.event("engine", "Started", true, `${c.sampleRate} Hz, context ${c.state}`);
+     void syncArm(); // a view that wanted a channel armed before the audio started gets it now
+@@ -402,7 +407,7 @@ export function disposeAudio() {
+   announceTransport();
+   slots = new Map();
+   touching = 0;
+-  set({ status: "off", issue: undefined, playing: false, underruns: 0, acked: 0, engineErrors: [], wakeLock: "off", sampleRate: undefined, guardReduction: 0 });
++  set({ status: "off", issue: undefined, playing: false, underruns: 0, acked: 0, engineErrors: [], wakeLock: "off", sampleRate: undefined, guardActive: false });
+   setLive({ armed: null, overruns: 0, disarms: 0 });
+ }
+ 
+diff --git a/apps/web/src/pages/Synth/droll.ts b/apps/web/src/pages/Synth/droll.ts
+index 84a368a..96c43f4 100644
+--- a/apps/web/src/pages/Synth/droll.ts
++++ b/apps/web/src/pages/Synth/droll.ts
+@@ -47,6 +47,20 @@ export function rowPitch(row: DrumRow, channelNotes: readonly Note[]): number {
+ /** The notes of a channel that belong to a row: all of the kick channel's, or the drums channel's at the pad's pitch. */
+ export const rowNotes = (row: DrumRow, channelNotes: readonly Note[]): Note[] => (row.kind === "kick" ? [...channelNotes] : channelNotes.filter((n) => n.pitch === row.pitch));
+ 
++/** A row's notes by their grid step. The grid builds this once per row, then each cell only looks up its hits. */
++export function indexRowNotes(row: DrumRow, channelNotes: readonly Note[], stepBeats: number): Map<number, Note[]> {
++  const indexed = new Map<number, Note[]>();
++  for (const note of rowNotes(row, channelNotes)) {
++    const step = Math.floor((note.start + TICK / 2) / stepBeats);
++    const hits = indexed.get(step);
++    if (hits) hits.push(note);
++    else indexed.set(step, [note]);
++  }
++  return indexed;
++}
++
++export const stepState = (notes: readonly Note[]): StepState => (notes.length === 0 ? "off" : notes.some((n) => n.accent) ? "accent" : "on");
++
+ /** The notes of a row in one step's window [step × stepBeats, (step + 1) × stepBeats). */
+ export function cellNotes(row: DrumRow, channelNotes: readonly Note[], step: number, stepBeats: number): Note[] {
+   const from = step * stepBeats - TICK / 2, to = (step + 1) * stepBeats - TICK / 2;
+@@ -54,8 +68,7 @@ export function cellNotes(row: DrumRow, channelNotes: readonly Note[], step: num
+ }
+ 
+ export function cellState(row: DrumRow, channelNotes: readonly Note[], step: number, stepBeats: number): StepState {
+-  const ns = cellNotes(row, channelNotes, step, stepBeats);
+-  return ns.length === 0 ? "off" : ns.some((n) => n.accent) ? "accent" : "on";
++  return stepState(cellNotes(row, channelNotes, step, stepBeats));
+ }
+ 
+ /** How many steps a pattern has at a step length (a partial last step does not count). */
+diff --git a/apps/web/src/pages/Synth/filehandle.ts b/apps/web/src/pages/Synth/filehandle.ts
+new file mode 100644
+index 0000000..088c802
+--- /dev/null
++++ b/apps/web/src/pages/Synth/filehandle.ts
+@@ -0,0 +1,84 @@
++// The file a song was saved to (FL's model): Save as picks a file through the browser's save dialog, the song remembers
++// that file's handle, and Save rewrites it. Handles live in IndexedDB per song id (they survive reloads); the names live
++// in a small store so the title bar can show them. A handle needs a user gesture to write again, so the permission
++// request runs inside the key press or click.
++import { create } from "zustand";
++
++/** The parts of the File System Access API this file uses (Chromium only; typed here because lib.dom does not carry it). */
++export interface WritableFile { write(data: Blob): Promise<void>; close(): Promise<void> }
++export interface FileHandle {
++  readonly name: string;
++  createWritable(): Promise<WritableFile>;
++  queryPermission(descriptor: { mode: "readwrite" }): Promise<PermissionState>;
++  requestPermission(descriptor: { mode: "readwrite" }): Promise<PermissionState>;
++}
++export type SavePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileHandle>;
++
++/** A filename the OS accepts: no path or reserved characters, no control characters, no leading dots, at most 80 characters. */
++export function safeFileName(title: string): string {
++  // eslint-disable-next-line no-control-regex
++  const cleaned = title.replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "").replace(/[. ]+$/, "").slice(0, 80).trim();
++  return cleaned || "project";
++}
++export const projectFileName = (title: string, format: "csp" | "cspz" = "cspz") => `${safeFileName(title)}.${format}`;
++
++export interface HandleStore { get(id: string): Promise<FileHandle | undefined>; set(id: string, handle: FileHandle): Promise<void> }
++
++const DB = "creation-studio-files", STORE = "handles";
++/** Handles in their own IndexedDB database (the journal's database is versioned separately). */
++export function indexedDbHandles(factory: IDBFactory | undefined = globalThis.indexedDB): HandleStore {
++  let opening: Promise<IDBDatabase> | undefined;
++  const db = () => opening ??= new Promise((resolve, reject) => {
++    if (!factory) { reject(new Error("Browser storage is unavailable, so the file cannot be remembered.")); return; }
++    const req = factory.open(DB, 1);
++    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
++    req.onerror = () => reject(req.error);
++    req.onsuccess = () => resolve(req.result);
++  });
++  const run = async <T>(mode: IDBTransactionMode, make: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
++    const tx = (await db()).transaction(STORE, mode);
++    const request = make(tx.objectStore(STORE));
++    return new Promise<T>((resolve, reject) => { tx.oncomplete = () => resolve(request.result); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
++  };
++  return {
++    get: (id) => run("readonly", (s) => s.get(id) as IDBRequest<FileHandle | undefined>),
++    set: async (id, handle) => { await run("readwrite", (s) => s.put(handle, id)); },
++  };
++}
++export const handles: HandleStore = indexedDbHandles();
++
++/** The remembered file names by song id, for the title bar. */
++export const useFileNames = create<{ names: Readonly<Record<string, string>>; set(id: string, name: string): void }>((set) => ({
++  names: {},
++  set: (id, name) => set((s) => ({ names: { ...s.names, [id]: name } })),
++}));
++export const useFileName = (songId: string | undefined): string | undefined => useFileNames((s) => songId === undefined ? undefined : s.names[songId]);
++
++/** The browser's save dialog, or undefined where there is none (Firefox, Safari, a phone). Call it first inside a click. */
++export function savePicker(win: { showSaveFilePicker?: SavePicker } = globalThis as { showSaveFilePicker?: SavePicker }): SavePicker | undefined {
++  return win.showSaveFilePicker?.bind(win);
++}
++export const isCancel = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
++
++export async function remember(id: string, handle: FileHandle, store: HandleStore = handles): Promise<void> {
++  await store.set(id, handle);
++  useFileNames.getState().set(id, handle.name);
++}
++/** Load the remembered file's name for a song into the title bar. A missing or unreadable store means no file name. */
++export async function recall(id: string, store: HandleStore = handles): Promise<FileHandle | undefined> {
++  const handle = await store.get(id);
++  if (handle) useFileNames.getState().set(id, handle.name);
++  return handle;
++}
++
++export async function writeFile(handle: FileHandle, blob: Blob): Promise<void> {
++  const out = await handle.createWritable();
++  await out.write(blob);
++  await out.close();
++}
++/** Whether the handle may be written: asks the user when it must. Inside a key press or click. */
++export async function mayWrite(handle: FileHandle): Promise<boolean> {
++  const mode = { mode: "readwrite" } as const;
++  if (await handle.queryPermission(mode) === "granted") return true;
++  return await handle.requestPermission(mode) === "granted";
++}
+diff --git a/apps/web/src/pages/Synth/oracle.ts b/apps/web/src/pages/Synth/oracle.ts
+index 0ad3c12..b8e650d 100644
+--- a/apps/web/src/pages/Synth/oracle.ts
++++ b/apps/web/src/pages/Synth/oracle.ts
+@@ -19,7 +19,7 @@ const noteOf = (cell: Oracle["cells"][number]): string | undefined => {
+ export function gridView(o: Oracle): OracleGridView {
+   const cells: OracleCellView[] = o.cells.map((c) => {
+     const note = noteOf(c), bars = c.recipe?.bars ?? (c.lengthBeats ? c.lengthBeats / 4 : undefined);
+-    return { id: c.id, row: c.row, col: c.col, status: c.status, view: c.view, hasStems: c.stems !== undefined, ...(note ? { note } : {}), ...(c.error ? { error: c.error } : {}), ...(bars ? { bars } : {}) };
++    return { id: c.id, row: c.row, col: c.col, status: c.status, view: c.view, hasStems: c.stems !== undefined, ...(note ? { note } : {}), ...(c.error ? { error: c.error } : {}), ...(bars ? { bars } : {}), ...(c.gate?.bpm == null ? {} : { bpm: c.gate.bpm }), ...(c.gate?.key == null ? {} : { key: c.gate.key }) };
+   });
+   return {
+     rows: o.rows.map((r) => ({ id: r.id, name: r.name, role: r.role })),
+@@ -132,9 +132,11 @@ export type OracleSession = {
+   arm(channel: string, armed: boolean): boolean | Promise<boolean>;
+   /** The Warm up button: fill the grid (see `planWarmUp` in oracleplan.ts). */
+   warmUp(channel: string): boolean | Promise<boolean>;
++  /** Generate the selected cell again with local ACE, never a paid provider. */
++  reroll(channel: string, cell: string): boolean | Promise<boolean>;
+ };
+ export const NO_ORACLE_SESSION: OracleSession = {
+-  launch: () => false, stop: () => false, scene: () => false, keys: () => false, arm: () => false, warmUp: () => false,
++  launch: () => false, stop: () => false, scene: () => false, keys: () => false, arm: () => false, warmUp: () => false, reroll: () => false,
+ };
+ let session: OracleSession = NO_ORACLE_SESSION;
+ /** The current session (the typed no-op defaults until the engine lane sets one). */
+@@ -145,6 +147,7 @@ export const oracleSession: OracleSession = {
+   keys: (c, cell) => session.keys(c, cell),
+   arm: (c, armed) => session.arm(c, armed),
+   warmUp: (c) => session.warmUp(c),
++  reroll: (c, cell) => session.reroll(c, cell),
+ };
+ /** The engine lane installs its implementation here; pass nothing to go back to the defaults. Returns the previous one. */
+ export function setOracleSession(impl: Partial<OracleSession> = {}): OracleSession {
+diff --git a/apps/web/src/pages/Synth/oracleApi.ts b/apps/web/src/pages/Synth/oracleApi.ts
+index f328605..2d417cb 100644
+--- a/apps/web/src/pages/Synth/oracleApi.ts
++++ b/apps/web/src/pages/Synth/oracleApi.ts
+@@ -1,4 +1,4 @@
+-// Oracle pipeline ids are not GPU broker ids. Only terminal, validated cells enter the song.
++// Oracle pipeline ids are not GPU broker ids. Progress updates only change status; terminal audio is schema-validated.
+ import { bpmAt, OracleCell, type OracleRecipe } from "@creation-studio/synth";
+ import { oracleConformStale } from "@creation-studio/analysis/gate";
+ import type { ExportFetch } from "./exportApi.ts";
+@@ -63,6 +63,8 @@ export function createOracleApi(opts: { store?: SynthStore; fetch?: ExportFetch;
+             return;
+           }
+           if (!["queued", "waiting", "loading", "running"].includes(String(job.status))) throw new Error("The Oracle job has an unknown status.");
++          const status = job.status === "loading" || job.status === "running" ? "generating" : "queued";
++          if (current(request)?.status !== status) write(request, { status });
+         }
+       };
+       const run = async () => {
+diff --git a/apps/web/src/pages/Synth/oraclereroll.ts b/apps/web/src/pages/Synth/oraclereroll.ts
+new file mode 100644
+index 0000000..b0035b6
+--- /dev/null
++++ b/apps/web/src/pages/Synth/oraclereroll.ts
+@@ -0,0 +1,50 @@
++// A deliberate re-roll always asks local ACE. The existing POST pipeline owns generation and measured admission.
++import { bpmAt, type Command, type Song } from "@creation-studio/synth";
++import { oracleApi, type OracleApi, type OracleRequestCell, type OracleSubmission } from "./oracleApi.ts";
++import { DEFAULT_BARS, ROLE_PROMPTS } from "./oracleplan.ts";
++import { synthStore, type SynthStore } from "./store.ts";
++
++export function planOracleReroll(song: Song, channel: string, id: string, seed = Math.floor(Math.random() * 2_000_000_000)): { cell: OracleRequestCell; commands: Command[] } | undefined {
++  const grid = song.oracle.find((o) => o.id === channel), cell = grid?.cells.find((c) => c.id === id), row = grid?.rows.find((r) => r.id === cell?.row);
++  if (!grid || !cell || !row || cell.status === "queued" || cell.status === "generating") return undefined;
++  const base = cell.recipe, source = base?.task === "cover" ? base.source : undefined;
++  const request: OracleRequestCell = { id: cell.id, row: cell.row, col: cell.col, oneShot: cell.oneShot, recipe: {
++    engine: "ace-turbo", task: source ? "cover" : "text2music", prompt: base?.prompt || row.prompt.trim() || ROLE_PROMPTS[row.role],
++    knobs: { ...(base?.knobs ?? {}) }, seed: base?.seed === undefined ? seed : (base.seed + 1) % 2_000_000_000,
++    bars: base?.bars ?? DEFAULT_BARS, bpm: bpmAt(song.tempo, 0), ...(song.key ? { key: { tonic: song.key.tonic, mode: song.key.mode } } : {}), ...(source ? { source } : {}),
++  } };
++  // Replace the complete cell atomically: removes old audio, stems, gate, job and failure fields, and gives undo an exact snapshot over JSON.
++  const coll = `oracle/${channel}/cells`;
++  return { cell: request, commands: [{ op: "remove", coll, id }, { op: "add", coll, index: grid.cells.indexOf(cell), item: { ...request, status: "queued", view: "full" } }] };
++}
++
++export function createOracleReroll(opts: { store?: SynthStore; api?: OracleApi; beforeSubmit(song: string): Promise<void> }) {
++  const store = opts.store ?? synthStore, api = opts.api ?? oracleApi;
++  const flights = new Map<string, { batch?: OracleSubmission }>();
++  return async (channel: string, id: string): Promise<boolean> => {
++    const key = `${channel}/${id}`;
++    if (flights.has(key)) return false;
++    const song = store.getState().song, plan = planOracleReroll(song, channel, id);
++    if (!plan || !store.getState().edit("Oracle re-roll", plan.commands)) return false;
++    const flight: { batch?: OracleSubmission } = {};
++    flights.set(key, flight);
++    const current = () => {
++      const s = store.getState().song, cell = s.oracle.find((o) => o.id === channel)?.cells.find((c) => c.id === id);
++      return s.id === song.id && cell?.status === "queued" && JSON.stringify(cell.recipe) === JSON.stringify(plan.cell.recipe);
++    };
++    const off = store.subscribe(() => {
++      if (store.getState().song.id !== song.id || !store.getState().song.oracle.some((o) => o.id === channel && o.cells.some((c) => c.id === id && JSON.stringify(c.recipe) === JSON.stringify(plan.cell.recipe)))) flight.batch?.cancel();
++    });
++    try {
++      await opts.beforeSubmit(song.id);
++      if (!current()) return false;
++      flight.batch = api.submit(song.id, channel, [plan.cell], "interactive");
++      await flight.batch.done;
++      const ready = store.getState().song.oracle.find((o) => o.id === channel)?.cells.find((c) => c.id === id);
++      return store.getState().song.id === song.id && ready?.status === "ready" && JSON.stringify(ready.recipe) === JSON.stringify(plan.cell.recipe);
++    } catch (e) {
++      if (current()) store.getState().commitQuiet("Oracle re-roll failed", [{ op: "update", coll: `oracle/${channel}/cells`, id, patch: { status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 500) } }]);
++      throw e;
++    } finally { off(); flights.delete(key); }
++  };
++}
+diff --git a/apps/web/src/pages/Synth/parts/AutoClip.tsx b/apps/web/src/pages/Synth/parts/AutoClip.tsx
+index e8ed242..62e5551 100644
+--- a/apps/web/src/pages/Synth/parts/AutoClip.tsx
++++ b/apps/web/src/pages/Synth/parts/AutoClip.tsx
+@@ -1,4 +1,4 @@
+-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
++import { memo, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+ import { type Shape, type ShapePoint } from "@creation-studio/synth";
+ import { clipEnvelope, editPoints, hitClip, localBeat, strokePoints, valueAtY, visiblePoints, type ClipClock, type ClipHit } from "../autoclip.ts";
+ import { modMini } from "../playlist.ts";
+@@ -24,7 +24,7 @@ type Props = {
+   commit: (label: string, commands: Command[]) => void;
+ };
+ /** The body edits automation; the title and right-edge grip still arrange the clip. Drafts never enter undo. */
+-export function AutoClip(o: Props) {
++export const AutoClip = memo(function AutoClip(o: Props) {
+   const layer = o.shape.layers.find((l) => !l.muted) ?? o.shape.layers[0];
+   const [draft, setDraft] = useState<ShapePoint[]>();
+   const [menu, setMenu] = useState<ClipHit>();
+@@ -120,4 +120,4 @@ export function AutoClip(o: Props) {
+     </svg>
+     <ContextSheet open={!!menu} onClose={() => setMenu(undefined)} ctl="playlist.automation.point" title="Automation segment" items={items} />
+   </>;
+-}
++});
+diff --git a/apps/web/src/pages/Synth/parts/ClipPopover.tsx b/apps/web/src/pages/Synth/parts/ClipPopover.tsx
+index 36d36a4..4de5b50 100644
+--- a/apps/web/src/pages/Synth/parts/ClipPopover.tsx
++++ b/apps/web/src/pages/Synth/parts/ClipPopover.tsx
+@@ -60,6 +60,8 @@ export function ClipPopover({ song, lane, block: id, anchor, onClose, edit, onBa
+ }) {
+   const [doc, setDoc] = useState<Document>();
+   const panel = useRef<HTMLDivElement>(null);
++  const anchorRect = useRef<DOMRect | null>(null);
++  if (anchorRect.current === null) anchorRect.current = anchor?.getBoundingClientRect() ?? null;
+   const close = useRef(onClose); close.current = onClose;
+   const block = song.lanes.find((l) => l.id === lane)?.blocks.find((b) => b.id === id);
+   const pattern = block && patternOf(song, block.pattern);
+@@ -81,7 +83,7 @@ export function ClipPopover({ song, lane, block: id, anchor, onClose, edit, onBa
+   }, [doc]);
+   if (!block || pattern?.kind !== "audio") return null;
+   const change = (value: ClipPropertyChange) => edit("Clip properties", clipPropertyCommands(song, lane, id, value));
+-  const rect = anchor?.getBoundingClientRect();
++  const rect = anchorRect.current;
+   const win = doc?.defaultView;
+   const left = Math.max(8, Math.min(rect?.left ?? 24, (win?.innerWidth ?? 380) - 356));
+   const top = Math.max(8, Math.min(rect?.bottom ?? 40, (win?.innerHeight ?? 700) - 560));
+diff --git a/apps/web/src/pages/Synth/parts/DrumRoll.tsx b/apps/web/src/pages/Synth/parts/DrumRoll.tsx
+index 1f03832..6f0e967 100644
+--- a/apps/web/src/pages/Synth/parts/DrumRoll.tsx
++++ b/apps/web/src/pages/Synth/parts/DrumRoll.tsx
+@@ -15,7 +15,7 @@ import { createLongPress, type LongPress, useLongPress } from "../controls/longp
+ import { Key } from "../controls/Key.tsx";
+ import { Tape } from "../controls/Tape.tsx";
+ import {
+-  backbeat, cellNotes, cellState, channelNotes, clearRow, copyBarOne, drumRows, editCommands, fillEvery, fourOnTheFloor, offbeat, rowPitch, setStep, setStepVelocity, shiftRow, stepCount, type DrumEdit, type DrumRow, type StepState,
++  backbeat, cellNotes, cellState, channelNotes, clearRow, copyBarOne, drumRows, editCommands, fillEvery, fourOnTheFloor, indexRowNotes, offbeat, rowPitch, setStep, setStepVelocity, shiftRow, stepCount, stepState, type DrumEdit, type DrumRow, type StepState,
+ } from "../droll.ts";
+ import { cellAt, createDrollGesture, type DrollContext } from "../drollgesture.ts";
+ import { DROLL_GRIDS, PAGE_STEPS, pageCount, pageRange, setDroll, useDroll } from "../drollui.ts";
+@@ -61,14 +61,15 @@ const STATE_WORDS: Record<StepState, string> = { off: "off", on: "on", accent: "
+ export function DrumGrid(p: DrumGridProps) {
+   const w = p.count * p.stepW, h = p.rows.length * ROW_H;
+   const cells: React.ReactNode[] = [];
++  const selectedIds = new Set(p.selection);
+   p.rows.forEach((row, r) => {
+-    const notes = p.notesOf(row.channel);
++    const notes = indexRowNotes(row, p.notesOf(row.channel), p.stepBeats);
+     for (let i = 0; i < p.count; i++) {
+       const step = p.from + i, beat = step * p.stepBeats;
+-      const st = cellState(row, notes, step, p.stepBeats);
+-      const hits = cellNotes(row, notes, step, p.stepBeats);
++      const hits = notes.get(step) ?? [];
++      const st = stepState(hits);
+       const noteMuted = hits.length > 0 && hits.every((n) => n.muted);
+-      const selected = hits.some((n) => p.selection?.includes(n.id));
++      const selected = hits.some((n) => selectedIds.has(n.id));
+       const onBeat = Math.abs(beat - Math.round(beat)) < 1e-6;
+       const shade = Math.floor(beat + 1e-6) % 2 === 1;
+       const x = i * p.stepW, y = r * ROW_H;
+diff --git a/apps/web/src/pages/Synth/parts/PlaylistBlock.tsx b/apps/web/src/pages/Synth/parts/PlaylistBlock.tsx
+new file mode 100644
+index 0000000..4c8b525
+--- /dev/null
++++ b/apps/web/src/pages/Synth/parts/PlaylistBlock.tsx
+@@ -0,0 +1,92 @@
++// One immutable clip revision. Playback never enters these props; pattern/shape identity does.
++import { memo, useCallback, useMemo, type MouseEvent } from "react";
++import type { Block, Command, Pattern, Shape } from "@creation-studio/synth";
++import { clipGainY, clipLevelCommand, fadePoints, kindOf, LANE_H, notesMini, peaksMini, seams, xOfBeat, type ClipOverlap, type PView } from "../playlist.ts";
++import { modeOf } from "../stretchmode.ts";
++import { AutoClip } from "./AutoClip.tsx";
++
++const KIND_LABEL = { notes: "Notes", audio: "Audio", modulation: "Modulation" } as const;
++export type PlaylistBlockActions = {
++  open: (lane: string, block: string) => void;
++  select: (lane: string, block: string) => void;
++  context: (lane: string, block: string, event: MouseEvent<HTMLDivElement>) => void;
++  menu: (lane: string, block: string) => void;
++  toggleSteps: () => void;
++  commit: (label: string, commands: Command[]) => void;
++};
++export type PlaylistBlockProps = {
++  block: Block; pattern: Pattern; shape?: Shape;
++  wave?: { peaks: number[]; duration: number }; bpm: number;
++  lane: string; index: number; x: number; ppb: number; viewportWidth: number;
++  name: string; colour?: string; stripes: string; position: string; bars: string;
++  selected: boolean; muted: boolean; pastEnd: boolean; draft: boolean;
++  desktop: boolean; enabled: boolean; tool: "paint" | "select" | "erase"; grid: number; steps: boolean;
++  actions: PlaylistBlockActions;
++};
++export const PlaylistBlock = memo(function PlaylistBlock(p: PlaylistBlockProps) {
++  const { block: b, pattern, actions, lane, x, ppb } = p;
++  const kind = kindOf(pattern), w = Math.max(6, b.length * ppb);
++  const clock = useMemo(() => ({ offset: b.offset, length: b.length, patternLength: pattern.lengthBeats, ppb }), [b.offset, b.length, pattern.lengthBeats, ppb]);
++  const viewport = useMemo(() => ({ left: Math.max(0, -x), right: Math.max(Math.max(0, -x), Math.min(w, p.viewportWidth - x)) }), [x, w, p.viewportWidth]);
++  const dashes = useMemo(() => notesMini({ patterns: [pattern] }, pattern.id, 96, clock), [pattern, clock]);
++  const peaks = useMemo(() => pattern.kind === "audio" ? peaksMini(p.wave?.peaks, 96, { block: b, pattern, duration: p.wave?.duration ?? 0, bpm: p.bpm }) : [], [b, pattern, p.wave, p.bpm]);
++  const open = useCallback(() => actions.open(lane, b.id), [actions, lane, b.id]);
++  const select = useCallback(() => actions.select(lane, b.id), [actions, lane, b.id]);
++  const menu = useCallback(() => actions.menu(lane, b.id), [actions, lane, b.id]);
++  return <div
++    className={`cs-pl__blk cs-pl__blk--${kind}${p.selected ? " is-sel" : ""}${p.muted ? " is-muted" : ""}${p.pastEnd ? " is-past-end" : ""}`}
++    data-ctl={`playlist.block.${b.id}`}
++    data-param-port={pattern.kind === "automation" ? "automation" : pattern.kind === "audio" ? "clip" : undefined}
++    onDoubleClick={p.desktop || pattern.kind !== "midi" ? (e) => { e.preventDefault(); e.stopPropagation(); open(); } : undefined}
++    onContextMenu={p.desktop || pattern.kind !== "midi" ? (e) => actions.context(lane, b.id, e) : undefined}
++    onClick={p.desktop ? (e) => { if (e.detail === 0) select(); } : undefined}
++    data-kind={kind} data-selected={p.selected ? "true" : undefined}
++    style={{ left: x, width: w, top: p.index * LANE_H + 3, height: LANE_H - 6, ...(p.colour === undefined ? {} : { ["--blk" as string]: `var(--cs-cap-${p.colour})` }) }}
++    aria-label={`${p.name}, ${KIND_LABEL[kind]}, ${p.position}, ${p.bars} bars${b.muted ? ", muted" : ""}`}>
++    <span className="cs-pl__blkname" data-ctl={`playlist.block.${b.id}.title`}>{p.name}</span>
++    {p.stripes && <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", height: 4 }}>{p.stripes.split(",").map((colour, i) => <i key={i} style={{ flex: 1, background: `var(--cs-cap-${colour})` }} />)}</span>}
++    {pattern.kind === "automation" ? p.shape && <AutoClip viewport={viewport} shape={p.shape} block={b.id} clock={clock} height={LANE_H - 24}
++      enabled={p.enabled} tool={p.tool} grid={p.grid} steps={p.steps} toggleSteps={actions.toggleSteps}
++      select={select} open={open} menu={menu} commit={actions.commit} /> :
++      <svg className={`cs-pl__mini${kind === "audio" ? " cs-pl__mini--peaks" : ""}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
++        {kind === "notes" ? dashes.map((d, i) => <rect key={i} x={d.x * 100} y={6 + d.y * 82} width={Math.max(0.8 / w, d.w) * 100} height={8} rx="1.5" />) :
++          peaks.map((v, i) => <rect key={i} x={i / peaks.length * 100} y={50 - v * 40} width={100 / peaks.length - 0.6} height={Math.max(0, v * 80)} />)}
++      </svg>}
++    {pattern.kind === "audio" && <>
++      <svg className="cs-pl__fades" width={w} height={LANE_H - 6} aria-hidden="true">
++        {(["fadeIn", "fadeOut"] as const).map((side) => {
++          const fade = b[side];
++          if (!fade) return null;
++          const fw = fade.beats * ppb;
++          return <g key={side} transform={`translate(${side === "fadeOut" ? w - fw : 0}, 16)`}><polygon points={`0,40 ${fadePoints(fade, side, fw)} ${fw},40`} /><polyline points={fadePoints(fade, side, fw)} fill="none" /></g>;
++        })}
++      </svg>
++      <i className="cs-pl__fadehandle" data-ctl={`playlist.block.${b.id}.fadeIn`} title="Fade in: drag, Alt for free timing" style={{ left: Math.max(7, (b.fadeIn?.beats ?? 0) * ppb) - 6 }} />
++      <i className="cs-pl__fadehandle" data-ctl={`playlist.block.${b.id}.fadeOut`} title="Fade out: drag, Alt for free timing" style={{ left: w - Math.max(7, (b.fadeOut?.beats ?? 0) * ppb) - 6 }} />
++      <i className="cs-pl__gain" data-ctl={`playlist.block.${b.id}.gain`} title={`Gain ${b.gainDb ?? 0} dB; double-click to reset`}
++        style={{ top: clipGainY(b.gainDb) - 8 }} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); actions.commit("Reset clip gain", [clipLevelCommand(lane, b.id, { gainDb: null })]); }} />
++      {p.draft && <span className="cs-pl__gainvalue">{(b.gainDb ?? 0).toFixed(1)} dB</span>}
++    </>}
++    {(pattern.kind === "audio" && !pattern.loop ? [] : seams(b, pattern.lengthBeats)).map((s) => <i key={s} className="cs-pl__seam" style={{ left: (s - b.start) * ppb }} aria-hidden="true" />)}
++    {pattern.kind === "audio" && modeOf(pattern) === "stretch" && <i className="cs-pl__mark" data-ctl={`playlist.block.${b.id}.stretch`} title="Stretch: follows the tempo, keeps the pitch" aria-hidden="true">S</i>}
++    {w >= 44 && <i className="cs-pl__grip" aria-hidden="true" />}
++  </div>;
++});
++
++export function NoteOverlap({ overlap: o, view, index }: { overlap: ClipOverlap; view: PView; index: number }) {
++  return <i className="cs-pl__overlap" data-ctl={`playlist.overlap.${o.left.block.id}.${o.right.block.id}`} title="Overlapping note clips play together" aria-hidden="true"
++    style={{ left: xOfBeat(view, o.start), width: (o.end - o.start) * view.ppb, top: index * LANE_H + 3, height: LANE_H - 6 }} />;
++}
++
++/** A visible playing clock paints at the display cadence; a stopped clock only watches seeks.
++ * `read` mutates DOM refs, never React state. The caller supplies the audible position (R7). */
++export function watchPlaylistClock(read: () => void, visible: boolean, playing: boolean): (() => void) | undefined {
++  if (!visible) return;
++  read();
++  if (!playing) {
++    const timer = setInterval(read, 400);
++    return () => clearInterval(timer);
++  }
++  let frame = requestAnimationFrame(function tick() { read(); frame = requestAnimationFrame(tick); });
++  return () => cancelAnimationFrame(frame);
++}
+diff --git a/apps/web/src/pages/Synth/parts/PlaylistView.tsx b/apps/web/src/pages/Synth/parts/PlaylistView.tsx
+index e6f530f..3dc1171 100644
+--- a/apps/web/src/pages/Synth/parts/PlaylistView.tsx
++++ b/apps/web/src/pages/Synth/parts/PlaylistView.tsx
+@@ -10,7 +10,6 @@ import { EDITOR_VERBS, installAudioClipOpen } from "../../../desk/editors/verbs.
+ import { DESK_VERBS } from "../../../desk/verbs.ts";
+ import { DRAG_MIME } from "../../../desk/registry.ts";
+ import { instrumentLabel } from "../params.ts";
+-import { watchPlayhead } from "./RollView.tsx";
+ import { freshPointerGesture } from "../../../desk/editors/gesture.ts";
+ import type { Command } from "@creation-studio/synth";
+ import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as RPointerEvent } from "react";
+@@ -22,8 +21,8 @@ import { Key } from "../controls/Key.tsx";
+ import { Tape } from "../controls/Tape.tsx";
+ import { TextEntry } from "../controls/TextEntry.tsx";
+ import {
+-  HEAD_W, KINDS, audioClipBpm, audioOverlaps, crossfadeCommands, crossfadePoints, clipLevelCommand, clipGainY, fadePoints, clipAppearance, patternChannels, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, rangeFromDrag, sliceClipCommand, makeUniqueBlock,
+-  moveLaneCommands, muteBlocks, muteLaneCommand, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
++  HEAD_W, KINDS, audioClipBpm, audioOverlaps, noteOverlaps, crossfadeCommands, crossfadePoints, clipLevelCommand, clipAppearance, patternChannels, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, rangeFromDrag, sliceClipCommand, makeUniqueBlock,
++  moveLaneCommands, muteBlocks, muteLaneCommand, openTarget, panPView, patternName, patternOf, pinchPView, placedOf, positionText, renameLaneCommand, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
+   FREE_STEP, GRID_LABEL, SNAPS, gridOf, type OpenTarget, type Placed, type PView,
+ } from "../playlist.ts";
+ import {
+@@ -36,7 +35,7 @@ import { beatsPerBar, newPatternCommands, type Pt } from "../roll.ts";
+ import { synthStore, useSynth } from "../store.ts";
+ import { MODE_HINT, MODE_LABEL, modeOf, pitchOf, pitchText, setStretchCommand } from "../stretchmode.ts";
+ import { uniqueShapeTileCommands } from "../shapes.ts";
+-import { AutoClip } from "./AutoClip.tsx";
++import { PlaylistBlock, NoteOverlap, watchPlaylistClock, type PlaylistBlockActions } from "./PlaylistBlock.tsx";
+ import { ClipPopover } from "./ClipPopover.tsx";
+ import { ShapeEditor } from "./ShapeEditor.tsx";
+ import { StemsSheet } from "./StemsSheet.tsx";
+@@ -84,32 +83,6 @@ function usePeaks(assetIds: readonly string[]): Record<string, WaveAsset | undef
+   return data;
+ }
+ 
+-function Miniature({ kind, dashes, curve, peaks }: { kind: ReturnType<typeof kindOf>; dashes: ReturnType<typeof notesMini>; curve: number[]; peaks: number[] }) {
+-  if (kind === "notes") {
+-    return (
+-      <svg className="cs-pl__mini" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+-        {dashes.map((d, i) => (
+-          <rect key={i} x={d.x * 100} y={6 + d.y * 82} width={Math.max(1.2, d.w * 100)} height={8} rx="1.5" />
+-        ))}
+-      </svg>
+-    );
+-  }
+-  if (kind === "modulation") {
+-    return (
+-      <svg className="cs-pl__mini cs-pl__mini--curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+-        <polyline points={curve.map((v, i) => `${(i / Math.max(1, curve.length - 1)) * 100},${92 - v * 80}`).join(" ")} fill="none" />
+-      </svg>
+-    );
+-  }
+-  return (
+-    <svg className="cs-pl__mini cs-pl__mini--peaks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+-      {peaks.map((v, i) => (
+-        <rect key={i} x={(i / Math.max(1, peaks.length)) * 100} y={50 - v * 40} width={100 / Math.max(1, peaks.length) - 0.6} height={Math.max(0, v * 80)} />
+-      ))}
+-    </svg>
+-  );
+-}
+-
+ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, onToolChange, desktop = false, visible = true }: {
+   onOpen: (t: Extract<OpenTarget, { kind: "roll" | "drums" }>) => void;
+   onPatternDrop?: (event: DragEvent<HTMLDivElement>, beat: number, lane: string | undefined) => void;
+@@ -130,7 +103,11 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+   const [size, setSize] = useState({ w: FALLBACK_W });
+   const [draft, setDraft] = useState<Placed[] | undefined>(undefined);
+   const [box, setBox] = useState<{ a: Pt; b: Pt } | undefined>(undefined);
+-  const [playhead, setPlayhead] = useState<number | undefined>(undefined);
++  const playheadEl = useRef<HTMLElement>(null);
++  const positionEl = useRef<HTMLSpanElement>(null);
++  const songRef = useRef(song);
++  songRef.current = song;
++  const takeAnchor = useRef<HTMLElement | undefined>(undefined);
+   const [endDraft, setEndDraft] = useState<number | undefined>(undefined);
+   const [loopDraft, setLoopDraft] = useState<{ start: number; end: number } | undefined>(undefined);
+   const [menu, setMenu] = useState<{ id: string; lane: string; ids: string[]; at?: number } | undefined>(undefined);
+@@ -154,6 +131,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+   const placed = useMemo(() => placedOf(song), [song]);
+   const shown = draft ?? placed;
+   const overlaps = useMemo(() => audioOverlaps(song, shown), [song, shown]);
++  const noteOverlap = useMemo(() => noteOverlaps(song, shown), [song, shown]);
+   const length = songLength(song);
+   const fit = (v: PView): PView => clampPView(v, { width: size.w, lengthBeats: length });
+   const view = fit(mem.view ?? initialPView(song, size.w));
+@@ -196,14 +174,13 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+     return () => ro.disconnect();
+   }, []);
+ 
+-  // The playhead: the song position, read on a timer while the engine runs.
+-  useEffect(() => {
+-    const read = () => setPlayhead((old) => {
+-      const at = positionBeat();
+-      return old !== undefined && Math.abs(old - at) < 0.02 ? old : at;
+-    });
+-    return watchPlayhead(read, visible, playing);
+-  }, [playing, visible]);
++  // The audible clock paints its own layer and position tape. No block receives a tick.
++  useEffect(() => watchPlaylistClock(() => {
++    const at = positionBeat();
++    if (playheadEl.current) playheadEl.current.style.transform = `translateX(${xOfBeat(viewRef.current, at)}px)`;
++    const text = positionText(songRef.current, at);
++    if (positionEl.current && positionEl.current.textContent !== text) positionEl.current.textContent = text;
++  }, visible, playing), [playing, visible, view.x, view.ppb, song.meter]);
+ 
+   const peaks = usePeaks(useMemo(() => [...new Set(song.patterns.flatMap((p) => (p.kind === "audio" ? [p.asset.id] : [])))], [song.patterns]));
+ 
+@@ -473,10 +450,16 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+     const t = openTarget(song, laneId, blockId);
+     if (t === undefined) return;
+     if (t.kind === "shape") setShapeFor(t.shape);
+-    else if (t.kind === "audio") setTakeFor({ lane: laneId, block: blockId });
++    else if (t.kind === "audio") openTake(laneId, blockId);
+     else onOpen(t);
+   };
+-  useEffect(() => desktop ? installAudioClipOpen((lane, block) => setTakeFor({ lane, block })) : undefined, [desktop]);
++  const openTake = (lane: string, block: string) => {
++    // Resolve once when opening, including detached windows; never scan anchors during renders.
++    takeAnchor.current = Array.from(wrap.current?.querySelectorAll<HTMLElement>(".cs-pl__blk") ?? []).find((el) => el.dataset.ctl === `playlist.block.${block}`);
++    setTakeFor({ lane, block });
++  };
++  const takeOpener = useRef(openTake); takeOpener.current = openTake;
++  useEffect(() => desktop ? installAudioClipOpen((lane, block) => takeOpener.current(lane, block)) : undefined, [desktop]);
+   const duplicate = (ids: string[]) => {
+     const d = duplicateBlocks(song, placed, ids);
+     edit(ids.length === 1 ? "Duplicate block" : "Duplicate blocks", diffBlocks(placed, d.blocks));
+@@ -549,6 +532,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+       ]),
+       ...(many ? [] : [{ id: "open", label: "Open", hint: "The editor for this block", onSelect: () => open(m.lane, m.id) } as CtxItem]),
+       ...(!many && mine[0] && patternChannels(song, patternOf(song, mine[0].block.pattern)!).length > 1 ? [{ id: "split-by-channel", label: "Split by track", onSelect: () => EDITOR_VERBS["clip.split-by-channel"]!({ kind: "clip", lane: m.lane, block: m.id }) } as CtxItem] : []),
++      ...(!many && mine[0] && mine[0].block.length > (patternOf(song, mine[0].block.pattern)?.lengthBeats ?? Infinity) ? DESK_VERBS.filter((v) => v.id === "clip.split-repeats").map((v): CtxItem => ({ id: v.id, label: v.label, onSelect: () => EDITOR_VERBS[v.id]!({ kind: "clip", lane: m.lane, block: m.id }) })) : []),
+       ...(many ? [] : [{ id: "unique", label: "Make unique", hint: "Its own copy of the pattern", onSelect: () => unique(m.lane, m.id) } as CtxItem]),
+       { id: "mute", label: muted ? "Unmute" : "Mute", hint: "The block stays, silent", pressed: muted, onSelect: () => toggleMute(m.ids) },
+       { id: "duplicate", label: "Duplicate", hint: "A copy to the right", onSelect: () => duplicate(m.ids) },
+@@ -586,6 +570,29 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+     return p;
+   };
+ 
++  // Callbacks retain identity across selection/inspector renders while reading the latest view/song.
++  const actionRef = useRef<PlaylistBlockActions | null>(null);
++  actionRef.current = {
++    open, commit: edit,
++    select: (lane, block) => { selectClip(lane, block); setPlaylist({ selected: [block] }); },
++    menu: (lane, block) => setMenu({ id: block, lane, ids: [block] }),
++    toggleSteps: () => setAutoSteps((on) => !on),
++    context: (lane, block, e) => {
++      selectClip(lane, block);
++      const rect = lanesEl.current?.getBoundingClientRect();
++      const at = rect ? beatAtX(viewRef.current, e.clientX - rect.left) : undefined;
++      const overlap = overlaps.some((o) => o.left.lane === lane && at !== undefined && at >= o.start && at < o.end);
++      if (!desktop || patternOf(song, blockOf(block)?.block.pattern ?? "")?.kind === "automation" || overlap) {
++        e.preventDefault(); e.stopPropagation(); setMenu({ id: block, lane, ids: [block], at });
++      }
++    },
++  };
++  const blockActions = useMemo<PlaylistBlockActions>(() => ({
++    open: (...args) => actionRef.current!.open(...args), select: (...args) => actionRef.current!.select(...args),
++    menu: (...args) => actionRef.current!.menu(...args), context: (...args) => actionRef.current!.context(...args),
++    toggleSteps: () => actionRef.current!.toggleSteps(), commit: (...args) => actionRef.current!.commit(...args),
++  }), []);
++
+   // ----- the pattern strip -----
+   const patterns = stripPatterns(song, mem.kind, mem.query);
+   const newPattern = () => {
+@@ -717,7 +724,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+       <div ref={wrap} className="cs-pl__frame">
+         <div className="cs-pl__rulerrow" style={{ height: RULER_H }}>
+           <div className="cs-pl__corner" style={{ width: headWidth }}>
+-            <Tape size="s" ctl="playlist.position">{playhead === undefined ? "" : positionText(song, playhead)}</Tape>
++            <Tape size="s" ctl="playlist.position"><span ref={positionEl} /></Tape>
+           </div>
+           <div
+             className="cs-pl__ruler"
+@@ -871,66 +878,21 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+             ))}
+             {shown.map((p) => {
+               const pattern = patternOf(song, p.block.pattern);
+-              if (pattern === undefined) return null;
+-              const k = kindOf(pattern);
+-              const idx = laneIds.indexOf(p.lane);
+-              const appearance = clipAppearance(song, pattern);
+-              const cap = appearance.colour;
++              if (!pattern) return null;
+               const x = xOfBeat(view, p.block.start), w = Math.max(6, p.block.length * view.ppb);
+               if (x + w < -4 || x > width + 4) return null;
+-              return (
+-                <div
+-                  key={p.block.id}
+-                  className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted || lanes[idx]?.muted ? " is-muted" : ""}${endAt !== undefined && (song.lengthBeats !== undefined || endDraft !== undefined) && p.block.start >= endAt - 1e-6 ? " is-past-end" : ""}`}
+-                  data-ctl={`playlist.block.${p.block.id}`}
+-                  data-param-port={pattern.kind === "automation" ? "automation" : pattern.kind === "audio" ? "clip" : undefined}
+-                  onDoubleClick={desktop || pattern.kind === "automation" || pattern.kind === "audio" ? (e) => { e.preventDefault(); e.stopPropagation(); open(p.lane, p.block.id); } : undefined}
+-                  onContextMenu={desktop || pattern.kind === "automation" || pattern.kind === "audio" ? (e) => {
+-                    selectClip(p.lane, p.block.id);
+-                    const rect = lanesEl.current?.getBoundingClientRect();
+-                    const at = rect ? beatAtX(view, e.clientX - rect.left) : undefined;
+-                    const overlap = overlaps.some((o) => o.left.lane === p.lane && at !== undefined && at >= o.start && at < o.end);
+-                    if (!desktop || pattern.kind === "automation" || overlap) {
+-                      e.preventDefault(); e.stopPropagation(); setMenu({ id: p.block.id, lane: p.lane, ids: [p.block.id], at });
+-                    }
+-                  } : undefined}
+-                  onClick={desktop ? (e) => { if (e.detail === 0) { selectClip(p.lane, p.block.id); setPlaylist({ selected: [p.block.id] }); } } : undefined}
+-                  data-kind={k}
+-                  data-selected={selection.includes(p.block.id) ? "true" : undefined}
+-                  style={{ left: x, width: w, top: idx * LANE_H + 3, height: LANE_H - 6, ...(cap === undefined ? {} : { ["--blk" as string]: `var(--cs-cap-${cap})` }) }}
+-                  aria-label={`${appearance.name}, ${KIND_LABEL[k]}, ${positionText(song, p.block.start)}, ${(p.block.length / bpb).toFixed(2)} bars${p.block.muted ? ", muted" : ""}`}
+-                >
+-                  <span className="cs-pl__blkname" data-ctl={`playlist.block.${p.block.id}.title`}>{appearance.name}</span>
+-                  {appearance.stripes.length > 0 && <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", height: 4 }}>{appearance.stripes.map((colour, i) => <i key={i} style={{ flex: 1, background: `var(--cs-cap-${colour})` }} />)}</span>}
+-                  {pattern.kind === "automation" ? (() => {
+-                    const shape = song.shapes.find((s) => s.id === pattern.shape);
+-                    return shape ? <AutoClip viewport={{ left: Math.max(0, -x), right: Math.max(Math.max(0, -x), Math.min(w, width - x)) }} shape={shape} block={p.block.id} clock={{ offset: p.block.offset, length: p.block.length, patternLength: pattern.lengthBeats, ppb: view.ppb }} height={LANE_H - 24}
+-                      enabled={specialTool === undefined} tool={mem.tool} grid={gridStep} steps={autoSteps} toggleSteps={() => setAutoSteps((on) => !on)}
+-                      select={() => selectClip(p.lane, p.block.id)} open={() => open(p.lane, p.block.id)} menu={() => setMenu({ id: p.block.id, lane: p.lane, ids: [p.block.id] })} commit={edit} /> : null;
+-                  })() : <Miniature kind={k} dashes={k === "notes" ? notesMini(song, pattern.id) : []} curve={[]} peaks={pattern.kind === "audio" ? peaksMini(peaks[pattern.asset.id]?.peaks, 96, { block: p.block, pattern, duration: peaks[pattern.asset.id]?.duration ?? 0, bpm: audioClipBpm(song, p.block) }) : []} />}
+-                  {pattern.kind === "audio" && <>
+-                    <svg className="cs-pl__fades" width={w} height={LANE_H - 6} aria-hidden="true">
+-                      {(["fadeIn", "fadeOut"] as const).map((side) => {
+-                        const fade = p.block[side];
+-                        if (!fade) return null;
+-                        const fw = fade.beats * view.ppb;
+-                        return <g key={side} transform={`translate(${side === "fadeOut" ? w - fw : 0}, 16)`}><polygon points={`0,40 ${fadePoints(fade, side, fw)} ${fw},40`} /><polyline points={fadePoints(fade, side, fw)} fill="none" /></g>;
+-                      })}
+-                    </svg>
+-                    <i className="cs-pl__fadehandle" data-ctl={`playlist.block.${p.block.id}.fadeIn`} title="Fade in: drag, Alt for free timing" style={{ left: Math.max(7, (p.block.fadeIn?.beats ?? 0) * view.ppb) - 6 }} />
+-                    <i className="cs-pl__fadehandle" data-ctl={`playlist.block.${p.block.id}.fadeOut`} title="Fade out: drag, Alt for free timing" style={{ left: w - Math.max(7, (p.block.fadeOut?.beats ?? 0) * view.ppb) - 6 }} />
+-                    <i className="cs-pl__gain" data-ctl={`playlist.block.${p.block.id}.gain`} title={`Gain ${p.block.gainDb ?? 0} dB; double-click to reset`}
+-                      style={{ top: clipGainY(p.block.gainDb) - 8 }} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); edit("Reset clip gain", [clipLevelCommand(p.lane, p.block.id, { gainDb: null })]); }} />
+-                    {draft && <span className="cs-pl__gainvalue">{(p.block.gainDb ?? 0).toFixed(1)} dB</span>}
+-                  </>}
+-                  {(pattern.kind === "audio" && !pattern.loop ? [] : seams(p.block, pattern.lengthBeats)).map((s) => (
+-                    <i key={s} className="cs-pl__seam" style={{ left: (s - p.block.start) * view.ppb }} aria-hidden="true" />
+-                  ))}
+-                  {pattern.kind === "audio" && modeOf(pattern) === "stretch" && <i className="cs-pl__mark" data-ctl={`playlist.block.${p.block.id}.stretch`} title="Stretch: follows the tempo, keeps the pitch" aria-hidden="true">S</i>}
+-                  {w >= 44 && <i className="cs-pl__grip" aria-hidden="true" />}
+-                </div>
+-              );
++              const idx = laneIds.indexOf(p.lane), appearance = clipAppearance(song, pattern);
++              return <PlaylistBlock key={p.block.id} block={p.block} pattern={pattern}
++                shape={pattern.kind === "automation" ? song.shapes.find((s) => s.id === pattern.shape) : undefined}
++                wave={pattern.kind === "audio" ? peaks[pattern.asset.id] : undefined} bpm={audioClipBpm(song, p.block)}
++                lane={p.lane} index={idx} x={x} ppb={view.ppb} viewportWidth={width}
++                name={appearance.name} colour={appearance.colour} stripes={appearance.stripes.join(",")}
++                position={positionText(song, p.block.start)} bars={(p.block.length / bpb).toFixed(2)}
++                selected={selection.includes(p.block.id)} muted={!!(p.block.muted || lanes[idx]?.muted)}
++                pastEnd={endAt !== undefined && (song.lengthBeats !== undefined || endDraft !== undefined) && p.block.start >= endAt - 1e-6}
++                draft={!!draft} desktop={desktop} enabled={specialTool === undefined} tool={mem.tool} grid={gridStep} steps={autoSteps} actions={blockActions} />;
+             })}
++            {noteOverlap.map((o) => <NoteOverlap key={`${o.left.block.id}/${o.right.block.id}`} overlap={o} view={view} index={laneIds.indexOf(o.left.lane)} />)}
+             {overlaps.filter((o) => o.left.block.fadeOut && o.right.block.fadeIn && o.end - o.left.block.fadeOut.beats <= o.start + 1e-6 && o.start + o.right.block.fadeIn.beats >= o.end - 1e-6).map((o) => {
+               const w = (o.end - o.start) * view.ppb;
+               return <svg key={`${o.left.block.id}/${o.right.block.id}`} className="cs-pl__crossfade" data-ctl={`playlist.crossfade.${o.left.block.id}.${o.right.block.id}`} aria-hidden="true"
+@@ -951,7 +913,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+               }} style={{ position: "absolute", top: 0, bottom: 0, left: xOfBeat(view, selected.start), width: (selected.end - selected.start) * view.ppb, pointerEvents: "none", background: "rgba(242, 179, 61, 0.16)", borderInline: "1px solid var(--cs-amber)", zIndex: 3 }} />;
+             })()}
+             {box !== undefined && <i className="cs-pl__box" style={{ left: Math.min(box.a.x, box.b.x), top: Math.min(box.a.y, box.b.y), width: Math.abs(box.a.x - box.b.x), height: Math.abs(box.a.y - box.b.y) }} aria-hidden="true" />}
+-            {playhead !== undefined && <i className="cs-pl__playhead" data-ctl="playlist.playhead" style={{ left: xOfBeat(view, playhead) }} aria-hidden="true" />}
++            <i ref={playheadEl} className="cs-pl__playhead" data-ctl="playlist.playhead" aria-hidden="true" />
+             {lanes.length === 0 && <p className="cs-pl__empty">No lanes yet. Add one with + Lane.</p>}
+           </div>
+         </div>
+@@ -1061,7 +1023,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
+       {shapeFor !== undefined && <ShapeEditor open onClose={() => setShapeFor(undefined)} shapeId={shapeFor} />}
+       {stemsFor !== undefined && <StemsSheet asset={stemsFor.asset} two={stemsFor.two} title={stemsFor.title} onDone={finishStems} onClose={() => setStemsFor(undefined)} />}
+       {takeFor && <ClipPopover key={`${song.id}/${takeFor.lane}/${takeFor.block}`} song={song} lane={takeFor.lane} block={takeFor.block}
+-        anchor={Array.from(wrap.current?.querySelectorAll<HTMLElement>(".cs-pl__blk") ?? []).find((el) => el.dataset.ctl === `playlist.block.${takeFor.block}`)}
++        anchor={takeAnchor.current}
+         edit={edit} onClose={() => setTakeFor(undefined)} onBake={() => { void EDITOR_VERBS["clip.bake-tempo"]!({ kind: "clip", lane: takeFor.lane, block: takeFor.block }); }} />}
+ 
+     </section>
+diff --git a/apps/web/src/pages/Synth/playlist.css b/apps/web/src/pages/Synth/playlist.css
+index f4b0929..080840b 100644
+--- a/apps/web/src/pages/Synth/playlist.css
++++ b/apps/web/src/pages/Synth/playlist.css
+@@ -43,10 +43,10 @@
+ .cs-pl__mini { position: absolute; left: 0; right: 0; top: 14px; bottom: 2px; width: 100%; height: calc(100% - 16px); }
+ .cs-pl__mini rect { fill: var(--blk); }
+ .cs-pl__mini--curve polyline { stroke: var(--blk); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+-.cs-pl__seam { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dotted var(--cs-text-dim); }
++.cs-pl__seam { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--blk, var(--cs-text)); box-shadow: 1px 0 0 #0009; pointer-events: none; }
+ .cs-pl__grip { position: absolute; right: 3px; top: 30%; bottom: 30%; width: 4px; border-radius: 2px; background: var(--cs-text-dim); }
+ .cs-pl__box { position: absolute; border: 1.5px dashed var(--cs-amber); background: rgba(242, 179, 61, 0.12); pointer-events: none; z-index: 3; }
+-.cs-pl__playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--cs-amber); pointer-events: none; z-index: 4; }
++.cs-pl__playhead { position: absolute; left: 0; will-change: transform; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--cs-amber); pointer-events: none; z-index: 4; }
+ .cs-pl__empty { margin: 12px; font-size: 13px; color: var(--cs-text-dim); }
+ .cs-pl__inspector { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: 8px; }
+ .cs-pl__who { flex: 1 1 140px; font-size: 13px; font-weight: 700; }
+@@ -108,3 +108,6 @@
+ .cs-clip-popover button { cursor: pointer; padding: 4px 8px; }
+ .cs-clip-popover__curve { display: block; width: 100%; height: 32px; }
+ .cs-clip-popover__curve polyline { stroke: var(--cs-amber); stroke-width: 2; vector-effect: non-scaling-stroke; }
++
++/* Above selected blocks as well: containment and equal starts must remain visible. */
++.cs-pl__overlap { position: absolute; pointer-events: none; z-index: 3; box-sizing: border-box; border-inline: 1px solid var(--cs-text); background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--cs-text) 45%, transparent) 5px 7px); }
+diff --git a/apps/web/src/pages/Synth/playlist.ts b/apps/web/src/pages/Synth/playlist.ts
+index 751ac9b..7d12420 100644
+--- a/apps/web/src/pages/Synth/playlist.ts
++++ b/apps/web/src/pages/Synth/playlist.ts
+@@ -128,15 +128,27 @@ export function clipAppearance(song: Song, pattern: Pattern) {
+ // ---------- miniatures ----------
+ 
+ export type Dash = { x: number; y: number; w: number };
+-/** The notes of a pattern as dashes in a unit box: x over the pattern's length, y from the highest pitch (0) to the lowest (1). At most `max` dashes. */
+-export function notesMini(song: Song, patternId: string, max = 96): Dash[] {
+-  const p = midiPattern(song, patternId);
+-  if (p === undefined) return [];
+-  const all = Object.values(p.notes).flat().filter((n) => n.start < p.lengthBeats);
++/** Dashes over the real block span. Like unroll(), slices skip notes whose onset is before the offset,
++ * and notes end at the pattern seam or block end. `max` limits source notes per repeat, never repeats. */
++export function notesMini(song: Pick<Song, "patterns">, patternId: string, max = 96, span?: { offset: number; length: number; patternLength: number }): Dash[] {
++  const p = song.patterns.find((p) => p.id === patternId);
++  if (p?.kind !== "midi") return [];
++  const all = Object.values(p.notes).flat().filter((n) => !n.muted && n.start < p.lengthBeats);
+   if (all.length === 0) return [];
++  const length = span?.length ?? p.lengthBeats, offset = span?.offset ?? 0, period = span?.patternLength ?? p.lengthBeats;
++  if (!(length > 0 && period > 0)) return [];
+   const hi = Math.max(...all.map((n) => n.pitch)), lo = Math.min(...all.map((n) => n.pitch));
+-  const span = Math.max(1, hi - lo);
+-  return all.slice(0, max).map((n) => ({ x: n.start / p.lengthBeats, y: hi === lo ? 0.5 : (hi - n.pitch) / span, w: Math.max(0.01, Math.min(n.duration, p.lengthBeats - n.start) / p.lengthBeats) }));
++  const out: Dash[] = [], source = all.slice(0, max);
++  for (let k = Math.floor(offset / period); k < Math.ceil((offset + length) / period); k++) {
++    const origin = k * period - offset;
++    for (const n of source) {
++      const at = origin + n.start;
++      if (at < 0 || at >= length) continue;
++      const end = Math.min(at + n.duration, origin + period, length);
++      out.push({ x: at / length, y: hi === lo ? 0.5 : (hi - n.pitch) / (hi - lo), w: (end - at) / length });
++    }
++  }
++  return out;
+ }
+ // Immutable song shapes are revisions. Weak keys release old undo revisions; each revision keeps a bounded span cache.
+ const modMiniCache = new WeakMap<Shape, Map<string, number[]>>();
+@@ -160,11 +172,31 @@ export function modMini(shape: Shape | undefined, n = 32, span?: { offset: numbe
+   cache.set(key, values);
+   return values;
+ }
++// A peak array and pattern object are immutable revisions. Old assets/revisions are weakly held;
++// a bounded span cache covers blocks, gain, offsets, duration and tempo without retaining drag history.
++const peaksMiniCache = new WeakMap<readonly number[], { top: number; patterns: WeakMap<Pattern, Map<string, number[]>> }>();
+ /** Peaks (0..1) of an audio take, resampled to `n` bars. */
+ export function peaksMini(peaks: readonly number[] | undefined, n = 48, span?: { block: Block; pattern: Extract<Pattern, { kind: "audio" }>; duration: number; bpm: number }): number[] {
+   if (peaks === undefined || peaks.length === 0) return [];
+-  const top = Math.max(...peaks, 1e-9);
+-  return Array.from({ length: n }, (_, i) => {
++  let cache = peaksMiniCache.get(peaks);
++  if (!cache) {
++    let top = 1e-9;
++    for (const peak of peaks) top = Math.max(top, peak);
++    cache = { top, patterns: new WeakMap() };
++    peaksMiniCache.set(peaks, cache);
++  }
++  const { top } = cache;
++  let spans: Map<string, number[]> | undefined;
++  let key = "";
++  if (span) {
++    spans = cache.patterns.get(span.pattern);
++    if (!spans) { spans = new Map(); cache.patterns.set(span.pattern, spans); }
++    const { block: b, duration, bpm } = span;
++    key = `${n}/${b.id}/${b.start}/${b.offset}/${b.length}/${b.gainDb ?? 0}/${duration}/${bpm}`;
++    const hit = spans.get(key);
++    if (hit) return hit;
++  }
++  const values = Array.from({ length: n }, (_, i) => {
+     if (!span) return (peaks[Math.min(peaks.length - 1, Math.floor(i / n * peaks.length))] ?? 0) / top;
+     const { block, pattern: p, duration, bpm } = span;
+     if (!(duration > 0)) return 0;
+@@ -179,6 +211,11 @@ export function peaksMini(peaks: readonly number[] | undefined, n = 48, span?: {
+     const seconds = lo + (p.loop ? elapsed % width : elapsed);
+     return (peaks[Math.min(peaks.length - 1, Math.floor(seconds / duration * peaks.length))] ?? 0) / top * 10 ** ((block.gainDb ?? 0) / 20);
+   });
++  if (spans) {
++    if (spans.size >= 128) spans.delete(spans.keys().next().value!);
++    spans.set(key, values);
++  }
++  return values;
+ }
+ 
+ /** Geometry shared by the drawn gain line and the DOM-free hit test (lane-relative pixels). */
+@@ -221,6 +258,18 @@ export function audioOverlaps(song: Song, blocks = placedOf(song)): ClipOverlap[
+   }
+   return out;
+ }
++/** Every intersecting pair of note clips, including containment and identical starts. Touching edges do not overlap. */
++export function noteOverlaps(song: Song, blocks = placedOf(song)): ClipOverlap[] {
++  const notes = blocks.filter((p) => patternOf(song, p.block.pattern)?.kind === "midi");
++  const out: ClipOverlap[] = [];
++  for (let i = 0; i < notes.length; i++) for (let j = i + 1; j < notes.length; j++) {
++    const left = notes[i]!, right = notes[j]!;
++    if (left.lane !== right.lane) continue;
++    const start = Math.max(left.block.start, right.block.start), end = Math.min(blockEnd(left.block), blockEnd(right.block));
++    if (end > start) out.push({ left, right, start, end });
++  }
++  return out;
++}
+ /** Two domain commands, one caller-owned envelope. Outer fades fit alongside the new overlap. */
+ export function crossfadeCommands(overlap: ClipOverlap): Command[] {
+   const beats = snapBeat(overlap.end - overlap.start), fade = { beats, curve: "eq" as const };
+diff --git a/apps/web/src/pages/Synth/pluginbridge.ts b/apps/web/src/pages/Synth/pluginbridge.ts
+index d90444a..757689a 100644
+--- a/apps/web/src/pages/Synth/pluginbridge.ts
++++ b/apps/web/src/pages/Synth/pluginbridge.ts
+@@ -374,6 +374,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
+         void Promise.resolve(ses.keys(channelId, cell)).catch(() => false);
+         return true;
+       }
++      case "oracle-reroll": return a !== undefined && typeof a.cell === "string" ? ses.reroll(channelId, a.cell) : false;
+       case "oracle-launch": return a !== undefined && typeof a.cell === "string" ? ses.launch(channelId, a.cell) : false;
+       case "oracle-stop": return a !== undefined && typeof a.row === "string" ? ses.stop(channelId, a.row) : false;
+       case "oracle-scene": return a !== undefined && isInt(a.col, 0, 15) ? ses.scene(channelId, a.col, typeof a.scene === "string" ? a.scene : undefined) : false;
+diff --git a/apps/web/src/pages/Synth/session.ts b/apps/web/src/pages/Synth/session.ts
+index 194b178..e8f6ca8 100644
+--- a/apps/web/src/pages/Synth/session.ts
++++ b/apps/web/src/pages/Synth/session.ts
+@@ -117,15 +117,28 @@ export const session: Session = {
+   close: () => disposeAudio(),
+ };
+ 
+-function read(): SessionView {
++let cachedInputs: readonly unknown[] | undefined;
++let cachedView: SessionView | undefined;
++
++/** A stable snapshot lets every field reader share one object until a field it exposes changes. */
++export function read(): SessionView {
+   const a = useAudio.getState(), s = synthStore.getState();
++  const songId = s.sync === "server" ? currentSongId() : undefined;
++  const inputs = [
++    a.status, a.playing, a.sampleRate, a.underruns, a.acked,
++    songId, s.song.title, s.song.revision, s.song.tempo[0]?.bpm ?? 120,
++    s.savedRevision, s.saving, s.saveFailed, s.notice,
++  ];
++  if (cachedView !== undefined && cachedInputs !== undefined && inputs.length === cachedInputs.length && inputs.every((input, index) => input === cachedInputs![index])) return cachedView;
+   const badge = saveBadge(s);
+-  return {
++  cachedInputs = inputs;
++  cachedView = {
+     audio: a.status, playing: a.playing, sampleRate: a.sampleRate, lost: Math.max(0, a.underruns - a.acked),
+-    songId: s.sync === "server" ? currentSongId() : undefined,
++    songId,
+     title: s.song.title, revision: s.song.revision, bpm: s.song.tempo[0]?.bpm ?? 120,
+     save: badge.kind, saveText: badge.text, notice: s.notice,
+   };
++  return cachedView;
+ }
+ 
+ const subscribe = (fn: () => void) => {
+@@ -164,6 +177,7 @@ import { oracleOf, oracleOpenChannels, oraclePlay, onOracleWindows, setOracleSes
+ import { oracleApi, type OracleSubmission } from "./oracleApi.ts";
+ import { planCommands, planWarmUp } from "./oracleplan.ts";
+ import { createOracleRefill } from "./oraclerefill.ts";
++import { createOracleReroll } from "./oraclereroll.ts";
+ import { discardOracleTakes, recordOracleState, startOracleTake, stopOracleTake } from "./oraclerec.ts";
+ 
+ export type OracleTransport = Pick<Transport, "oracle" | "onOracleState" | "monitorOracle" | "audibleFrame" | "appliedValue">;
+@@ -268,7 +282,7 @@ function oracleTick() {
+         return { row: p.row, cell: p.cell, progress: duration > 0 ? p.endFrame === null ? (elapsed % duration) / duration : Math.min(1, elapsed / duration) : 0 };
+       }),
+       pending: oraclePending.filter((s) => s.oracle === grid.id).flatMap((s) => s.playing.filter((p) => p.fromFrame === s.frame).map((p) => p.cell)),
+-      generating: grid.cells.some((c) => c.status === "queued" || c.status === "generating"),
++      generating: grid.cells.some((c) => c.status === "generating"),
+       warming: oracleWarm.has(grid.id), armed: oracleArmed.has(grid.id),
+     };
+     const previous = oraclePlay.getState().byChannel[grid.id];
+@@ -349,7 +363,12 @@ async function oracleSend(msg: OracleMessage): Promise<boolean> {
+   return true;
+ }
+ 
++const oracleReroll = createOracleReroll({ beforeSubmit: oracleSaved });
+ setOracleSession({
++  reroll: (channel, cell) => {
++    if (oracleArmed.has(channel)) throw new Error("Stop recording before re-rolling a cell.");
++    return oracleReroll(channel, cell);
++  },
+   launch: (oracle, cell) => oracleSend({ oracle, kind: "launch", cell }),
+   stop: (oracle, row) => oracleSend({ oracle, kind: "stop", row }),
+   scene: (oracle, col) => oracleSend({ oracle, kind: "scene", col }),
+diff --git a/package.json b/package.json
+index 8efcdf2..edc5dce 100644
+--- a/package.json
++++ b/package.json
+@@ -12,7 +12,8 @@
+     "start": "npm start -w apps/server",
+     "test": "vitest run",
+     "typecheck": "tsc -p tsconfig.json --noEmit",
+-    "studio": "tsx packages/cli/src/index.ts"
++    "studio": "tsx packages/cli/src/index.ts",
++    "docs:facts": "tsx scripts/docs-facts.ts"
+   },
+   "devDependencies": {
+     "@types/node": "^26.6.3",
+diff --git a/packages/plugin-ui/src/instruments/oracle/OracleFace.tsx b/packages/plugin-ui/src/instruments/oracle/OracleFace.tsx
+index 1d16c77..86f6899 100644
+--- a/packages/plugin-ui/src/instruments/oracle/OracleFace.tsx
++++ b/packages/plugin-ui/src/instruments/oracle/OracleFace.tsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+ import type { FaceProps, ParamBridge } from "@creation-studio/plugin-ui";
+-import { Glass, KeyStrip, Knob, Latch, PresetStrip, Segments } from "@creation-studio/plugin-ui/kit";
++import { CompactSlider, KeyStrip, Knob, PresetStrip, Segments } from "@creation-studio/plugin-ui/kit";
+ import { sagIds } from "../../kit/sag.ts";
+ import { createGestureScope } from "../kick/gesture-scope.ts";
+ import {
+@@ -11,7 +11,7 @@ import {
+ export type OracleFaceProps = FaceProps & {
+   /** The grid and the play state, from the host (the web lane); without it the face shows an empty grid. */
+   oracle?: OracleHost;
+-  /** Which view opens first: the grid with the eye monitor, or the eye in the centre. */
++  /** Legacy callers may pass this; width now decides whether the eye is visible. */
+   initialView?: "grid" | "eye";
+ };
+ 
+@@ -37,39 +37,40 @@ export function Eye({ rows, play, large }: { rows: readonly OracleRowView[]; pla
+   );
+ }
+ 
+-function CellButton({ bridge, row, cell, state, progress, pending, selected, keys, onSelect, fire, nav }: {
++function CellButton({ bridge, row, cell, col, state, progress, pending, selected, keys, onSelect, fire, nav }: {
+   bridge: ParamBridge; row: OracleRowView; cell: OracleCellView | undefined; col: number; state: ReturnType<typeof cellState>; progress?: number; pending: boolean; selected: boolean; keys: boolean;
+   onSelect: (id: string) => void; fire: Fire; nav: (id: string, key: string) => void;
+ }) {
+-  const col = cell?.col ?? 0;
+   if (!cell) return <span className="pf-oracle-cell is-empty" data-state="empty" role="img" aria-label={cellLabel(row, col, undefined, "empty")} />;
+-  const label = cellLabel(row, cell.col, cell, state);
++  const label = `${cellLabel(row, cell.col, cell, state)}${pending ? ", launch queued for the next boundary" : ""}${keys ? ", keys cell" : ""}`;
+   const click = () => { onSelect(cell.id); const a = pressAction(state, cell); if (a) fire(a.name, a.payload as never); };
+   const key = (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key.startsWith("Arrow")) { e.preventDefault(); nav(cell.id, e.key); } };
+   const sag = sagIds.face("cell", bridge.address, cell.id);
+   return (
+     <button type="button" data-sag-id={sag} data-cell={cell.id} data-state={state} data-row={row.id} data-col={cell.col}
+       className={`pf-oracle-cell is-${state}${selected ? " is-selected" : ""}${pending ? " is-pending" : ""}${keys ? " is-keys" : ""}`}
+-      aria-label={label} title={state === "failed" ? cell.error ?? "This cell failed." : label} aria-pressed={state === "playing"}
++      aria-label={label} title={label} aria-pressed={state === "playing"}
+       aria-disabled={state === "ready" || state === "playing" ? undefined : true} onFocus={() => onSelect(cell.id)} onClick={click} onKeyDown={key}>
+-      {state === "playing" && <svg className="pf-oracle-cell-arc" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" className="pf-oracle-cell-track" /><path className="pf-oracle-arc" d={ringArc(14, 14, 11, progress ?? 0)} /></svg>}
+-      <span className="pf-oracle-cell-text">{state === "failed" ? "Failed" : state === "queued" ? "Waiting" : state === "generating" ? "Generating" : cell.view === "full" ? "" : STEM_LEGENDS[ORACLE_VIEWS.indexOf(cell.view)]}</span>
++      {state === "playing" && <span className="pf-oracle-cell-progress" style={{ width: `${Math.min(1, Math.max(0, Number.isFinite(progress) ? progress! : 0)) * 100}%` }} aria-hidden="true" />}
++      <span className="pf-oracle-cell-text" aria-hidden="true">{state === "failed" ? "!" : state === "queued" ? "…" : ""}</span>
++      {keys && <span className="pf-oracle-cell-keys" aria-hidden="true">⌨</span>}
++      {cell.view !== "full" && <span className="pf-oracle-cell-stem" aria-hidden="true">{["", "Dr", "Bs", "Ot", "Vx", "−Dr"][ORACLE_VIEWS.indexOf(cell.view)]}</span>}
+       {pending && <span className="pf-oracle-cell-next" aria-hidden="true" />}
+     </button>
+   );
+ }
+ 
+-function RowHead({ bridge, row, index, playing, fire }: { bridge: ParamBridge; row: OracleRowView; index: number; playing: boolean; fire: Fire }) {
++function RowHead({ bridge, row, index, playing, pending, fire }: { bridge: ParamBridge; row: OracleRowView; index: number; playing: boolean; pending: boolean; fire: Fire }) {
+   return (
+     <div className="pf-oracle-rowhead" role="group" aria-label={`${row.name} row`}>
+-      <span className="pf-oracle-rowname" title={row.name}>{row.name}</span>
+-      <Knob bridge={bridge} param={levelParam(index)} label={`${row.name} level`} size="S" />
+-      <button type="button" className="pf-key pf-oracle-stop" data-sag-id={sagIds.face("stop", bridge.address, row.id)} aria-label={`Stop ${row.name}`} disabled={!playing} onClick={() => fire("oracle-stop", { row: row.id })}>Stop</button>
++      <span className={`pf-oracle-role is-${row.role}`} aria-hidden="true" /><span className="pf-oracle-rowname" title={row.name}>{row.name}</span>
++      <CompactSlider bridge={bridge} param={levelParam(index)} label={`${row.name} level`} defaultPosition={.75} />
++      <button type="button" className={`pf-oracle-stop${playing ? " is-playing" : ""}`} data-sag-id={sagIds.face("stop", bridge.address, row.id)} aria-label={`Stop ${row.name}`} disabled={!playing && !pending} onClick={() => fire("oracle-stop", { row: row.id })} title={`Stop ${row.name}`}>■</button>
+     </div>
+   );
+ }
+ 
+-export function OracleFace({ bridge: source, host, history, oracle, initialView = "grid" }: OracleFaceProps) {
++export function OracleFace({ bridge: source, host, history, oracle }: OracleFaceProps) {
+   const scope = useMemo(() => createGestureScope(source), [source]);
+   useEffect(() => () => scope.cancel(), [scope]);
+   const bridge = scope.bridge;
+@@ -79,14 +80,33 @@ export function OracleFace({ bridge: source, host, history, oracle, initialView
+     read();
+     return oracle?.subscribe(read);
+   }, [oracle]);
+-  const [view, setView] = useState<"grid" | "eye">(initialView), [selected, setSelected] = useState<string>(), [fault, setFault] = useState<string>();
++  const [selected, setSelected] = useState<string>(), [fault, setFault] = useState<string>();
++  const face = useRef<HTMLDivElement>(null);
++  const [wide, setWide] = useState(false), [quantizeOpen, setQuantizeOpen] = useState(false);
++  const quantize = useRef<HTMLDivElement>(null);
++  useEffect(() => {
++    const el = face.current, Observer = el?.ownerDocument.defaultView?.ResizeObserver;
++    if (!el || !Observer) return;
++    const observer = new Observer(([entry]) => setWide(entry.contentRect.width >= 940));
++    observer.observe(el);
++    return () => observer.disconnect();
++  }, []);
++  useEffect(() => {
++    if (!quantizeOpen) return;
++    const el = quantize.current, doc = el?.ownerDocument;
++    const outside = (e: PointerEvent) => { if (!el?.contains(e.target as Node)) setQuantizeOpen(false); };
++    doc?.addEventListener("pointerdown", outside);
++    el?.querySelector<HTMLButtonElement>('[role="menuitemradio"][aria-checked="true"]')?.focus();
++    return () => doc?.removeEventListener("pointerdown", outside);
++  }, [quantizeOpen]);
+   const mounted = useRef(true);
+   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+   const fire: Fire = (name, payload) => {
+     setFault(undefined);
+     void fireAction(bridge, name, payload).then((problem) => { if (problem && mounted.current) setFault(problem); });
+   };
+-  const cols = columnsOf(grid), rows = grid.rows.slice(0, 8);
++  const cols = wide ? 16 : columnsOf(grid), rows = grid.rows.slice(0, 8);
++  const displayPlay = { ...play, generating: play.generating || grid.cells.some((c) => c.status === "generating") };
+   const buttons = useRef<HTMLDivElement>(null);
+   const nav = (id: string, key: string) => {
+     const els = [...(buttons.current?.querySelectorAll<HTMLButtonElement>("button[data-cell]") ?? [])];
+@@ -94,70 +114,67 @@ export function OracleFace({ bridge: source, host, history, oracle, initialView
+     const to = neighbour(items, id, key);
+     if (to) els.find((e) => e.dataset.cell === to)?.focus();
+   };
+-  const pick = grid.cells.find((c) => c.id === selected);
++  const pick = grid.cells.find((c) => c.id === selected) ?? grid.cells.find((c) => c.id === grid.keysCell) ?? grid.cells[0];
++  const facts = pick?.status === "failed" ? pick.error ?? "This cell failed." : [pick?.bpm === undefined ? undefined : `${pick.bpm} BPM`, pick?.key, pick?.note].filter(Boolean).join(", ");
+   const playing = (row: OracleRowView) => play.playing.some((p) => p.row === row.id);
+   const cellFor = (row: OracleRowView, col: number) => {
+     const cell = cellAt(grid, row.id, col), state = cellState(cell, play);
+     return <CellButton key={`${row.id}/${col}`} bridge={bridge} row={row} cell={cell ? cell : undefined} col={col} state={state} progress={play.playing.find((p) => p.cell === cell?.id)?.progress}
+-      pending={!!cell && play.pending.includes(cell.id)} selected={cell?.id === selected} keys={!!cell && grid.keysCell === cell.id} onSelect={setSelected} fire={fire} nav={nav} />;
++      pending={!!cell && play.pending.includes(cell.id)} selected={cell?.id === pick?.id} keys={!!cell && grid.keysCell === cell.id} onSelect={setSelected} fire={fire} nav={nav} />;
+   };
+   const keysOn = !!pick && grid.keysCell === pick.id;
+   return (
+-    <div className={`pf pf-oracle is-${view}`} data-face="oracle" data-host={host} data-view={view}>
+-      <div className="pf-face-head"><span className="pf-wordmark">Oracle</span><PresetStrip bridge={bridge} {...(history ?? {})} /></div>
+-      <div className="pf-oracle-toolbar" role="group" aria-label="Oracle controls">
+-        <Segments label="View" options={["Grid", "Eye"]} compact index={view === "grid" ? 0 : 1} onSelect={(i) => setView(i === 0 ? "grid" : "eye")} sag={{ "data-sag-id": sagIds.face("view", bridge.address) }} />
+-        <Segments label="Launch on" options={QUANTIZE_LEGENDS} compact index={QUANTIZE_VALUES.indexOf(grid.quantize)} onSelect={(i) => fire("oracle-quantize", { quantize: QUANTIZE_VALUES[i]! })} sag={{ "data-sag-id": sagIds.face("quantize", bridge.address) }} />
+-        <span data-sag-id={sagIds.face("arm", bridge.address)} className="pf-oracle-arm"><Latch label="Record" on={play.armed} onToggle={(armed) => fire("oracle-arm", { armed })} /></span>
+-        <button type="button" className="pf-key pf-oracle-warm" data-sag-id={sagIds.face("warm-up", bridge.address)} disabled={play.warming} onClick={() => fire("oracle-warm-up", {})}>{play.warming ? "Warming up" : "Warm up"}</button>
++    <div ref={face} className="pf pf-oracle" data-face="oracle" data-host={host} data-view="grid">
++      <div className="pf-oracle-head" role="group" aria-label="Oracle controls">
++        <span className="pf-oracle-wordmark"><span className={`pf-oracle-head-iris${displayPlay.generating ? " is-lit" : ""}`} role="img" aria-label={displayPlay.generating ? "The GPU is generating" : "The GPU is idle"} />Oracle</span>
++        {/* Presets stay on the face until the host window has its title menu (the compact design moves them there). */}
++        <span className="pf-oracle-presets"><PresetStrip bridge={bridge} {...(history ?? {})} /></span>
++        <div ref={quantize} className="pf-oracle-quantize" onKeyDown={(e) => {
++          if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setQuantizeOpen(false); quantize.current?.querySelector<HTMLButtonElement>("button")?.focus(); }
++          if (quantizeOpen && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
++            e.preventDefault(); e.stopPropagation();
++            const items = [...quantize.current!.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')], at = items.indexOf(e.target as HTMLButtonElement);
++            items[e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
++          }
++        }}>
++          <button type="button" className="pf-oracle-chip" data-sag-id={sagIds.face("quantize", bridge.address)} aria-label={`Launch on ${QUANTIZE_LEGENDS[QUANTIZE_VALUES.indexOf(grid.quantize)]}`} aria-haspopup="menu" aria-expanded={quantizeOpen} onClick={() => setQuantizeOpen(!quantizeOpen)}>Launch <b>{QUANTIZE_LEGENDS[QUANTIZE_VALUES.indexOf(grid.quantize)]}</b> ▾</button>
++          {quantizeOpen && <div role="menu" aria-label="Launch quantise" className="pf-oracle-quantize-menu">{QUANTIZE_VALUES.map((q, i) => <button type="button" role="menuitemradio" aria-checked={grid.quantize === q} key={q} data-sag-id={sagIds.face("quantize", bridge.address, q)} onClick={() => { fire("oracle-quantize", { quantize: q }); setQuantizeOpen(false); quantize.current?.querySelector<HTMLButtonElement>("button")?.focus(); }}>{QUANTIZE_LEGENDS[i]}</button>)}</div>}
++        </div>
++        <button type="button" className={`pf-oracle-chip pf-oracle-record${play.armed ? " is-on" : ""}`} aria-pressed={play.armed} data-sag-id={sagIds.face("arm", bridge.address)} onClick={() => fire("oracle-arm", { armed: !play.armed })}>Record</button>
++        <button type="button" className="pf-oracle-chip" data-sag-id={sagIds.face("warm-up", bridge.address)} disabled={play.warming} onClick={() => fire("oracle-warm-up", {})}>{play.warming ? "Warming up" : "Warm up"}</button>
+       </div>
+-      <Glass tint="#4E4A5E" label={view === "grid" ? "Clip grid with the eye monitor" : "The eye with every row's cells"}>
+-        {view === "grid" ? (
+-          <div className="pf-oracle-stage">
+-            <div className="pf-oracle-grid" ref={buttons} data-oracle-grid style={{ "--cols": cols } as React.CSSProperties} role="group" aria-label="Clip grid">
+-              <span className="pf-oracle-corner" aria-hidden="true" />
+-              {Array.from({ length: cols }, (_, col) => (
+-                <button key={col} type="button" className="pf-key pf-oracle-scene" data-sag-id={sagIds.face("scene", bridge.address, col)} aria-label={`Launch column ${col + 1}, ${sceneName(grid, col)}`}
+-                  onClick={() => fire("oracle-scene", sceneAction(grid, col))}>{sceneName(grid, col)}</button>
+-              ))}
+-              {rows.map((row, i) => [
+-                <RowHead key={`${row.id}/head`} bridge={bridge} row={row} index={i} playing={playing(row)} fire={fire} />,
+-                ...Array.from({ length: cols }, (_, col) => cellFor(row, col)),
+-              ])}
+-              {rows.length === 0 && <p className="pf-oracle-none">This Oracle has no rows yet.</p>}
+-            </div>
+-            <Eye rows={rows} play={play} />
++      <div className="pf-oracle-stage">
++        <div className="pf-oracle-well">
++          <div className="pf-oracle-grid" ref={buttons} data-oracle-grid style={{ "--cols": cols } as React.CSSProperties} role="group" aria-label="Clip grid">
++            <span aria-hidden="true" />
++            {Array.from({ length: cols }, (_, col) => <button key={col} type="button" className="pf-oracle-scene" data-sag-id={sagIds.face("scene", bridge.address, col)} aria-label={`Launch column ${col + 1}, ${sceneName(grid, col)}`} title={sceneName(grid, col)} onClick={() => fire("oracle-scene", sceneAction(grid, col))}>{grid.scenes.find((s) => s.col === col)?.name || col + 1}</button>)}
++            {rows.map((row, i) => [
++              <RowHead key={`${row.id}/head`} bridge={bridge} row={row} index={i} playing={playing(row)} pending={play.pending.some((id) => grid.cells.some((c) => c.id === id && c.row === row.id))} fire={fire} />,
++              ...Array.from({ length: cols }, (_, col) => cellFor(row, col)),
++            ])}
++            {rows.length === 0 && <p className="pf-oracle-none">This Oracle has no rows yet.</p>}
+           </div>
+-        ) : (
+-          <div className="pf-oracle-stage is-eye">
+-            <Eye rows={rows} play={play} large />
+-            <div className="pf-oracle-strips" ref={buttons} data-oracle-grid style={{ "--cols": cols } as React.CSSProperties} role="group" aria-label="Rows">
+-              {rows.map((row, i) => <div key={row.id} className="pf-oracle-strip">
+-                <RowHead bridge={bridge} row={row} index={i} playing={playing(row)} fire={fire} />
+-                <div className="pf-oracle-chips">{Array.from({ length: cols }, (_, col) => cellFor(row, col))}</div>
+-              </div>)}
+-              <div className="pf-oracle-scenes" role="group" aria-label="Scenes">{Array.from({ length: cols }, (_, col) => (
+-                <button key={col} type="button" className="pf-key pf-oracle-scene" data-sag-id={sagIds.face("scene", bridge.address, col)} aria-label={`Launch column ${col + 1}, ${sceneName(grid, col)}`}
+-                  onClick={() => fire("oracle-scene", sceneAction(grid, col))}>{sceneName(grid, col)}</button>
+-              ))}</div>
+-            </div>
+-          </div>
+-        )}
+-      </Glass>
+-      <div className="pf-oracle-inspector" role="group" aria-label="Selected cell">
+-        <span className="pf-oracle-picked">{pick ? `${grid.rows.find((r) => r.id === pick.row)?.name ?? pick.row}, column ${pick.col + 1}` : "No cell selected"}</span>
+-        <Segments label="Stem" options={STEM_LEGENDS} compact index={pick ? ORACLE_VIEWS.indexOf(pick.view) : 0} disabled={!pick || pick.status !== "ready" || !pick.hasStems}
++        </div>
++        <div className="pf-oracle-eye-side"><Eye rows={rows} play={displayPlay} /></div>
++      </div>
++      <div className={`pf-oracle-inspector${pick?.status === "failed" ? " is-failed" : ""}`} role="group" aria-label="Selected cell">
++        <span className="pf-oracle-picked" title={pick ? `${grid.rows.find((r) => r.id === pick.row)?.name ?? pick.row}, ${sceneName(grid, pick.col)}` : undefined}>{pick ? `${grid.rows.find((r) => r.id === pick.row)?.name ?? pick.row}, ${grid.scenes.find((s) => s.col === pick.col)?.name || pick.col + 1}` : "Select a cell"}</span>
++        <span className="pf-oracle-facts" title={facts} role={pick?.status === "failed" ? "status" : undefined}>{facts || "No measurements"}</span>
++        <Segments label="Stem" options={STEM_LEGENDS} icons={["Full", "Dr", "Bs", "Ot", "Vx", "−Dr"]} compact index={pick ? ORACLE_VIEWS.indexOf(pick.view) : 0} disabled={!pick || pick.status !== "ready" || !pick.hasStems}
+           onSelect={(i) => { if (pick) fire("oracle-view", { cell: pick.id, view: ORACLE_VIEWS[i]! }); }} sag={{ "data-sag-id": sagIds.face("stem", bridge.address) }} />
+-        <span data-sag-id={sagIds.face("keys", bridge.address)}><Latch label="Keys" on={keysOn} disabled={!pick || pick.status !== "ready"} onToggle={(on) => { if (pick) fire("oracle-keys", { cell: on ? pick.id : null }); }} /></span>
+-        {pick?.status === "failed" && pick.error && <span className="pf-oracle-error" role="status">{pick.error}</span>}
++        <button type="button" className="pf-oracle-chip" data-sag-id={sagIds.face("keys", bridge.address)} aria-pressed={keysOn} disabled={!pick || (!keysOn && pick.status !== "ready")} onClick={() => { if (pick) fire("oracle-keys", { cell: keysOn ? null : pick.id }); }}>Keys</button>
++        <button type="button" className="pf-oracle-chip" data-sag-id={sagIds.face("reroll", bridge.address)} title={play.armed ? "Stop recording before re-rolling a cell" : "Generate this cell again with local ACE (free)"} disabled={play.armed || !pick || pick.status === "queued" || pick.status === "generating"} onClick={() => { if (pick) fire("oracle-reroll", { cell: pick.id }); }}>Re-roll</button>
+       </div>
+       {fault && <p className="pf-oracle-fault" role="status">{fault}</p>}
+-      <div className="pf-deck pf-oracle-deck">
+-        <section className="pf-plate" aria-label="Output"><Knob bridge={bridge} param="gain" label="Gain" size="L" /></section>
+-        <section className="pf-plate" aria-label="Prompt knobs"><Knob bridge={bridge} param="energy" label="Energy" item={{ percent: true }} /><Knob bridge={bridge} param="darkness" label="Darkness" item={{ percent: true }} /><Knob bridge={bridge} param="density" label="Density" item={{ percent: true }} /></section>
+-        <section className="pf-plate" aria-label="Launch"><Knob bridge={bridge} param="xfade" label="Crossfade" /><Knob bridge={bridge} param="chance" label="Refill chance" item={{ percent: true }} /></section>
++      <div className="pf-oracle-deck" role="group" aria-label="Sound">
++        <Knob bridge={bridge} param="gain" label="Gain" />
++        <Knob bridge={bridge} param="energy" label="Energy" item={{ percent: true }} />
++        <Knob bridge={bridge} param="darkness" label="Darkness" item={{ percent: true }} />
++        <Knob bridge={bridge} param="density" label="Density" item={{ percent: true }} />
++        <Knob bridge={bridge} param="xfade" label="Crossfade" />
++        <Knob bridge={bridge} param="chance" label="Refill" item={{ percent: true }} />
+       </div>
+-      <KeyStrip bridge={bridge} from={36} />
++      {grid.keysCell && <KeyStrip bridge={bridge} from={36} />}
+     </div>
+   );
+ }
+diff --git a/packages/plugin-ui/src/instruments/oracle/fixture.ts b/packages/plugin-ui/src/instruments/oracle/fixture.ts
+index 880214c..f53aeeb 100644
+--- a/packages/plugin-ui/src/instruments/oracle/fixture.ts
++++ b/packages/plugin-ui/src/instruments/oracle/fixture.ts
+@@ -13,7 +13,7 @@ export const ORACLE_FIXTURE: OracleGridView = {
+   scenes: [{ id: "s0", col: 0, name: "Intro" }, { id: "s1", col: 1, name: "Build" }, { id: "s2", col: 2, name: "Drop" }],
+   cells: [
+     cell("drums", 0, "ready"), cell("drums", 1, "ready", { view: "drums" }), cell("drums", 2, "generating"), cell("drums", 3, "queued"),
+-    cell("bass", 0, "ready"), cell("bass", 1, "ready", { hasStems: false }), cell("bass", 2, "failed", { hasStems: false, error: "The model ran out of memory. Try again with fewer bars." }),
++    cell("bass", 0, "ready", { bpm: 145.1, key: "A minor", note: "ace-turbo, 8 bars" }), cell("bass", 1, "ready", { hasStems: false }), cell("bass", 2, "failed", { hasStems: false, error: "The model ran out of memory. Try again with fewer bars." }),
+     cell("lead", 1, "ready"), cell("atmos", 0, "ready"), cell("atmos", 1, "ready"), cell("vox", 2, "queued"), cell("fx", 3, "ready", { hasStems: false }),
+   ],
+   quantize: "bar",
+diff --git a/packages/plugin-ui/src/instruments/oracle/model.ts b/packages/plugin-ui/src/instruments/oracle/model.ts
+index a29f5e1..0993723 100644
+--- a/packages/plugin-ui/src/instruments/oracle/model.ts
++++ b/packages/plugin-ui/src/instruments/oracle/model.ts
+@@ -25,6 +25,9 @@ export type OracleCellView = {
+   hasStems: boolean;
+   /** A line about the recipe, for the cell's tooltip: "ace-turbo, 8 bars". */
+   note?: string;
++  /** DSP measurements from this cell's gate, never recipe targets. */
++  bpm?: number;
++  key?: string;
+   /** Why a failed cell failed, in plain words. */
+   error?: string;
+   /** The cell's length in bars, for the progress arc. */
+@@ -58,10 +61,11 @@ export type OraclePlayView = {
+ export type OracleHost = { grid(): OracleGridView; play(): OraclePlayView; subscribe(fn: () => void): () => void };
+ 
+ /** The actions the face fires through `bridge.action` (payloads are plain data; a refused action returns false). */
+-export const ORACLE_ACTIONS = ["oracle-launch", "oracle-stop", "oracle-scene", "oracle-view", "oracle-quantize", "oracle-warm-up", "oracle-arm", "oracle-keys"] as const;
++export const ORACLE_ACTIONS = ["oracle-launch", "oracle-stop", "oracle-scene", "oracle-view", "oracle-quantize", "oracle-warm-up", "oracle-arm", "oracle-keys", "oracle-reroll"] as const;
+ export type OracleActionName = (typeof ORACLE_ACTIONS)[number];
+ export type OracleActionPayload = {
+   "oracle-launch": { cell: string };
++  "oracle-reroll": { cell: string };
+   "oracle-stop": { row: string };
+   "oracle-scene": { col: number; scene?: string };
+   "oracle-view": { cell: string; view: OracleStemView };
+@@ -109,14 +113,15 @@ export const ringRadius = (index: number, count: number, inner: number, outer: n
+ 
+ /** The text a cell tells a screen reader and a tooltip. */
+ export function cellLabel(row: OracleRowView, col: number, cell: OracleCellView | undefined, state: OracleCellState): string {
+-  const where = `${row.name}, column ${col + 1}`;
++  const facts = [cell?.bpm === undefined ? undefined : `${cell.bpm} BPM`, cell?.key, cell?.note].filter(Boolean).join(", ");
++  const where = `${row.name}, column ${col + 1}${cell ? `, ${STEM_LEGENDS[ORACLE_VIEWS.indexOf(cell.view)]}${facts ? `, ${facts}` : ""}` : ""}`;
+   switch (state) {
+     case "empty": return `${where}: empty`;
+     case "queued": return `${where}: waiting for the GPU`;
+     case "generating": return `${where}: generating`;
+     case "failed": return `${where}: failed${cell?.error ? `. ${cell.error}` : ""}`;
+     case "playing": return `${where}: playing, press to stop the row`;
+-    default: return `${where}: ready${cell?.note ? `, ${cell.note}` : ""}, press to launch`;
++    default: return `${where}: ready, press to launch`;
+   }
+ }
+ 
+diff --git a/packages/plugin-ui/src/instruments/oracle/oracle-face.css b/packages/plugin-ui/src/instruments/oracle/oracle-face.css
+index a5e4130..8328284 100644
+--- a/packages/plugin-ui/src/instruments/oracle/oracle-face.css
++++ b/packages/plugin-ui/src/instruments/oracle/oracle-face.css
+@@ -1,46 +1,83 @@
+-.pf.pf-oracle { --pf-tint: #4E4A5E; width: 1040px; min-height: 640px; }
+-.pf.pf-oracle .pf-oracle-toolbar { display: flex; align-items: flex-end; gap: 16px; padding: 8px 0; flex-wrap: wrap; }
+-.pf.pf-oracle .pf-oracle-warm:disabled { opacity: .55; cursor: default; }
+-.pf.pf-oracle .pf-oracle-stage { display: flex; gap: 14px; padding: 12px; align-items: flex-start; }
+-.pf.pf-oracle .pf-oracle-stage.is-eye { flex-direction: row; align-items: center; }
+-.pf.pf-oracle .pf-oracle-grid { flex: 1; min-width: 0; display: grid; grid-template-columns: 200px repeat(var(--cols, 8), minmax(44px, 1fr)); gap: 5px; align-items: center; }
+-.pf.pf-oracle .pf-oracle-scene { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 0 4px; }
+-.pf.pf-oracle .pf-oracle-rowhead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+-.pf.pf-oracle .pf-oracle-rowname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pf-legend); }
+-.pf.pf-oracle .pf-oracle-stop:disabled { opacity: .45; cursor: default; }
+-.pf.pf-oracle .pf-oracle-cell { position: relative; display: flex; align-items: center; justify-content: center; height: 44px; min-width: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--pf-legend) 12%, transparent); border-radius: var(--pf-r-control); background: color-mix(in srgb, var(--pf-glass) 80%, var(--pf-plate)); color: var(--pf-legend-dim); font-size: 11px; box-shadow: inset 1px 1px 3px #0008; }
+-.pf.pf-oracle .pf-oracle-cell.is-empty { background: transparent; border-style: dashed; opacity: .4; }
+-.pf.pf-oracle button.pf-oracle-cell:hover { background: var(--pf-plate); }
+-.pf.pf-oracle .pf-oracle-cell.is-selected { border-color: var(--pf-trace); }
+-.pf.pf-oracle .pf-oracle-cell.is-ready { background: var(--pf-plate); color: var(--pf-legend); border-top: 2px solid var(--pf-patina); }
+-.pf.pf-oracle .pf-oracle-cell.is-playing { background: color-mix(in srgb, var(--pf-trace) 22%, var(--pf-plate)); color: var(--pf-engrave); border-top: 2px solid var(--pf-trace); }
+-.pf.pf-oracle .pf-oracle-cell.is-queued { border-style: dashed; }
+-.pf.pf-oracle .pf-oracle-cell.is-generating { animation: pf-oracle-pulse 1.4s ease-in-out infinite; border-color: var(--pf-patina); }
+-.pf.pf-oracle .pf-oracle-cell.is-failed { color: var(--pf-fault); border-color: var(--pf-fault); }
+-.pf.pf-oracle .pf-oracle-cell.is-keys { box-shadow: inset 0 0 0 1px var(--pf-trace); }
+-.pf.pf-oracle .pf-oracle-cell.is-pending .pf-oracle-cell-next { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--pf-trace); animation: pf-oracle-pulse 0.8s ease-in-out infinite; }
+-.pf.pf-oracle .pf-oracle-cell-arc { position: absolute; inset: 0; width: 100%; height: 100%; }
+-.pf.pf-oracle .pf-oracle-cell-track { fill: none; stroke: color-mix(in srgb, var(--pf-legend) 14%, transparent); stroke-width: 2; }
++/* The compact design uses the family glass, smoked bezel and engraved legends. */
++.pf.pf-oracle { --pf-tint: #4E4A5E; width: 100%; min-width: 420px; max-width: 960px; min-height: 0; padding: 8px 10px 10px; container-type: inline-size; background: linear-gradient(180deg, color-mix(in srgb, var(--pf-tint) 50%, var(--pf-chassis)), var(--pf-chassis) 45px); box-shadow: inset 1px 1px #ffffff0d, inset -1px -1px #0008; }
++.pf.pf-oracle .pf-oracle-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 28px; }
++.pf.pf-oracle .pf-oracle-wordmark { display: flex; align-items: center; gap: 6px; margin-right: auto; color: var(--pf-engrave); font: 600 20px "Barlow Condensed", Barlow, sans-serif; text-shadow: 0 1px #000; }
++.pf.pf-oracle .pf-oracle-head-iris { width: 10px; height: 10px; border-radius: 50%; background: #3c4a46; box-shadow: inset 0 0 0 2px #1b2120; }
++.pf.pf-oracle .pf-oracle-head-iris.is-lit { background: var(--pf-patina); animation: pf-oracle-pulse 1.6s ease-in-out infinite; }
++.pf.pf-oracle .pf-oracle-chip { flex: none; height: 22px; padding: 0 6px; border: 1px solid #ffffff12; border-radius: 4px; background: var(--pf-glass); font-size: 12px; white-space: nowrap; }
++.pf.pf-oracle .pf-oracle-chip b { color: var(--pf-trace); font-weight: 500; }
++.pf.pf-oracle .pf-oracle-chip[aria-pressed="true"] { color: var(--pf-trace); border-color: var(--pf-trace); }
++.pf.pf-oracle button:disabled { opacity: .48; cursor: default; }
++.pf.pf-oracle .pf-oracle-record::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #704e46; }
++.pf.pf-oracle .pf-oracle-record.is-on::before { background: var(--pf-fault); }
++.pf.pf-oracle .pf-oracle-quantize { position: relative; }
++.pf.pf-oracle .pf-oracle-quantize-menu { position: absolute; right: 0; top: 25px; min-width: 100px; padding: 4px; z-index: 10; background: var(--pf-plate); box-shadow: 1px 3px 8px #000a; border-radius: 4px; }
++.pf.pf-oracle .pf-oracle-quantize-menu button { display: block; width: 100%; text-align: left; padding: 5px; }
++.pf.pf-oracle .pf-oracle-quantize-menu button[aria-checked="true"] { color: var(--pf-trace); }
++.pf.pf-oracle .pf-oracle-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 6px; }
++.pf.pf-oracle .pf-oracle-well { min-width: 0; overflow-x: auto; padding: 4px 6px 6px; background: var(--pf-glass); border-radius: 6px; box-shadow: inset 0 0 0 1px #0006, inset 0 0 0 3px color-mix(in srgb, var(--pf-tint) 35%, transparent); }
++.pf.pf-oracle .pf-oracle-grid { display: grid; grid-template-columns: 112px repeat(var(--cols, 8), minmax(0, 1fr)); gap: 2px 3px; align-items: center; min-width: calc(112px + var(--cols, 8) * 33px); }
++.pf.pf-oracle .pf-oracle-scene { height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; color: var(--pf-legend-dim); font-size: 10px; }
++.pf.pf-oracle .pf-oracle-scene:hover { color: var(--pf-trace); }
++.pf.pf-oracle .pf-oracle-rowhead { display: flex; gap: 5px; align-items: center; height: 26px; min-width: 0; padding-right: 2px; }
++.pf.pf-oracle .pf-oracle-role { width: 3px; height: 16px; flex: none; border-radius: 2px; background: #969884; }
++.pf.pf-oracle .pf-oracle-role.is-drums { background: #d8865a; }
++.pf.pf-oracle .pf-oracle-role.is-bass { background: #c9a46a; }
++.pf.pf-oracle .pf-oracle-role.is-lead { background: #7fc7b4; }
++.pf.pf-oracle .pf-oracle-role.is-atmos { background: #8b86c9; }
++.pf.pf-oracle .pf-oracle-role.is-vox { background: #c97f9e; }
++.pf.pf-oracle .pf-oracle-rowname { width: 42px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.pf.pf-oracle .pf-oracle-stop { flex: none; width: 12px; height: 12px; border: 1px solid #ffffff24; border-radius: 2px; padding: 0; font-size: 0; }
++.pf.pf-oracle .pf-oracle-stop.is-playing { background: var(--pf-engrave); }
++.pf.pf-oracle .pf-oracle-cell { position: relative; height: 26px; min-width: 0; padding: 0; overflow: hidden; border: 1px solid #ffffff0b; border-radius: 4px; background: #202125; color: var(--pf-legend-dim); }
++.pf.pf-oracle .pf-oracle-cell.is-empty { background: #ffffff03; }
++.pf.pf-oracle .pf-oracle-cell.is-ready { background: var(--pf-plate); border-top: 2px solid var(--pf-patina); }
++.pf.pf-oracle .pf-oracle-cell.is-playing { background: linear-gradient(180deg, #4a3d22, #3a311d); border-color: #6a5426; border-top: 2px solid var(--pf-trace); }
++.pf.pf-oracle .pf-oracle-cell.is-selected { outline: 1px solid var(--pf-engrave); outline-offset: 0; }
++.pf.pf-oracle .pf-oracle-cell.is-queued { border: 1px dashed var(--pf-legend-dim); }
++.pf.pf-oracle .pf-oracle-cell.is-generating { background: repeating-linear-gradient(135deg, #2a3633 0 5px, #1b2422 5px 10px); background-size: 28px 28px; border-color: #456259; animation: pf-oracle-stripes 1.2s linear infinite; }
++.pf.pf-oracle .pf-oracle-cell.is-failed { background: #342322; border-color: var(--pf-fault); color: var(--pf-fault); }
++.pf.pf-oracle .pf-oracle-cell-progress { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--pf-trace); }
++.pf.pf-oracle .pf-oracle-cell-next { position: absolute; right: 3px; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--pf-trace); animation: pf-oracle-pulse .8s steps(2) infinite; }
++.pf.pf-oracle .pf-oracle-cell-stem { position: absolute; left: 2px; bottom: 3px; font-size: 9px; color: var(--pf-trace); }
++.pf.pf-oracle .pf-oracle-cell-keys { position: absolute; left: 2px; top: 1px; font-size: 9px; color: var(--pf-legend); }
++.pf.pf-oracle .pf-oracle-eye-side { display: none; }
++.pf.pf-oracle .pf-oracle-eye { width: 200px; height: 200px; }
++.pf.pf-oracle .pf-oracle-ring { fill: none; stroke: #ffffff15; stroke-width: 4; }
+ .pf.pf-oracle .pf-oracle-arc { fill: none; stroke: var(--pf-trace); stroke-width: 3; stroke-linecap: round; }
+-.pf.pf-oracle .pf-oracle-cell-arc .pf-oracle-arc { stroke-width: 2; }
+-.pf.pf-oracle .pf-oracle-cell-text { position: relative; }
+-.pf.pf-oracle .pf-oracle-eye { width: 210px; height: 210px; flex: none; }
+-.pf.pf-oracle .pf-oracle-eye.is-large { width: 340px; height: 340px; }
+-.pf.pf-oracle .pf-oracle-ring { fill: none; stroke: color-mix(in srgb, var(--pf-legend) 14%, transparent); stroke-width: 4; }
+-.pf.pf-oracle .pf-oracle-iris { fill: var(--pf-glass); stroke: color-mix(in srgb, var(--pf-legend) 30%, transparent); stroke-width: 1; }
+-.pf.pf-oracle .pf-oracle-iris.is-lit { fill: var(--pf-patina); animation: pf-oracle-pulse 1.2s ease-in-out infinite; }
++.pf.pf-oracle .pf-oracle-iris { fill: var(--pf-glass); stroke: #ffffff40; stroke-width: 1; }
++.pf.pf-oracle .pf-oracle-iris.is-lit { fill: var(--pf-patina); animation: pf-oracle-pulse 1.6s ease-in-out infinite; }
+ .pf.pf-oracle .pf-oracle-pupil { fill: #000; }
+-.pf.pf-oracle .pf-oracle-strips { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+-.pf.pf-oracle .pf-oracle-strip { display: flex; align-items: center; gap: 10px; }
+-.pf.pf-oracle .pf-oracle-strip .pf-oracle-rowhead { width: 200px; flex: none; }
+-.pf.pf-oracle .pf-oracle-chips { flex: 1; display: grid; grid-template-columns: repeat(var(--cols, 8), minmax(30px, 1fr)); gap: 4px; }
+-.pf.pf-oracle .pf-oracle-scenes { display: flex; gap: 4px; margin-left: 210px; }
+-.pf.pf-oracle .pf-oracle-scenes .pf-oracle-scene { flex: 1; }
+-.pf.pf-oracle .pf-oracle-inspector { display: flex; align-items: flex-end; gap: 16px; padding: 8px 0; flex-wrap: wrap; }
+-.pf.pf-oracle .pf-oracle-picked { color: var(--pf-trace); min-width: 150px; }
+-.pf.pf-oracle .pf-oracle-error, .pf.pf-oracle .pf-oracle-fault { color: var(--pf-fault); margin: 0; }
++.pf.pf-oracle .pf-oracle-inspector { display: flex; align-items: center; gap: 4px; height: 26px; margin-top: 6px; font-size: 11px; }
++.pf.pf-oracle .pf-oracle-picked { max-width: 72px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
++.pf.pf-oracle .pf-oracle-facts { flex: 1; min-width: 35px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--pf-legend-dim); }
++.pf.pf-oracle .pf-oracle-inspector.is-failed .pf-oracle-facts, .pf.pf-oracle .pf-oracle-fault { color: var(--pf-fault); }
++.pf.pf-oracle .pf-oracle-fault { margin: 2px 0; }
++.pf.pf-oracle .pf-oracle-inspector .pf-seg-field > .pf-legend { display: none; }
++.pf.pf-oracle .pf-oracle-inspector .pf-segments { flex-wrap: nowrap; gap: 0; padding: 1px; }
++.pf.pf-oracle .pf-oracle-inspector .pf-seg { min-width: 0; height: 18px; padding: 0 3px; font-size: 10px; }
++.pf.pf-oracle .pf-oracle-inspector .pf-oracle-chip { padding: 0 4px; font-size: 11px; }
++.pf.pf-oracle .pf-oracle-deck { display: flex; justify-content: space-between; gap: 3px; margin-top: 6px; padding: 6px 0 0; border-top: 1px solid #ffffff0a; }
++.pf.pf-oracle .pf-oracle-deck .pf-knob { min-width: 0; width: 60px; gap: 2px; }
++.pf.pf-oracle .pf-oracle-deck .pf-dial { width: 26px !important; height: 26px !important; }
++.pf.pf-oracle .pf-oracle-deck .pf-dial svg { width: 26px; height: 26px; }
++.pf.pf-oracle .pf-oracle-deck .pf-entry { width: 58px; height: 18px; font-size: 10px; }
++.pf.pf-oracle .pf-oracle-deck .pf-legend { gap: 2px; font-size: 10px; }
+ .pf.pf-oracle .pf-oracle-none { grid-column: 1 / -1; color: var(--pf-legend-dim); }
+-@keyframes pf-oracle-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
++.pf.pf-oracle .pf-keys { height: 26px; margin-top: 6px; padding: 2px; }
++@container (min-width: 940px) {
++  .pf.pf-oracle .pf-oracle-stage { grid-template-columns: minmax(0, 1fr) 200px; }
++  .pf.pf-oracle .pf-oracle-eye-side { display: flex; align-items: center; }
++  .pf.pf-oracle .pf-oracle-grid { grid-template-columns: 150px repeat(var(--cols, 16), minmax(0, 1fr)); min-width: 0; }
++  .pf.pf-oracle .pf-oracle-rowname { width: 50px; }
++  .pf.pf-oracle .pf-oracle-rowhead { --pf-compact-width: 62px; }
++  .pf.pf-oracle .pf-oracle-picked { max-width: 180px; }
++}
++@keyframes pf-oracle-pulse { 50% { opacity: .45; } }
++@keyframes pf-oracle-stripes { to { background-position: 28px 0; } }
+ @media (prefers-reduced-motion: reduce) {
+   .pf.pf-oracle *, .pf.pf-oracle *::before, .pf.pf-oracle *::after { animation: none !important; transition: none !important; }
+ }
++
++/* The preset strip takes its own row under the head (it wraps in a 420 px face otherwise). */
++.pf.pf-oracle .pf-oracle-presets { order: 10; flex: 1 0 100%; min-width: 0; }
+diff --git a/packages/plugin-ui/src/kit/CompactSlider.tsx b/packages/plugin-ui/src/kit/CompactSlider.tsx
+new file mode 100644
+index 0000000..b75ff6b
+--- /dev/null
++++ b/packages/plugin-ui/src/kit/CompactSlider.tsx
+@@ -0,0 +1,131 @@
++import { useEffect, useMemo, useRef, useState } from "react";
++import { createPortal } from "react-dom";
++import type { ParamBridge } from "../bridge.ts";
++import { DRAG_PX, FINE, startDrag, stepValue, type Drag } from "./gestures.ts";
++import { ParamMenu } from "./ParamMenu.tsx";
++import { Port } from "./Port.tsx";
++import { useViewKeydown } from "./realm.ts";
++import { parameterAttributes } from "./sag.ts";
++import { isModulated, specOfParam, stateProps, useParam, type ForcedState } from "./state.ts";
++import { clamp, formatValue, fromNorm, parseValue, rangeOf, snap, toNorm, type Range } from "./values.ts";
++
++/** Level faders can reserve the last quarter for headroom without changing the parameter's range or values. */
++function sliderScale(range: Range, initial: number, defaultPosition?: number) {
++  const base = toNorm(range, initial), pivot = defaultPosition === undefined ? base : clamp(defaultPosition, .01, .99);
++  const bend = base > 0 && base < 1;
++  return {
++    norm(value: number) {
++      const n = toNorm(range, value);
++      return !bend ? n : n <= base ? n / base * pivot : pivot + (n - base) / (1 - base) * (1 - pivot);
++    },
++    value(position: number) {
++      const n = clamp(position, 0, 1);
++      return fromNorm(range, !bend ? n : n <= pivot ? n / pivot * base : base + (n - pivot) / (1 - pivot) * (1 - base));
++    },
++  };
++}
++
++/** Shared controller for the slider's pointer, wheel, keyboard and exact-value gestures. */
++export function compactSliderGesture(bridge: ParamBridge, param: string, defaultPosition?: number) {
++  const spec = specOfParam(bridge, param), range = rangeOf(spec);
++  const scale = sliderScale(range, spec.default, defaultPosition);
++  const current = () => { const v = bridge.get(param); return v.gesture ?? (v.automation?.playing ? v.applied : undefined) ?? v.base; };
++  const set = async (value: number) => {
++    const next = snap(range, value);
++    if (next === current()) return false;
++    const gesture = bridge.begin([param]); gesture.set(param, next);
++    return (await gesture.commit()) === true;
++  };
++  return {
++    set,
++    drag(width: number): Drag {
++      let position = scale.norm(current());
++      const drag = startDrag(bridge, param, range);
++      return {
++        get open() { return drag.open; },
++        move(dx, fine) {
++          if (!drag.open || dx === 0) return;
++          position = clamp(position + dx / Math.max(1, width) * (fine ? FINE : 1), 0, 1);
++          drag.move((toNorm(range, scale.value(position)) - toNorm(range, current())) * DRAG_PX);
++        },
++        end: () => drag.end(), cancel: () => drag.cancel(),
++      };
++    },
++    reset: () => set(spec.default),
++    step: (direction: 1 | -1, fine = false) => set(stepValue(range, current(), direction, fine)),
++    key(key: string, fine = false): Promise<boolean> | undefined {
++      if (["ArrowRight", "ArrowUp"].includes(key)) return set(stepValue(range, current(), 1, fine));
++      if (["ArrowLeft", "ArrowDown"].includes(key)) return set(stepValue(range, current(), -1, fine));
++      if (key === "Home") return set(range.min);
++      if (key === "End") return set(range.max);
++      if (key === "PageUp" || key === "PageDown") return set(scale.value(scale.norm(current()) + (key === "PageUp" ? .1 : -.1)));
++      return undefined;
++    },
++  };
++}
++
++export type CompactSliderProps = { bridge: ParamBridge; param: string; label?: string; width?: number; defaultPosition?: number; disabled?: boolean; state?: ForcedState };
++
++/** A 14 px horizontal hit area; the number appears on hover/drag. Exact values share the parameter menu (R9). */
++export function CompactSlider({ bridge, param, label, width, defaultPosition, disabled, state }: CompactSliderProps) {
++  const spec = specOfParam(bridge, param), value = useParam(bridge, param), range = rangeOf(spec);
++  const legend = label ?? spec.label ?? param, off = !!disabled || state === "disabled" || !spec.caps.editable;
++  const scale = sliderScale(range, spec.default, defaultPosition);
++  const norm = scale.norm(value.gesture ?? value.base), text = formatValue(value.gesture ?? value.base, { unit: spec.unit });
++  const control = useMemo(() => compactSliderGesture(bridge, param, defaultPosition), [bridge, param, defaultPosition]);
++  const ref = useRef<HTMLDivElement>(null), entry = useRef<HTMLInputElement>(null), drag = useRef<Drag | undefined>(undefined), last = useRef(0);
++  const [hovered, setHovered] = useState(false), [focused, setFocused] = useState(false);
++  const [at, setAt] = useState<{ left: number; top: number; width: number }>();
++  const place = () => { const rect = ref.current?.getBoundingClientRect(); if (rect) setAt({ left: rect.left, top: rect.top - 4, width: rect.width }); };
++  const [active, setActive] = useState(false), [editing, setEditing] = useState<string>(), [bad, setBad] = useState(false);
++  const menuBridge = useMemo<ParamBridge>(() => ({ ...bridge, menu: {
++    items: (p) => [{ id: "compact-value", label: "Type a value", disabled: off }, ...(bridge.menu?.items(p) ?? [])],
++    run: async (p, id) => { if (id !== "compact-value") return bridge.menu?.run(p, id) ?? false; if (off) return false; place(); setEditing(formatValue(bridge.get(param).base, { unit: spec.unit })); setBad(false); return true; },
++  } }), [bridge, param, off, spec.unit]);
++  useEffect(() => { if (editing !== undefined) { entry.current?.focus(); entry.current?.select(); } }, [editing !== undefined]);
++  useEffect(() => () => drag.current?.cancel(), [control]);
++  const cancel = () => { drag.current?.cancel(); drag.current = undefined; setActive(false); };
++  useViewKeydown(ref, (e) => { if (e.key === "Escape" && drag.current) { e.preventDefault(); cancel(); } });
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || off) return;
++    const wheel = (e: WheelEvent) => { e.preventDefault(); if (e.deltaY && !drag.current) void control.step(e.deltaY < 0 ? 1 : -1, e.shiftKey); };
++    el.addEventListener("wheel", wheel, { passive: false });
++    return () => el.removeEventListener("wheel", wheel);
++  }, [control, off]);
++  useEffect(() => {
++    const el = ref.current, view = el?.ownerDocument.defaultView;
++    if (!el || !view || !(hovered || focused || active || editing !== undefined)) return;
++    view.addEventListener("resize", place); el.ownerDocument.addEventListener("scroll", place, true);
++    return () => { view.removeEventListener("resize", place); el.ownerDocument.removeEventListener("scroll", place, true); };
++  }, [hovered, focused, active, editing !== undefined]);
++  const readout = <>{text}{value.applied !== undefined && <span className="pf-compact-live">, applied {formatValue(value.applied, { unit: spec.unit })}</span>}</>;
++  const finish = () => { const d = drag.current; drag.current = undefined; setActive(false); void d?.end(); };
++  return <ParamMenu bridge={menuBridge} param={param}><div {...stateProps("pf-compact-slider", active ? "active" : state, off, isModulated(value))} data-param={param}
++    style={width === undefined ? undefined : { width: clamp(width, 38, 120) }}>
++    <div ref={ref} {...parameterAttributes(bridge.address, param)} className="pf-compact-hit" role="slider" tabIndex={off ? -1 : 0}
++      aria-label={legend} aria-orientation="horizontal" aria-valuemin={range.min} aria-valuemax={range.max} aria-valuenow={value.gesture ?? value.base} aria-valuetext={text} aria-disabled={off || undefined}
++      onPointerEnter={() => { place(); setHovered(true); }} onPointerLeave={() => setHovered(false)}
++      onFocus={() => { place(); setFocused(true); }} onBlur={() => setFocused(false)}
++      onPointerDown={off ? undefined : (e) => { if (e.button !== 0 || drag.current) return; e.preventDefault(); e.currentTarget.focus(); drag.current = control.drag(e.currentTarget.getBoundingClientRect().width); last.current = e.clientX; setActive(true); e.currentTarget.setPointerCapture?.(e.pointerId); }}
++      onPointerMove={off ? undefined : (e) => { if (!drag.current) return; drag.current.move(e.clientX - last.current, e.shiftKey); last.current = e.clientX; }}
++      onPointerUp={finish} onLostPointerCapture={finish} onPointerCancel={cancel}
++      onDoubleClick={off ? undefined : () => { cancel(); void control.reset(); }}
++      onKeyDown={off ? undefined : (e) => { if (drag.current) return; if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(e.key)) { e.preventDefault(); e.stopPropagation(); void control.key(e.key, e.shiftKey); } }}>
++      <span className="pf-compact-track" aria-hidden="true" />
++      <span className="pf-compact-fill" style={{ width: `${norm * 100}%` }} aria-hidden="true" />
++      {value.applied !== undefined && <span className="pf-compact-applied" style={{ width: `${scale.norm(value.applied) * 100}%` }} aria-hidden="true" />}
++      <span className="pf-compact-detent" style={{ left: `${scale.norm(spec.default) * 100}%` }} aria-hidden="true" />
++      <span className="pf-compact-thumb" style={{ left: `${norm * 100}%` }} aria-hidden="true" />
++      <span className="pf-compact-readout" style={{ left: `${norm * 100}%` }} aria-hidden="true">{readout}</span>
++    </div>
++    <Port address={bridge.address} param={param} cabled={(value.modulation?.cables ?? 0) > 0} />
++    {at && ref.current && (editing !== undefined || hovered || focused || active) && createPortal(<div className="pf pf-compact-popup" style={{ left: at.left + norm * at.width, top: at.top }}>
++    {editing === undefined ? <span role="tooltip">{readout}</span> : <input ref={entry} className="pf-entry pf-compact-entry" aria-label={`${legend} value`} aria-invalid={bad || undefined} value={editing}
++      onChange={(e) => setEditing(e.target.value)} onBlur={() => setEditing(undefined)} onKeyDown={(e) => {
++        e.stopPropagation();
++        if (e.key === "Escape") { e.preventDefault(); setEditing(undefined); ref.current?.focus(); }
++        if (e.key === "Enter") { e.preventDefault(); const parsed = parseValue(editing, { unit: spec.unit }); if (parsed === undefined) { setBad(true); return; } void control.set(parsed); setEditing(undefined); ref.current?.focus(); }
++      }} />}</div>, ref.current.ownerDocument.body)}
++  </div></ParamMenu>;
++}
+diff --git a/packages/plugin-ui/src/kit/index.ts b/packages/plugin-ui/src/kit/index.ts
+index cf66d39..603369a 100644
+--- a/packages/plugin-ui/src/kit/index.ts
++++ b/packages/plugin-ui/src/kit/index.ts
+@@ -20,3 +20,4 @@ export * from "./Tabs.tsx";
+ export * from "./voice.ts";
+ export { ModChip } from "./ModChip.tsx";
+ export * from "./modulation.ts";
++export { CompactSlider, compactSliderGesture, type CompactSliderProps } from "./CompactSlider.tsx";
+diff --git a/packages/plugin-ui/src/kit/kit.css b/packages/plugin-ui/src/kit/kit.css
+index 7a90ad9..a345217 100644
+--- a/packages/plugin-ui/src/kit/kit.css
++++ b/packages/plugin-ui/src/kit/kit.css
+@@ -249,3 +249,26 @@
+ .pf-mod-chip { border: 1px solid; border-radius: 4px; padding: 3px 6px; background: var(--pf-chassis); cursor: grab; font-size: 11px; }
+ .pf-mod-chip small { display: inline-block; min-width: 28px; font-variant-numeric: tabular-nums; }
+ .pf-mod-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
++
++/* CompactSlider: dense levels, with the same parameter menu, focus and applied-value colours as a knob. */
++.pf .pf-compact-slider { position: relative; flex: none; width: var(--pf-compact-width, 38px); min-width: 38px; max-width: 120px; height: 14px; }
++.pf .pf-compact-hit { position: absolute; inset: 0; cursor: ew-resize; touch-action: none; user-select: none; }
++.pf .pf-compact-track, .pf .pf-compact-fill, .pf .pf-compact-applied { position: absolute; left: 0; top: 5px; height: 4px; border-radius: 2px; pointer-events: none; }
++.pf .pf-compact-track { width: 100%; background: #17191b; box-shadow: inset 0 1px 1px #000a; }
++.pf .pf-compact-fill { background: color-mix(in srgb, var(--pf-trace) 70%, var(--pf-plate)); }
++.pf .pf-compact-applied { top: 9px; height: 2px; background: var(--pf-patina); }
++.pf .pf-compact-detent { position: absolute; top: 3px; height: 8px; width: 1px; background: var(--pf-legend-dim); opacity: .5; pointer-events: none; }
++.pf .pf-compact-thumb { position: absolute; top: 1px; width: 3px; height: 12px; transform: translateX(-50%); background: var(--pf-engrave); border-radius: 1px; box-shadow: 0 1px 2px #000a; pointer-events: none; }
++.pf .pf-compact-readout { display: none; position: absolute; bottom: 19px; z-index: 5; transform: translateX(-50%); padding: 2px 5px; background: var(--pf-plate); border: 1px solid var(--pf-legend-dim); border-radius: 3px; white-space: nowrap; font-size: 11px; pointer-events: none; }
++.pf .pf-compact-slider:is(.is-hover, .is-focus) .pf-compact-readout { display: block; }
++.pf .pf-compact-slider.is-active .pf-compact-fill { background: var(--pf-trace); }
++.pf .pf-compact-slider.is-modulated .pf-compact-track { outline: 1px solid var(--pf-patina); }
++.pf .pf-compact-live { color: var(--pf-patina); }
++.pf .pf-compact-slider.is-disabled .pf-compact-hit { opacity: .48; cursor: default; }
++.pf .pf-compact-slider.is-disabled .pf-compact-thumb { display: none; }
++.pf .pf-compact-slider.is-focus .pf-compact-hit { outline: 2px solid var(--pf-trace); outline-offset: 2px; }
++.pf .pf-compact-slider > .pf-port { position: absolute; left: -4px; bottom: -3px; width: 5px; height: 5px; }
++.pf .pf-compact-entry { position: absolute; bottom: 19px; left: -15px; z-index: 6; }
++
++.pf.pf-compact-popup { position: fixed; z-index: 2000; width: max-content; min-height: 0; padding: 2px 5px; transform: translate(-50%, -100%); background: var(--pf-plate); border: 1px solid var(--pf-legend-dim); border-radius: 3px; font-size: 11px; white-space: nowrap; }
++.pf.pf-compact-popup .pf-compact-entry { position: static; width: 85px; }
+diff --git a/packages/plugin-ui/src/manifest.ts b/packages/plugin-ui/src/manifest.ts
+index 65b079a..abeace1 100644
+--- a/packages/plugin-ui/src/manifest.ts
++++ b/packages/plugin-ui/src/manifest.ts
+@@ -43,9 +43,9 @@ export const FACES: readonly FaceEntry[] = [
+   auto("litesynth", "map", TINTS.instrument),
+   custom("wavetable", "the table frame stack and warped cycle", TINTS.instrument, "map", ["table"]),
+   auto("samplesynth", "map", TINTS.instrument, [], ["sample", "root", "loop"]),
+-  // Oracle (C2): the clip grid with the eye monitor, and the eye-centred view; its actions are the grid's verbs.
+-  custom("oracle", "the clip grid (rows by columns, cell states, stem switch) with the eye monitor, or the eye in the centre", TINTS.instrument, "map",
+-    ["oracle-launch", "oracle-stop", "oracle-scene", "oracle-view", "oracle-quantize", "oracle-warm-up", "oracle-arm", "oracle-keys"]),
++  // Oracle: the compact clip grid; the eye monitor returns beside it at 960 px.
++  custom("oracle", "the compact clip grid with cell states, stem switch and a responsive eye monitor", TINTS.instrument, "map",
++    ["oracle-launch", "oracle-stop", "oracle-scene", "oracle-view", "oracle-quantize", "oracle-warm-up", "oracle-arm", "oracle-keys", "oracle-reroll"]),
+   // The plugin line.
+   custom("proeq", "the eight-band curve with the band strip", TINTS.proeq, "map"),
+   custom("profilter", "the response curve, the vowel pair and the note envelope", TINTS.profilter, "map"),
+diff --git a/packages/synth/src/commands.ts b/packages/synth/src/commands.ts
+index 4a0b651..78619a5 100644
+--- a/packages/synth/src/commands.ts
++++ b/packages/synth/src/commands.ts
+@@ -58,6 +58,8 @@ export const DomainCommand = z.discriminatedUnion("op", [
+    * `<newPattern>-shape`) with every cable it drives (`<newPattern>-c<n>`), so editing the copy never changes the others. One undo step.
+    */
+   z.object({ op: z.literal("make_unique"), lane: Id, block: Id, newPattern: Id }),
++  /** Split a clip longer than its pattern into one clip per repeat (the first keeps its id and fade-in, the last its fade-out, all the gain). What plays is unchanged. One undo step. */
++  z.object({ op: z.literal("split_into_repeats"), lane: Id, block: Id, idPrefix: Id }),
+   /** Mute or unmute notes: a muted note stays in the pattern and the editors but never plays or exports. One undo step. */
+   z.object({ op: z.literal("set_notes_muted"), ...NoteRef, ids: z.array(Id).min(1).max(4096), muted: z.boolean() }),
+   /**
+@@ -359,6 +361,7 @@ export function expand(song: Song, c: Command): Primitive[] {
+       return [{ op: "update", coll: "lanes", id: c.lane, patch: { channel: c.channel } }];
+     }
+     case "split_pattern_by_channel": return splitByChannel(song, c);
++    case "split_into_repeats": return splitIntoRepeats(song, c);
+     case "make_unique": {
+       const lane = song.lanes.find((l) => l.id === c.lane);
+       const block = lane?.blocks.find((b) => b.id === c.block);
+@@ -448,6 +451,32 @@ function splitByChannel(song: Song, c: Extract<DomainCommand, { op: "split_patte
+     blocksOf.get(home)!.push({ start: block.start, length: block.length });
+     out.push({ op: "add", coll: `lanes/${home}/blocks`, item: { ...structuredClone(block), id: `${id}-b`, pattern: `${id}-p` } });
+   });
++  // The source lane, now empty and with no home track, goes too (Wave 3: the user saw an empty "Lane 1" left behind).
++  const sourceLane = song.lanes[laneIndex]!;
++  if (blocksOf.get(c.lane)!.length === 0 && !sourceLane.channel) out.push({ op: "remove", coll: "lanes", id: c.lane });
++  return out;
++}
++
++/**
++ * One long clip becomes one clip per repeat of its pattern (Wave 3, FL's look): the first piece keeps the block's id, start
++ * and fade-in and runs to the pattern's end; the others are one pattern long (the last may be shorter) with offset 0 and ids
++ * `<idPrefix>-r<k>`; the last keeps the fade-out; every piece keeps the gain. What plays is unchanged.
++ */
++function splitIntoRepeats(song: Song, c: Extract<DomainCommand, { op: "split_into_repeats" }>): Primitive[] {
++  const block = song.lanes.find((l) => l.id === c.lane)?.blocks.find((b) => b.id === c.block);
++  const pattern = block && song.patterns.find((p) => p.id === block.pattern);
++  if (!block || !pattern) throw new InvalidCommandError(`No block ${c.block} on lane ${c.lane}.`);
++  if (pattern.kind === "audio" && !pattern.loop) throw new InvalidCommandError("A one-shot audio clip does not repeat.");
++  const len = pattern.lengthBeats, first = Math.min(block.length, len - (block.offset % len));
++  if (first >= block.length - EPS) throw new InvalidCommandError("This clip is not longer than its pattern; there is nothing to split.");
++  const coll = `lanes/${c.lane}/blocks`, { fadeIn: _in, fadeOut, ...rest } = structuredClone(block);
++  const out: Primitive[] = [{ op: "update", coll, id: block.id, patch: { length: first, ...(fadeOut ? { fadeOut: null } : {}) } }];
++  let at = block.start + first, k = 1;
++  while (at < block.start + block.length - EPS) {
++    const length = Math.min(len, block.start + block.length - at), last = at + length >= block.start + block.length - EPS;
++    out.push({ op: "add", coll, item: { ...rest, id: `${c.idPrefix}-r${k++}`, start: at, length, offset: 0, ...(last && fadeOut ? { fadeOut } : {}) } });
++    at += length;
++  }
+   return out;
+ }
+ 
+@@ -619,12 +648,12 @@ function carryTail(d: Draft, p: Extract<Song["patterns"][number], { kind: "midi"
+     // A tail's id is the next free `<id>-t<k>` in this channel: a carried pattern sliced again already holds `-t1`.
+     const taken = new Set(list.map((n) => n.id));
+     const free = (id: string) => { let k = 1; while (taken.has(`${id}-t${k}`)) k++; taken.add(`${id}-t${k}`); return `${id}-t${k}`; };
+-    // Per pitch, only the latest note sounding across the cut carries: in a pattern that already holds a tail, the note
+-    // and its tail both cross a later cut, and carrying both would sound the pitch twice.
+-    const crossing = new Map<number, Note>();
++    // Every note sounding across the cut carries, but one per pitch and end: in a pattern that already holds a tail, the
++    // note and its tail both cross a later cut with the same end, and carrying both would sound that tail twice.
++    const crossing = new Map<string, Note>();
+     for (const n of list) {
+-      const end = Math.min(n.start + n.duration, p.lengthBeats);
+-      if (n.start < offset - EPS && end > offset + EPS && !n.muted && (crossing.get(n.pitch)?.start ?? -Infinity) < n.start) crossing.set(n.pitch, n);
++      const end = Math.min(n.start + n.duration, p.lengthBeats), k = `${n.pitch}@${Math.round(end / EPS)}`;
++      if (n.start < offset - EPS && end > offset + EPS && !n.muted && (crossing.get(k)?.start ?? -Infinity) < n.start) crossing.set(k, n);
+     }
+     for (const n of crossing.values()) (tails[ch] ??= []).push({ ...structuredClone(n), id: free(n.id), start: offset, duration: Math.min(n.start + n.duration, p.lengthBeats) - offset });
+   }
+diff --git a/packages/synth/src/host/browser/transport-player.ts b/packages/synth/src/host/browser/transport-player.ts
+index 1c8b91f..0ed4e8e 100644
+--- a/packages/synth/src/host/browser/transport-player.ts
++++ b/packages/synth/src/host/browser/transport-player.ts
+@@ -44,6 +44,7 @@ class StudioOutputLimiter extends AudioWorkletProcessor {
+   private limiter: OutputLimiter;
+   private frames = 0;
+   private reduction = 0;
++  private guardActive = false;
+   constructor(options: { processorOptions: { code: ModuleCode } }) {
+     super();
+     this.limiter = new OutputLimiter(options.processorOptions.code, sampleRate);
+@@ -55,9 +56,14 @@ class StudioOutputLimiter extends AudioWorkletProcessor {
+     this.reduction = Math.max(this.reduction, this.limiter.reduction);
+     this.frames += n;
+     if (this.frames >= Math.max(1, Math.round(sampleRate / 30))) {
+-      // This worklet is after render-ahead and all monitoring sources: the number belongs to the
+-      // audible clock, not the ahead clock, and is deliberately sent only at meter rate.
+-      this.port.postMessage({ type: "guard", reduction: this.reduction });
++      // This worklet is after render-ahead and all monitoring sources: the state belongs to the
++      // audible clock, not the ahead clock. The UI needs an on/off lamp, so do not wake it for an
++      // unchanged meter value every 33 ms.
++      const active = this.reduction > 0.00001;
++      if (active !== this.guardActive) {
++        this.guardActive = active;
++        this.port.postMessage({ type: "guard", active });
++      }
+       this.frames = 0;
+       this.reduction = 0;
+     }
+diff --git a/packages/synth/src/host/browser/transport.ts b/packages/synth/src/host/browser/transport.ts
+index 6fc2180..470c2e5 100644
+--- a/packages/synth/src/host/browser/transport.ts
++++ b/packages/synth/src/host/browser/transport.ts
+@@ -64,8 +64,8 @@ export type TransportOptions = {
+   resolveSample?: (id: string) => Promise<Uint8Array | undefined>;
+   /** Called when the player switched the live engine off by itself because it kept missing its deadline (see `arm`). The channel is no longer armed. */
+   onLiveDisarm?: (reason: string) => void;
+-  /** Output true-peak guard reduction from the audible worklet, sent at meter rate. */
+-  onGuardReduction?: (reduction: number) => void;
++  /** Output true-peak guard state from the audible worklet, sent when it crosses on or off. */
++  onGuardActive?: (active: boolean) => void;
+ };
+ 
+ export type Keys = { channels: Record<string, { instrument?: string; audio?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string;
+@@ -164,7 +164,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
+   let monoNode: GainNode | undefined;
+   output.port.onmessageerror = () => { errors.push("output limiter: a message could not be unpacked"); };
+   output.port.onmessage = ({ data }) => {
+-    if (data?.type === "guard" && typeof data.reduction === "number") opts.onGuardReduction?.(data.reduction);
++    if (data?.type === "guard" && typeof data.active === "boolean") opts.onGuardActive?.(data.active);
+   };
+   output.onprocessorerror = () => { errors.push("output limiter: audio processor failed"); };
+ 
+diff --git a/packages/synth/src/node/agent.ts b/packages/synth/src/node/agent.ts
+index eeca0bf..dcf99fa 100644
+--- a/packages/synth/src/node/agent.ts
++++ b/packages/synth/src/node/agent.ts
+@@ -23,7 +23,8 @@ const descriptions: Record<Command["op"], string> = {
+   new_clip: "Make a new, empty notes clip for one track at a spot on a lane (named after the track: \"Kick 2\"), creating the lane if needed; an empty lane with no home track takes this track as its home. One undo step.",
+   set_clip_fades: "Set an audio clip's gain (dB) and fades (beats and curve); null removes one. The two fades never overlap: together they fit the clip. One undo step.",
+   set_lane_channel: "Set or clear a lane's home track (a hint for the desk: header, open-instrument button, the track new clips are made for). Playback is unchanged.",
+-  split_pattern_by_channel: "Split a block whose pattern plays several tracks into one clip per track, each on that track's home lane (made if missing), at the same place. Playback is unchanged. One undo step.",
++  split_pattern_by_channel: "Split a block whose pattern plays several tracks into one clip per track, each on that track's home lane (made if missing), at the same place; the source lane goes when it is left empty with no home track. Playback is unchanged. One undo step.",
++  split_into_repeats: "Split a clip longer than its pattern into one clip per repeat (the first keeps its id and fade-in, the last its fade-out, all the gain). What plays is unchanged. One undo step.",
+   slice_range: "Cut every clip that crosses the start or end of a time range (all lanes, or `lanes`; only `blocks` when given), so the range holds whole clips. Notes that start inside a piece play as before; a note that crosses a cut ends there, as in FL (the user's choice, 2026-10-16), unless `carryTails`: then the right piece gets its own copy of the pattern holding each cut note's tail (when the piece does not repeat the pattern). One undo step.",
+   clear_range: "Remove what plays in a time range (all lanes, or `lanes`); with `channel`, only that track's clips and notes (a shared pattern gets its own copy, never an in-place edit). One undo step.",
+   duplicate_range: "Copy a time range (all lanes, or `lanes`) to just after it, or to `to`, over what was there. One undo step.",
+diff --git a/packages/synth/src/node/render.ts b/packages/synth/src/node/render.ts
+index 6a62e97..cb49cd0 100644
+--- a/packages/synth/src/node/render.ts
++++ b/packages/synth/src/node/render.ts
+@@ -44,6 +44,8 @@ export type RenderOptions = {
+ /** One stem written by `renderSongToFile`. */
+ export type StemFile = { kind: "channel" | "group" | "return" | "master"; id: string; name: string; file: string; peakDb: number };
+ /** Final true-peak guard activity, sampled at its 128-frame meter quantum during export. */
++/** The export's output guard, read from the same in-graph limiter the exported file passes through. `peaks` counts runs of
++ * consecutive 128-frame blocks that reduce (a song limited the whole way is one run); `maxDb` is the deepest reduction. */
+ export type GuardReport = { peaks: number; maxDb: number };
+ 
+ /** The engine sources of each native module kind, for the render identity. */
+diff --git a/scripts/docs-facts.ts b/scripts/docs-facts.ts
+new file mode 100644
+index 0000000..7809e2e
+--- /dev/null
++++ b/scripts/docs-facts.ts
+@@ -0,0 +1,70 @@
++// The numbers the docs state, read from the sources (T37, Wave 3 lane B). `docs-facts.json` is committed;
++// `test/docs-facts.test.ts` fails when it is stale and when a number written in a doc disagrees with it.
++// Regenerate: `npm run docs:facts`. No number here is typed in: every fact is counted from a file or folder.
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
++const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
++const json = (p: string) => JSON.parse(read(p)) as unknown;
++const dirs = (p: string) => fs.readdirSync(path.join(root, p), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
++
++
++export type DocsFacts = {
++  windowTypes: number;
++  windowTypesHidden: number;
++  factorySounds: number;
++  wavetables: number;
++  kits: number;
++  modules: number;
++  labsSections: number;
++};
++
++export function computeFacts(): DocsFacts {
++  const registry = read("apps/web/src/desk/registry.ts");
++  const windows = [...registry.matchAll(/^\s*\{ type: "(\w+)",.*status: "(\w+)" \},?\s*$/gm)];
++  const sounds = (json("apps/web/public/sounds/index.json") as { sounds: unknown[] }).sounds;
++  const tables = (json("apps/web/public/wavetables/index.json") as { tables: unknown[] }).tables;
++  const labs = [...read("LABS.md").matchAll(/^## (\d+)\./gm)].map((m) => Number(m[1]));
++  return {
++    windowTypes: windows.length,
++    windowTypesHidden: windows.filter((m) => m[2] === "hidden").length,
++    factorySounds: sounds.length,
++    wavetables: tables.length,
++    kits: dirs("apps/web/public/kits").filter((d) => fs.existsSync(path.join(root, "apps/web/public/kits", d, "kit.json"))).length,
++    modules: dirs("apps/web/public/wam").filter((d) => fs.existsSync(path.join(root, "apps/web/public/wam", d, "descriptor.json"))).length,
++    labsSections: Math.max(...labs),
++  };
++}
++
++/** The few exact places a doc states a fact. `re` has one capture: the number. */
++export const MATCHERS: { file: string; fact: keyof DocsFacts; re: RegExp; says: string }[] = [
++  { file: "README.md", fact: "factorySounds", re: /(\d+) factory Sounds \(/g, says: "N factory Sounds (" },
++  { file: "index.md", fact: "factorySounds", re: /(\d+) factory Sounds \(/g, says: "N factory Sounds (" },
++  { file: "README.md", fact: "windowTypes", re: /(\d+) window types/g, says: "N window types" },
++  { file: "index.md", fact: "windowTypes", re: /(\d+) window types/g, says: "N window types" },
++  { file: "HANDOFF.md", fact: "windowTypes", re: /(\d+) window types/g, says: "N window types" },
++  { file: "index.md", fact: "labsSections", re: /LABS §18–§(\d+)/g, says: "LABS §18–§N" },
++  { file: "index.md", fact: "labsSections", re: /(\d+) findings: Lyria/g, says: "N findings: Lyria" },
++  { file: "index.md", fact: "labsSections", re: /\(§18–§(\d+)\) \|/g, says: "(§18–§N) |" },
++];
++
++/** Each matcher hit as {file, line, says, written, actual}. */
++export function checkDocs(facts: DocsFacts) {
++  const hits: { file: string; line: number; says: string; written: number; actual: number }[] = [];
++  for (const m of MATCHERS) {
++    const text = read(m.file);
++    for (const x of text.matchAll(m.re)) {
++      hits.push({ file: m.file, line: text.slice(0, x.index).split("\n").length, says: m.says, written: Number(x[1]), actual: facts[m.fact] });
++    }
++  }
++  return hits;
++}
++
++if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  const facts = computeFacts();
++  fs.writeFileSync(path.join(root, "docs-facts.json"), JSON.stringify(facts, null, 2) + "\n");
++  console.log("docs-facts.json:", JSON.stringify(facts));
++  for (const h of checkDocs(facts).filter((x) => x.written !== x.actual)) console.log(`  disagrees: ${h.file}:${h.line} "${h.says}" says ${h.written}, the source has ${h.actual}`);
++}

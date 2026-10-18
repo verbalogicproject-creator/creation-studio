@@ -80,13 +80,23 @@ export function NoteOverlap({ overlap: o, view, index }: { overlap: ClipOverlap;
 
 /** A visible playing clock paints at the display cadence; a stopped clock only watches seeks.
  * `read` mutates DOM refs, never React state. The caller supplies the audible position (R7). */
-export function watchPlaylistClock(read: () => void, visible: boolean, playing: boolean): (() => void) | undefined {
+type ClockView = Partial<Pick<Window, "requestAnimationFrame" | "cancelAnimationFrame" | "setInterval" | "clearInterval">>;
+export function watchPlaylistClock(read: () => void, visible: boolean, playing: boolean, host?: ClockView): (() => void) | undefined {
   if (!visible) return;
+  // Resolved when used: the window showing the playlist when it has the method, else the global one.
+  const view = {
+    requestAnimationFrame: (f: FrameRequestCallback) => (host?.requestAnimationFrame ? host.requestAnimationFrame(f) : globalThis.requestAnimationFrame(f)),
+    cancelAnimationFrame: (id: number) => (host?.cancelAnimationFrame ? host.cancelAnimationFrame(id) : globalThis.cancelAnimationFrame(id)),
+    setInterval: (f: () => void, ms: number) => (host?.setInterval ? host.setInterval(f, ms) : globalThis.setInterval(f, ms)) as unknown as number,
+    clearInterval: (id: number) => (host?.clearInterval ? host.clearInterval(id) : globalThis.clearInterval(id)),
+  };
   read();
+  // `view` is the window that shows the playlist (a detached popup has its own frames; the opener's may be throttled).
   if (!playing) {
-    const timer = setInterval(read, 400);
-    return () => clearInterval(timer);
+    // Stopped: a ruler click or a key seek moves the line within 100 ms.
+    const timer = view.setInterval(read, 100);
+    return () => view.clearInterval(timer);
   }
-  let frame = requestAnimationFrame(function tick() { read(); frame = requestAnimationFrame(tick); });
-  return () => cancelAnimationFrame(frame);
+  let frame = view.requestAnimationFrame(function tick() { read(); frame = view.requestAnimationFrame(tick); });
+  return () => view.cancelAnimationFrame(frame);
 }

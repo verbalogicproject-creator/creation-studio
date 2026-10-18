@@ -6,7 +6,9 @@ import { synthStore, type SynthStore } from "./store.ts";
 
 export type OracleRequestCell = { id: string; row: string; col: number; oneShot?: boolean; recipe: OracleRecipe };
 export type OracleSubmission = { done: Promise<void>; cancel(): void };
-export type OracleApi = { submit(song: string, oracle: string, cells: readonly OracleRequestCell[], priority?: "interactive" | "refill" | "prefetch"): OracleSubmission };
+/** `follow`: keep polling while the cell is undone, and hand a result that arrives then to `onUnwritten` (a re-roll's redo). */
+export type SubmitOptions = { follow?: boolean; onUnwritten?: (request: OracleRequestCell, cell: OracleCell) => void };
+export type OracleApi = { submit(song: string, oracle: string, cells: readonly OracleRequestCell[], priority?: "interactive" | "refill" | "prefetch", options?: SubmitOptions): OracleSubmission };
 const object = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("The Oracle server returned an invalid response.");
   return value as Record<string, unknown>;
@@ -17,8 +19,9 @@ const reason = (e: unknown) => e instanceof Error ? e.message : String(e);
 export function createOracleApi(opts: { store?: SynthStore; fetch?: ExportFetch; onJob?: (oracle: string, job: Record<string, unknown>) => void } = {}): OracleApi {
   const store = opts.store ?? synthStore, fetchImpl = opts.fetch ?? ((url, init) => fetch(url, init));
   return {
-    submit(song, oracle, cells, priority = "interactive") {
+    submit(song, oracle, cells, priority = "interactive", options = {}) {
       let cancelled = false;
+      const follow = options.follow === true;
       const waits = new Map<ReturnType<typeof setTimeout>, () => void>();
       const pause = () => new Promise<void>((resolve) => {
         const timer = setTimeout(() => { waits.delete(timer); resolve(); }, 250);
@@ -40,11 +43,11 @@ export function createOracleApi(opts: { store?: SynthStore; fetch?: ExportFetch;
         return value;
       };
       const poll = async (id: string, request: OracleRequestCell) => {
-        while (!cancelled && current(request)) {
+        while (!cancelled && (follow || current(request))) {
           await pause();
-          if (cancelled || !current(request)) return;
+          if (cancelled || (!follow && !current(request))) return;
           const job = await read(`/api/oracle/jobs/${encodeURIComponent(id)}`, "GET");
-          if (cancelled || !current(request)) return;
+          if (cancelled || (!follow && !current(request))) return;
           if (job.id !== id || job.song !== song || job.oracle !== oracle || job.cell !== request.id) throw new Error("The Oracle job belongs to a different song or cell.");
           opts.onJob?.(oracle, job);
           if (job.status === "failed" || job.status === "cancelled") {
@@ -59,12 +62,12 @@ export function createOracleApi(opts: { store?: SynthStore; fetch?: ExportFetch;
               fail(request, "The song tempo or key changed. This cell needs to be generated again.");
               return;
             }
-            write(request, cell);
+            if (current(request)) write(request, cell); else options.onUnwritten?.(request, cell);
             return;
           }
           if (!["queued", "waiting", "loading", "running"].includes(String(job.status))) throw new Error("The Oracle job has an unknown status.");
           const status = job.status === "loading" || job.status === "running" ? "generating" : "queued";
-          if (current(request)?.status !== status) write(request, { status });
+          if (current(request) && current(request)?.status !== status) write(request, { status });
         }
       };
       const run = async () => {

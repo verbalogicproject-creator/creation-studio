@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import type { WindowBodyProps } from "../bodies.ts";
 import { useAudio } from "../../pages/Synth/audio.ts";
 import { useSynth } from "../../pages/Synth/store.ts";
-import { chooseEarsSource, identifyEars, MICROPHONE_EXPLANATION, resetEarsLoudness, startEars, stopEars } from "./controller.ts";
+import { chooseEarsSource, earsGeneration, identifyEars, MICROPHONE_EXPLANATION, resetEarsLoudness, startEars, stopEars } from "./controller.ts";
 import { useEars, type EarsSource } from "./state.ts";
 import { ThisTrack } from "../ThisTrack.tsx";
 import { useSelectedChannel } from "../followSelection.ts";
@@ -23,7 +23,9 @@ export function EarsBody({ window: win }: WindowBodyProps) {
   const songTempo = useSynth((s) => s.song.tempo[0]?.bpm ?? 120);
   useEffect(() => {
     if (win.minimised || source !== "track" || !ready) return;
-    const timer = window.setTimeout(() => { void startEars("track", false, selectedChannel); }, TRACK_SELECTION_DEBOUNCE_MS);
+    // A Stop pressed during the debounce bumps the generation, so this start is dropped (Grok, Wave 3 review).
+    const scheduled = earsGeneration();
+    const timer = window.setTimeout(() => { if (earsGeneration() === scheduled) void startEars("track", false, selectedChannel); }, TRACK_SELECTION_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [win.minimised, source, ready, selectedChannel]);
   useEffect(() => {

@@ -22,7 +22,7 @@ export function safeFileName(title: string): string {
 }
 export const projectFileName = (title: string, format: "csp" | "cspz" = "cspz") => `${safeFileName(title)}.${format}`;
 
-export interface HandleStore { get(id: string): Promise<FileHandle | undefined>; set(id: string, handle: FileHandle): Promise<void> }
+export interface HandleStore { get(id: string): Promise<FileHandle | undefined>; set(id: string, handle: FileHandle): Promise<void>; delete?(id: string): Promise<void> }
 
 const DB = "creation-studio-files", STORE = "handles";
 /** Handles in their own IndexedDB database (the journal's database is versioned separately). */
@@ -43,14 +43,16 @@ export function indexedDbHandles(factory: IDBFactory | undefined = globalThis.in
   return {
     get: (id) => run("readonly", (s) => s.get(id) as IDBRequest<FileHandle | undefined>),
     set: async (id, handle) => { await run("readwrite", (s) => s.put(handle, id)); },
+    delete: async (id) => { await run("readwrite", (s) => s.delete(id)); },
   };
 }
 export const handles: HandleStore = indexedDbHandles();
 
 /** The remembered file names by song id, for the title bar. */
-export const useFileNames = create<{ names: Readonly<Record<string, string>>; set(id: string, name: string): void }>((set) => ({
+export const useFileNames = create<{ names: Readonly<Record<string, string>>; set(id: string, name: string): void; drop(id: string): void }>((set) => ({
   names: {},
   set: (id, name) => set((s) => ({ names: { ...s.names, [id]: name } })),
+  drop: (id) => set((s) => { const names = { ...s.names }; delete names[id]; return { names }; }),
 }));
 export const useFileName = (songId: string | undefined): string | undefined => useFileNames((s) => songId === undefined ? undefined : s.names[songId]);
 
@@ -60,14 +62,27 @@ export function savePicker(win: { showSaveFilePicker?: SavePicker } = globalThis
 }
 export const isCancel = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
+/** Handles already loaded, so Save can ask for permission inside the key press, before any await (Grok, Wave 3 review). */
+const loaded = new Map<string, FileHandle>();
+export const loadedHandle = (id: string): FileHandle | undefined => loaded.get(id);
+/** Tests only: forget every loaded handle. */
+export const clearLoadedHandles = () => loaded.clear();
+
 export async function remember(id: string, handle: FileHandle, store: HandleStore = handles): Promise<void> {
+  loaded.set(id, handle);
   await store.set(id, handle);
   useFileNames.getState().set(id, handle.name);
+}
+/** Forget a song's file (it was deleted or moved): Save goes back to keeping library versions only. */
+export async function forget(id: string, store: HandleStore = handles): Promise<void> {
+  loaded.delete(id);
+  await store.delete?.(id);
+  useFileNames.getState().drop(id);
 }
 /** Load the remembered file's name for a song into the title bar. A missing or unreadable store means no file name. */
 export async function recall(id: string, store: HandleStore = handles): Promise<FileHandle | undefined> {
   const handle = await store.get(id);
-  if (handle) useFileNames.getState().set(id, handle.name);
+  if (handle) { loaded.set(id, handle); useFileNames.getState().set(id, handle.name); }
   return handle;
 }
 
@@ -78,7 +93,8 @@ export async function writeFile(handle: FileHandle, blob: Blob): Promise<void> {
 }
 /** Whether the handle may be written: asks the user when it must. Inside a key press or click. */
 export async function mayWrite(handle: FileHandle): Promise<boolean> {
-  const mode = { mode: "readwrite" } as const;
-  if (await handle.queryPermission(mode) === "granted") return true;
-  return await handle.requestPermission(mode) === "granted";
+  // requestPermission first and synchronously: it answers "granted" at once when it already is, and it must start inside
+  // the user's key press or click, before any await, or Chrome refuses without asking.
+  return await handle.requestPermission({ mode: "readwrite" }) === "granted";
 }
+export const isNotFound = (e: unknown) => e instanceof DOMException && e.name === "NotFoundError";

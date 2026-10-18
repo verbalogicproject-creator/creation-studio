@@ -16,6 +16,8 @@ let current: Session | undefined;
 /** A tap acquired while its two worklets are still loading. `stopEars` must be able to release it immediately. */
 let pendingTrack: TrackLease | undefined;
 let generation = 0;
+/** Bumped by every stop: a start scheduled before a stop (the selection debounce) checks it and does nothing. */
+export const earsGeneration = () => generation;
 let sequence = 0;
 let journey: string | undefined;
 let cancelStart: (() => void) | undefined;

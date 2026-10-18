@@ -101,12 +101,23 @@ describe("local Oracle re-roll", () => {
     expect(store.getState().undoStack).toHaveLength(steps + 1);
     store.getState().undo(); expect(cellOf(store).asset!.id).toBe("old");
   });
-  it("cancels in-flight polling after undo, leaving the restored cell intact", async () => {
+  it("an undo during the job keeps the restored cell; a redo gets the result that arrived meanwhile (Grok, Wave 3 review)", async () => {
     const store = fixture(), cancel = vi.fn(); let done!: () => void;
-    const submit = vi.fn<OracleApi["submit"]>(() => ({ done: new Promise<void>((resolve) => { done = resolve; }), cancel }));
+    let unwritten: ((request: never, cell: never) => void) | undefined, sent: { id: string } | undefined;
+    const submit = vi.fn<OracleApi["submit"]>((_song, _channel, cells, _priority, options) => {
+      sent = cells[0]; unwritten = options?.onUnwritten as never;
+      expect(options?.follow).toBe(true);
+      return { done: new Promise<void>((resolve) => { done = resolve; }), cancel };
+    });
     const reroll = createOracleReroll({ store, api: { submit }, beforeSubmit: async () => {} });
-    const result = reroll("oracle1", "c1"); await Promise.resolve();
-    store.getState().undo(); expect(cancel).toHaveBeenCalledTimes(1); done(); await result;
+    const result = reroll("oracle1", "c1"); await Promise.resolve(); await Promise.resolve();
+    store.getState().undo();
+    expect(cancel).not.toHaveBeenCalled(); expect(cellOf(store).asset!.id).toBe("old");
+    // The local job finishes while the cell is undone: the poller hands the result back instead of writing it.
+    unwritten!(sent as never, OracleCell.parse({ ...sent, status: "ready", asset: { id: "new", provider: "ace-step" }, lengthBeats: 16 }) as never);
+    done(); expect(await result).toBe(false);
     expect(cellOf(store).asset!.id).toBe("old");
+    store.getState().redo();
+    expect(cellOf(store)).toMatchObject({ status: "ready", asset: { id: "new" } });
   });
 });
