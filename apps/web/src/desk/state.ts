@@ -45,6 +45,7 @@ export const STATE: readonly StateEntry[] = [
   { name: "useModules", file: "modules.ts", owner: "cache", saved: "none", onProjectSwitch: "keep", note: "Module descriptors. Becomes the ModuleSpec cache (schema/spec.ts) in DK1e." },
   { name: "useSamples", file: "samples.ts", owner: "cache", saved: "none", onProjectSwitch: "reload", note: "Sample peaks and the missing list; the missing list feeds the Missing media dialog (DK2 A)." },
   { name: "useSounds", file: "sounds.ts", owner: "cache", saved: "none", onProjectSwitch: "keep", note: "The Sound list (factory and user)." },
+  { name: "useFileNames", file: "filehandle.ts", owner: "prefs", saved: "browser", onProjectSwitch: "keep", note: "The file each song was saved to (Save as through the browser dialog); the handles live in IndexedDB, the names here for the title bar. Never in the song." },
   { name: "usePresetPrefs", file: "sounds.ts", owner: "prefs", saved: "browser", onProjectSwitch: "keep", note: "Open instruments on their presets." },
   { name: "useRoll", file: "rollui.ts", owner: "window", saved: "browser", onProjectSwitch: "reset", instanceKey: "piano roll window id", note: "Pattern, channel, zoom and scroll. The drum roll shares its pattern today; on the desk each window has its own, with a shared selection only when linked." },
   { name: "useDroll", file: "drollui.ts", owner: "window", saved: "browser", onProjectSwitch: "reset", instanceKey: "step sequencer window id", note: "Step view memory." },

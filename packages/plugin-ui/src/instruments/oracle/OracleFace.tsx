@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { FaceProps, ParamBridge } from "@creation-studio/plugin-ui";
-import { CompactSlider, KeyStrip, Knob, Segments } from "@creation-studio/plugin-ui/kit";
+import { CompactSlider, KeyStrip, Knob, PresetStrip, Segments } from "@creation-studio/plugin-ui/kit";
 import { sagIds } from "../../kit/sag.ts";
 import { createGestureScope } from "../kick/gesture-scope.ts";
 import {
@@ -70,7 +70,7 @@ function RowHead({ bridge, row, index, playing, pending, fire }: { bridge: Param
   );
 }
 
-export function OracleFace({ bridge: source, host, oracle }: OracleFaceProps) {
+export function OracleFace({ bridge: source, host, history, oracle }: OracleFaceProps) {
   const scope = useMemo(() => createGestureScope(source), [source]);
   useEffect(() => () => scope.cancel(), [scope]);
   const bridge = scope.bridge;
@@ -127,6 +127,8 @@ export function OracleFace({ bridge: source, host, oracle }: OracleFaceProps) {
     <div ref={face} className="pf pf-oracle" data-face="oracle" data-host={host} data-view="grid">
       <div className="pf-oracle-head" role="group" aria-label="Oracle controls">
         <span className="pf-oracle-wordmark"><span className={`pf-oracle-head-iris${displayPlay.generating ? " is-lit" : ""}`} role="img" aria-label={displayPlay.generating ? "The GPU is generating" : "The GPU is idle"} />Oracle</span>
+        {/* Presets stay on the face until the host window has its title menu (the compact design moves them there). */}
+        <span className="pf-oracle-presets"><PresetStrip bridge={bridge} {...(history ?? {})} /></span>
         <div ref={quantize} className="pf-oracle-quantize" onKeyDown={(e) => {
           if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setQuantizeOpen(false); quantize.current?.querySelector<HTMLButtonElement>("button")?.focus(); }
           if (quantizeOpen && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
