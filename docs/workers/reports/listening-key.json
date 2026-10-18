@@ -1,0 +1,150 @@
+{
+  "made": "2026-10-18",
+  "bpm": 145,
+  "bars": 2,
+  "ceilingDbTP": -1,
+  "summary": {
+    "A": {
+      "size": 12,
+      "spreadBeforeLu": 2.5,
+      "spreadAfterLu": 0,
+      "maxTruePeakDb": -3.3
+    },
+    "B": {
+      "size": 4,
+      "spreadBeforeLu": 1.2999999999999972,
+      "spreadAfterLu": 0,
+      "maxTruePeakDb": -6.6
+    }
+  },
+  "key": {
+    "A1": {
+      "what": "Psy Bass Sound: bass-rolling-mid (Rolling + mid saw)",
+      "rawLufs": -17.3,
+      "rawTruePeakDb": -6.3,
+      "gainDb": -1.3000000000000007,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -7.6
+    },
+    "A2": {
+      "what": "Psy Bass Sound: bass-rolling-link (Rolling (link))",
+      "rawLufs": -17.3,
+      "rawTruePeakDb": -6.3,
+      "gainDb": -1.3000000000000007,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -7.6
+    },
+    "A3": {
+      "what": "Psy Bass Sound: bass-round-filter (Round (filter env))",
+      "rawLufs": -16.2,
+      "rawTruePeakDb": -6.4,
+      "gainDb": -2.400000000000002,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -8.8
+    },
+    "A4": {
+      "what": "Psy Bass Sound: bass-rolling-filter (Rolling (filter env))",
+      "rawLufs": -17.3,
+      "rawTruePeakDb": -6.3,
+      "gainDb": -1.3000000000000007,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -7.6
+    },
+    "A5": {
+      "what": "Psy Bass Sound: bass-punchy-filter (Punchy (filter env))",
+      "rawLufs": -18.6,
+      "rawTruePeakDb": -6.3,
+      "gainDb": 0,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -6.3
+    },
+    "A6": {
+      "what": "Psy Bass Sound: bass-growl-layer (Growl layer)",
+      "rawLufs": -17.4,
+      "rawTruePeakDb": -5.9,
+      "gainDb": -1.2000000000000028,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -7.1
+    },
+    "A7": {
+      "what": "Psy Bass Sound: bass-round-link (Round (link))",
+      "rawLufs": -16.2,
+      "rawTruePeakDb": -6.4,
+      "gainDb": -2.400000000000002,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -8.8
+    },
+    "A8": {
+      "what": "Psy Bass Sound: bass-acid (Accent bass)",
+      "rawLufs": -16.1,
+      "rawTruePeakDb": -3.9,
+      "gainDb": -2.5,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -6.4
+    },
+    "A9": {
+      "what": "Psy Bass Sound: bass-v2-free (v2 free)",
+      "rawLufs": -17.4,
+      "rawTruePeakDb": -6.4,
+      "gainDb": -1.2000000000000028,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -7.6
+    },
+    "A10": {
+      "what": "Psy Bass Sound: bass-super-roll (Super roll)",
+      "rawLufs": -17.6,
+      "rawTruePeakDb": -2.3,
+      "gainDb": -1,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -3.3
+    },
+    "A11": {
+      "what": "Psy Bass Sound: bass-square-super-mids (Square sub + super mids)",
+      "rawLufs": -17.4,
+      "rawTruePeakDb": -5.2,
+      "gainDb": -1.2000000000000028,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -6.4
+    },
+    "A12": {
+      "what": "Psy Bass Sound: bass-punchy-link (Punchy (link))",
+      "rawLufs": -18.6,
+      "rawTruePeakDb": -6.3,
+      "gainDb": 0,
+      "matchedLufs": -18.6,
+      "matchedTruePeakDb": -6.3
+    },
+    "B1": {
+      "what": "Polish character: Clean, amount 1, auto gain on",
+      "rawLufs": -19.5,
+      "rawTruePeakDb": -7.3,
+      "gainDb": -0.8999999999999986,
+      "matchedLufs": -20.4,
+      "matchedTruePeakDb": -8.2
+    },
+    "B2": {
+      "what": "Polish character: Tight, amount 1, auto gain on",
+      "rawLufs": -20.4,
+      "rawTruePeakDb": -7.2,
+      "gainDb": 0,
+      "matchedLufs": -20.4,
+      "matchedTruePeakDb": -7.2
+    },
+    "B3": {
+      "what": "Polish character: Warm, amount 1, auto gain on",
+      "rawLufs": -19.1,
+      "rawTruePeakDb": -7.2,
+      "gainDb": -1.2999999999999972,
+      "matchedLufs": -20.4,
+      "matchedTruePeakDb": -8.5
+    },
+    "B4": {
+      "what": "Polish character: Dense, amount 1, auto gain on",
+      "rawLufs": -20.4,
+      "rawTruePeakDb": -6.6,
+      "gainDb": 0,
+      "matchedLufs": -20.4,
+      "matchedTruePeakDb": -6.6
+    }
+  }
+}
