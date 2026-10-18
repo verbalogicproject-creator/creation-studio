@@ -19,25 +19,25 @@ import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { ContextSheet, type CtxItem } from "../controls/ContextSheet.tsx";
 import { createLongPress, type LongPress } from "../controls/longpress.ts";
 import { Key } from "../controls/Key.tsx";
-import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
 import {
-  HEAD_W, KINDS, clipAppearance, patternChannels, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, rangeFromDrag, sliceClipCommand, makeUniqueBlock,
+  HEAD_W, KINDS, audioClipBpm, audioOverlaps, crossfadeCommands, crossfadePoints, clipLevelCommand, clipGainY, fadePoints, clipAppearance, patternChannels, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, rangeFromDrag, sliceClipCommand, makeUniqueBlock,
   moveLaneCommands, muteBlocks, muteLaneCommand, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
   FREE_STEP, GRID_LABEL, SNAPS, gridOf, type OpenTarget, type Placed, type PView,
 } from "../playlist.ts";
 import {
   addSectionCommands, arrangementEnd, deleteSectionCommand, dragLoopHandle, renameSectionCommand, resetSongEndCommand, setSongEndCommand, resizeSectionCommand, sectionEnd, sectionRange, sectionsInOrder,
 } from "../playlistsections.ts";
-import { createGesture, type GestureContext, type Tool } from "../playlistgesture.ts";
+import { createGesture, hitBlock, type GestureContext, type Tool } from "../playlistgesture.ts";
 import { setPlaylist, usePlaylist } from "../playlistui.ts";
 import { fetchPeaks } from "../samplesApi.ts";
 import { beatsPerBar, newPatternCommands, type Pt } from "../roll.ts";
 import { synthStore, useSynth } from "../store.ts";
-import { MODE_HINT, MODE_LABEL, modeOf, PITCH_RANGE, pitchOf, pitchText, setStretchCommand } from "../stretchmode.ts";
+import { MODE_HINT, MODE_LABEL, modeOf, pitchOf, pitchText, setStretchCommand } from "../stretchmode.ts";
 import { uniqueShapeTileCommands } from "../shapes.ts";
 import { AutoClip } from "./AutoClip.tsx";
+import { ClipPopover } from "./ClipPopover.tsx";
 import { ShapeEditor } from "./ShapeEditor.tsx";
 import { StemsSheet } from "./StemsSheet.tsx";
 import { captureGrooveCommands, grooveBpm, grooveNotes, grooveStartSeconds, GROOVE_LABEL, type GroovePart } from "../groove.ts";
@@ -54,26 +54,34 @@ const RULER_H = 30;
 const KIND_LABEL = { notes: "Notes", audio: "Audio", modulation: "Modulation" } as const;
 
 // The audio blocks' miniature is the take's peaks, fetched once per asset (a take that has none, or an id the server does not know, simply has no strip).
-const peaksCache = new Map<string, number[] | null>();
-function usePeaks(assetIds: readonly string[]): Record<string, number[] | undefined> {
-  const [, bump] = useState(0);
+type WaveAsset = { peaks: number[]; duration: number };
+const peaksCache = new Map<string, Promise<WaveAsset>>();
+function usePeaks(assetIds: readonly string[]): Record<string, WaveAsset | undefined> {
+  const [data, setData] = useState<Record<string, WaveAsset>>({});
   const key = assetIds.join(",");
   useEffect(() => {
     let alive = true;
-    for (const id of assetIds) {
-      if (peaksCache.has(id)) continue;
-      peaksCache.set(id, null);
-      fetchPeaks(id).then((p) => {
-        peaksCache.set(id, p);
-        if (alive) bump((n) => n + 1);
-      }, () => undefined);
-    }
-    return () => {
-      alive = false;
-    };
+    const requests = assetIds.map((id) => {
+      let request = peaksCache.get(id);
+      if (!request) {
+        request = Promise.all([fetchPeaks(id), fetch(`/api/assets/${encodeURIComponent(id)}`).then(async (res) => {
+          if (!res.ok) throw new Error("The audio source could not be read.");
+          const asset = await res.json() as { duration: number | null };
+          if (!(asset.duration && asset.duration > 0)) throw new Error("The audio source has no duration.");
+          return asset.duration;
+        })]).then(([peaks, duration]) => ({ peaks, duration }));
+        peaksCache.set(id, request);
+      }
+      return request.then((asset) => { if (alive) setData((old) => ({ ...old, [id]: asset })); }, (error: unknown) => {
+        peaksCache.delete(id);
+        if (alive) synthStore.getState().setNotice(error instanceof Error ? `Waveform unavailable: ${error.message}` : "The waveform could not be loaded.");
+      });
+    });
+    void Promise.all(requests);
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return Object.fromEntries(assetIds.map((id) => [id, peaksCache.get(id) ?? undefined]));
+  return data;
 }
 
 function Miniature({ kind, dashes, curve, peaks }: { kind: ReturnType<typeof kindOf>; dashes: ReturnType<typeof notesMini>; curve: number[]; peaks: number[] }) {
@@ -96,7 +104,7 @@ function Miniature({ kind, dashes, curve, peaks }: { kind: ReturnType<typeof kin
   return (
     <svg className="cs-pl__mini cs-pl__mini--peaks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       {peaks.map((v, i) => (
-        <rect key={i} x={(i / Math.max(1, peaks.length)) * 100} y={50 - v * 40} width={100 / Math.max(1, peaks.length) - 0.6} height={Math.max(2, v * 80)} />
+        <rect key={i} x={(i / Math.max(1, peaks.length)) * 100} y={50 - v * 40} width={100 / Math.max(1, peaks.length) - 0.6} height={Math.max(0, v * 80)} />
       ))}
     </svg>
   );
@@ -125,7 +133,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   const [playhead, setPlayhead] = useState<number | undefined>(undefined);
   const [endDraft, setEndDraft] = useState<number | undefined>(undefined);
   const [loopDraft, setLoopDraft] = useState<{ start: number; end: number } | undefined>(undefined);
-  const [menu, setMenu] = useState<{ id: string; lane: string; ids: string[] } | undefined>(undefined);
+  const [menu, setMenu] = useState<{ id: string; lane: string; ids: string[]; at?: number } | undefined>(undefined);
   const [laneMenu, setLaneMenu] = useState<string | undefined>(undefined);
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [deletingLane, setDeletingLane] = useState<string | undefined>(undefined);
@@ -145,6 +153,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   const laneIds = useMemo(() => lanes.map((l) => l.id), [lanes]);
   const placed = useMemo(() => placedOf(song), [song]);
   const shown = draft ?? placed;
+  const overlaps = useMemo(() => audioOverlaps(song, shown), [song, shown]);
   const length = songLength(song);
   const fit = (v: PView): PView => clampPView(v, { width: size.w, lengthBeats: length });
   const view = fit(mem.view ?? initialPView(song, size.w));
@@ -519,14 +528,17 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
     edit(ids.length === 1 ? "Delete block" : "Delete blocks", diffBlocks(placed, deleteBlocks(placed, ids)));
     setPlaylist({ selected: selection.filter((id) => !ids.includes(id)) });
   };
-  const menuItems = (m: { id: string; lane: string; ids: string[] }): CtxItem[] => {
+  const menuItems = (m: { id: string; lane: string; ids: string[]; at?: number }): CtxItem[] => {
     const mine = placed.filter((p) => m.ids.includes(p.block.id));
     const many = mine.length > 1;
     const muted = mine.length > 0 && mine.every((p) => p.block.muted);
     const take = many ? undefined : (() => { const pat = patternOf(song, mine[0]?.block.pattern ?? ""); return pat?.kind === "audio" ? pat : undefined; })();
     const playsAs = (mode: "tape" | "stretch"): CtxItem => ({ id: mode, label: MODE_LABEL[mode], hint: MODE_HINT[mode], pressed: take !== undefined && modeOf(take) === mode, onSelect: () => { if (take !== undefined) edit(`Play the take as ${mode}`, [setStretchCommand(song, take, { mode })]); } });
     const automation = !many && patternOf(song, mine[0]?.block.pattern ?? "")?.kind === "automation";
+    const overlap = overlaps.find((o) => o.left.lane === m.lane && (o.left.block.id === m.id || o.right.block.id === m.id) && m.at !== undefined && m.at >= o.start && m.at < o.end);
     return [
+      ...(overlap ? [{ id: "crossfade", label: "Crossfade", hint: "Equal power across the overlap", disabled: overlap.end - overlap.start > 4096, reason: overlap.end - overlap.start > 4096 ? "The overlap exceeds the 4096-beat fade limit." : undefined, onSelect: () => edit("Crossfade clips", crossfadeCommands(overlap)) } as CtxItem] : []),
+      ...(take ? DESK_VERBS.filter((v) => v.id === "clip.properties" || v.id === "clip.fades-reset").map((v): CtxItem => ({ id: v.id, label: v.label, onSelect: () => { if (desktop) void EDITOR_VERBS[v.id]!({ kind: "clip", lane: m.lane, block: m.id }); else if (v.id === "clip.properties") open(m.lane, m.id); else edit("Reset clip gain and fades", [clipLevelCommand(m.lane, m.id, { gainDb: null, fadeIn: null, fadeOut: null })]); } })) : []),
       ...(automation ? [{ id: "automation-steps", label: "Step mode", hint: "Paint hold points on the playlist grid", pressed: autoSteps, onSelect: () => setAutoSteps((on) => !on) } as CtxItem] : []),
       ...(take === undefined ? [] : [playsAs("tape"), playsAs("stretch"), { id: "pitch", label: `Pitch ${pitchText(pitchOf(take))}`, hint: "Shift the take in semitones", onSelect: () => open(m.lane, m.id) } as CtxItem]),
       ...(take === undefined ? [] : [
@@ -657,7 +669,6 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
   };
   const bars = Array.from({ length: Math.max(0, lastBar - firstBar + 1) }, (_, i) => firstBar + i);
   const heightPx = Math.max(1, lanes.length) * LANE_H;
-  const audioPattern = takeFor === undefined ? undefined : (() => { const b = blockOf(takeFor.block); return b === undefined ? undefined : patternOf(song, b.block.pattern); })();
 
   return (
     <section className="cs-pl" data-ctl="playlist" aria-label="Playlist" tabIndex={0} onKeyDown={(e) => {
@@ -831,12 +842,22 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
           </div>
 
           <div ref={lanesEl}
-            onDoubleClick={desktop ? (e) => {
-              if ((e.target as Element).closest(".cs-pl__blk")) return;
+            onDoubleClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
-              const lane = lanes[Math.floor((e.clientY - rect.top) / LANE_H)];
-              if (lane) newClip({ lane: lane.id, start: beatAtX(viewRef.current, e.clientX - rect.left) });
-            } : undefined}
+              const p = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+              const hit = hitBlock(ctxRef.current, p);
+              const clip = hit && blockOf(hit.id);
+              // Pointer capture can retarget dblclick to the lanes, so resolve the audio control geometrically too.
+              if (clip && patternOf(song, clip.block.pattern)?.kind === "audio") {
+                e.preventDefault(); e.stopPropagation();
+                if (hit?.part === "gain") edit("Reset clip gain", [clipLevelCommand(clip.lane, clip.block.id, { gainDb: null })]);
+                else open(clip.lane, clip.block.id);
+                return;
+              }
+              if (!desktop || (e.target as Element).closest(".cs-pl__blk")) return;
+              const lane = lanes[Math.floor(p.y / LANE_H)];
+              if (lane) newClip({ lane: lane.id, start: beatAtX(viewRef.current, p.x) });
+            }}
             onDragOver={onDragOver}
             onDrop={onPatternDrop === undefined ? undefined : (e) => {
               const rect = e.currentTarget.getBoundingClientRect();
@@ -862,11 +883,16 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                   key={p.block.id}
                   className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted || lanes[idx]?.muted ? " is-muted" : ""}${endAt !== undefined && (song.lengthBeats !== undefined || endDraft !== undefined) && p.block.start >= endAt - 1e-6 ? " is-past-end" : ""}`}
                   data-ctl={`playlist.block.${p.block.id}`}
-                  data-param-port={pattern.kind === "automation" ? "automation" : undefined}
-                  onDoubleClick={desktop || pattern.kind === "automation" ? (e) => { e.preventDefault(); e.stopPropagation(); open(p.lane, p.block.id); } : undefined}
-                  onContextMenu={desktop || pattern.kind === "automation" ? (e) => {
-                    e.preventDefault(); selectClip(p.lane, p.block.id);
-                    if (pattern.kind === "automation") { e.stopPropagation(); setMenu({ id: p.block.id, lane: p.lane, ids: [p.block.id] }); }
+                  data-param-port={pattern.kind === "automation" ? "automation" : pattern.kind === "audio" ? "clip" : undefined}
+                  onDoubleClick={desktop || pattern.kind === "automation" || pattern.kind === "audio" ? (e) => { e.preventDefault(); e.stopPropagation(); open(p.lane, p.block.id); } : undefined}
+                  onContextMenu={desktop || pattern.kind === "automation" || pattern.kind === "audio" ? (e) => {
+                    selectClip(p.lane, p.block.id);
+                    const rect = lanesEl.current?.getBoundingClientRect();
+                    const at = rect ? beatAtX(view, e.clientX - rect.left) : undefined;
+                    const overlap = overlaps.some((o) => o.left.lane === p.lane && at !== undefined && at >= o.start && at < o.end);
+                    if (!desktop || pattern.kind === "automation" || overlap) {
+                      e.preventDefault(); e.stopPropagation(); setMenu({ id: p.block.id, lane: p.lane, ids: [p.block.id], at });
+                    }
                   } : undefined}
                   onClick={desktop ? (e) => { if (e.detail === 0) { selectClip(p.lane, p.block.id); setPlaylist({ selected: [p.block.id] }); } } : undefined}
                   data-kind={k}
@@ -874,21 +900,43 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
                   style={{ left: x, width: w, top: idx * LANE_H + 3, height: LANE_H - 6, ...(cap === undefined ? {} : { ["--blk" as string]: `var(--cs-cap-${cap})` }) }}
                   aria-label={`${appearance.name}, ${KIND_LABEL[k]}, ${positionText(song, p.block.start)}, ${(p.block.length / bpb).toFixed(2)} bars${p.block.muted ? ", muted" : ""}`}
                 >
-                  <span className="cs-pl__blkname">{appearance.name}</span>
+                  <span className="cs-pl__blkname" data-ctl={`playlist.block.${p.block.id}.title`}>{appearance.name}</span>
                   {appearance.stripes.length > 0 && <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", height: 4 }}>{appearance.stripes.map((colour, i) => <i key={i} style={{ flex: 1, background: `var(--cs-cap-${colour})` }} />)}</span>}
                   {pattern.kind === "automation" ? (() => {
                     const shape = song.shapes.find((s) => s.id === pattern.shape);
                     return shape ? <AutoClip viewport={{ left: Math.max(0, -x), right: Math.max(Math.max(0, -x), Math.min(w, width - x)) }} shape={shape} block={p.block.id} clock={{ offset: p.block.offset, length: p.block.length, patternLength: pattern.lengthBeats, ppb: view.ppb }} height={LANE_H - 24}
                       enabled={specialTool === undefined} tool={mem.tool} grid={gridStep} steps={autoSteps} toggleSteps={() => setAutoSteps((on) => !on)}
                       select={() => selectClip(p.lane, p.block.id)} open={() => open(p.lane, p.block.id)} menu={() => setMenu({ id: p.block.id, lane: p.lane, ids: [p.block.id] })} commit={edit} /> : null;
-                  })() : <Miniature kind={k} dashes={k === "notes" ? notesMini(song, pattern.id) : []} curve={[]} peaks={pattern.kind === "audio" ? peaksMini(peaks[pattern.asset.id]) : []} />}
-                  {seams(p.block, pattern.lengthBeats).map((s) => (
+                  })() : <Miniature kind={k} dashes={k === "notes" ? notesMini(song, pattern.id) : []} curve={[]} peaks={pattern.kind === "audio" ? peaksMini(peaks[pattern.asset.id]?.peaks, 96, { block: p.block, pattern, duration: peaks[pattern.asset.id]?.duration ?? 0, bpm: audioClipBpm(song, p.block) }) : []} />}
+                  {pattern.kind === "audio" && <>
+                    <svg className="cs-pl__fades" width={w} height={LANE_H - 6} aria-hidden="true">
+                      {(["fadeIn", "fadeOut"] as const).map((side) => {
+                        const fade = p.block[side];
+                        if (!fade) return null;
+                        const fw = fade.beats * view.ppb;
+                        return <g key={side} transform={`translate(${side === "fadeOut" ? w - fw : 0}, 16)`}><polygon points={`0,40 ${fadePoints(fade, side, fw)} ${fw},40`} /><polyline points={fadePoints(fade, side, fw)} fill="none" /></g>;
+                      })}
+                    </svg>
+                    <i className="cs-pl__fadehandle" data-ctl={`playlist.block.${p.block.id}.fadeIn`} title="Fade in: drag, Alt for free timing" style={{ left: Math.max(7, (p.block.fadeIn?.beats ?? 0) * view.ppb) - 6 }} />
+                    <i className="cs-pl__fadehandle" data-ctl={`playlist.block.${p.block.id}.fadeOut`} title="Fade out: drag, Alt for free timing" style={{ left: w - Math.max(7, (p.block.fadeOut?.beats ?? 0) * view.ppb) - 6 }} />
+                    <i className="cs-pl__gain" data-ctl={`playlist.block.${p.block.id}.gain`} title={`Gain ${p.block.gainDb ?? 0} dB; double-click to reset`}
+                      style={{ top: clipGainY(p.block.gainDb) - 8 }} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); edit("Reset clip gain", [clipLevelCommand(p.lane, p.block.id, { gainDb: null })]); }} />
+                    {draft && <span className="cs-pl__gainvalue">{(p.block.gainDb ?? 0).toFixed(1)} dB</span>}
+                  </>}
+                  {(pattern.kind === "audio" && !pattern.loop ? [] : seams(p.block, pattern.lengthBeats)).map((s) => (
                     <i key={s} className="cs-pl__seam" style={{ left: (s - p.block.start) * view.ppb }} aria-hidden="true" />
                   ))}
                   {pattern.kind === "audio" && modeOf(pattern) === "stretch" && <i className="cs-pl__mark" data-ctl={`playlist.block.${p.block.id}.stretch`} title="Stretch: follows the tempo, keeps the pitch" aria-hidden="true">S</i>}
                   {w >= 44 && <i className="cs-pl__grip" aria-hidden="true" />}
                 </div>
               );
+            })}
+            {overlaps.filter((o) => o.left.block.fadeOut && o.right.block.fadeIn && o.end - o.left.block.fadeOut.beats <= o.start + 1e-6 && o.start + o.right.block.fadeIn.beats >= o.end - 1e-6).map((o) => {
+              const w = (o.end - o.start) * view.ppb;
+              return <svg key={`${o.left.block.id}/${o.right.block.id}`} className="cs-pl__crossfade" data-ctl={`playlist.crossfade.${o.left.block.id}.${o.right.block.id}`} aria-hidden="true"
+                style={{ left: xOfBeat(view, o.start), top: laneIds.indexOf(o.left.lane) * LANE_H + 19, width: w, height: 40 }}>
+                <polyline points={crossfadePoints(o, "left", w)} /><polyline points={crossfadePoints(o, "right", w)} />
+              </svg>;
             })}
             {(loopDraft ?? range) && (() => {
               const selected = (loopDraft ?? range)!;
@@ -1012,26 +1060,10 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
       />
       {shapeFor !== undefined && <ShapeEditor open onClose={() => setShapeFor(undefined)} shapeId={shapeFor} />}
       {stemsFor !== undefined && <StemsSheet asset={stemsFor.asset} two={stemsFor.two} title={stemsFor.title} onDone={finishStems} onClose={() => setStemsFor(undefined)} />}
-      {takeFor !== undefined && audioPattern?.kind === "audio" && (
-        <Sheet open onClose={() => setTakeFor(undefined)} label="Take settings" ctl="playlist.audio.sheet" title={<><Tape size="m">{audioPattern.name || audioPattern.id}</Tape><span className="cs-entry__sub">Audio take</span></>}>
-          <div className="cs-conn">
-            <p className="cs-fx__none" data-ctl="playlist.audio.info">
-              {(audioPattern.lengthBeats / bpb).toFixed(2)} bars{audioPattern.stretch !== undefined ? `, conformed from ${Math.round(audioPattern.stretch.sourceBpm)} BPM` : ""}. Plays on {song.channels.find((c) => c.id === audioPattern.channel)?.name ?? audioPattern.channel}.
-            </p>
-            <div className="cs-seg" role="group" aria-label="How the take follows the tempo">
-              {(["tape", "stretch"] as const).map((mode) => (
-                <Key key={mode} ctl={`playlist.audio.mode.${mode}`} toggle on={modeOf(audioPattern) === mode} label={MODE_LABEL[mode]} ariaLabel={`${MODE_LABEL[mode]}: ${MODE_HINT[mode]}`} onClick={() => edit(`Play the take as ${mode}`, [setStretchCommand(song, audioPattern, { mode })])} />
-              ))}
-            </div>
-            <label className="cs-fx__none">
-              Pitch (semitones){" "}
-              <input className="cs-conn__select" type="number" inputMode="decimal" min={-PITCH_RANGE} max={PITCH_RANGE} step={1} data-ctl="playlist.audio.pitch" aria-label="Pitch shift in semitones" value={pitchOf(audioPattern)} onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) edit("Shift the take's pitch", [setStretchCommand(song, audioPattern, { semitones: v })]); }} />
-            </label>
-            <Key ctl="playlist.audio.loop" toggle on={audioPattern.loop} label="Loop the take" ariaLabel="Repeat the take inside a longer block" onClick={() => edit("Loop the take", [{ op: "update", coll: "patterns", id: audioPattern.id, patch: { loop: !audioPattern.loop } }])} />
-            <Key ctl="playlist.audio.done" label="Done" onClick={() => setTakeFor(undefined)} />
-          </div>
-        </Sheet>
-      )}
+      {takeFor && <ClipPopover key={`${song.id}/${takeFor.lane}/${takeFor.block}`} song={song} lane={takeFor.lane} block={takeFor.block}
+        anchor={Array.from(wrap.current?.querySelectorAll<HTMLElement>(".cs-pl__blk") ?? []).find((el) => el.dataset.ctl === `playlist.block.${takeFor.block}`)}
+        edit={edit} onClose={() => setTakeFor(undefined)} onBake={() => { void EDITOR_VERBS["clip.bake-tempo"]!({ kind: "clip", lane: takeFor.lane, block: takeFor.block }); }} />}
+
     </section>
   );
 }
