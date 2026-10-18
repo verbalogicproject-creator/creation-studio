@@ -3,7 +3,7 @@
 //
 //   audio    `renderSongToFile` at 48 kHz, 24 bit with triangular dither, from the first beat (or `fromBar`) to the end of the last block (or `toBar`) plus a tail
 //            (default 2 s) so reverbs and releases are not cut. The render is the engine's: controls, macros and modulation blocks are in it.
-//   level    NEVER normalised and never limited here beyond what the song's own master chain does. The sample peak and the true peak (ffmpeg's ebur128, 4x oversampled)
+//   level    NEVER normalised; the master chain and engine output guard determine the mix level. The sample peak and the true peak (ffmpeg's ebur128, 4x oversampled)
 //            are reported, with a warning when the render clips (peak at or above 0 dBFS, or a true peak above -0.1 dBTP); the MP3's decoded true peak is reported too
 //            (an MP3 can overshoot its source by a fraction of a dB).
 //   stems    see `renderSongToFile`: channels and return buses before the master chain, the master after it, all the same length, sample-aligned.
@@ -33,6 +33,7 @@ export type ExportOptions = {
   wav?: boolean;
   mp3?: boolean;
   stems?: boolean;
+  stemMode?: "tracks" | "groups" | "reference";
   midi?: boolean;
   /** Beats; or bars counted from 1 (`fromBar` is the start of that bar, `toBar` the end of that bar). Bars win over beats. */
   from?: number;
@@ -52,7 +53,7 @@ export type ExportOptions = {
   releaseReport?: ReleaseReportFn;
 };
 
-export type ExportedFile = { kind: "wav" | "mp3" | "stem" | "midi" | "readme" | "sidecar" | "report"; file: string; detail?: string };
+export type ExportedFile = { kind: "wav" | "mp3" | "stem" | "midi" | "readme" | "sidecar" | "report" | "routing"; file: string; detail?: string };
 
 /** The rate the engine renders at; any other export rate is a conversion of the render. */
 export const ENGINE_RATE = 48000;
@@ -142,6 +143,8 @@ export type ExportResult = {
   mp3TruePeakDb: number | null;
   /** The release report of the mix (loudness, true peak, range, streaming targets); absent when no WAV, MP3 or stems were made or no measurer was given. */
   report?: ReleaseSummary;
+  guard?: { peaks: number; maxDb: number };
+  stemSum?: { residualPeak: number; residualPeakDb: number };
   warnings: string[];
   identity: string;
   stems: StemFile[];
@@ -178,6 +181,8 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
   const progress = (value: number) => { o.signal?.throwIfAborted(); o.onProgress?.(value); };
   progress(0);
   resolveLoudnessTarget(o.target); // a bad custom target is refused before anything renders
+  const stemMode = o.stemMode ?? "tracks";
+  if (!["tracks", "groups", "reference"].includes(stemMode)) throw new Error("stemMode must be tracks, groups or reference.");
   const wantAny = o.wav || o.mp3 || o.stems || o.midi;
   const wav = o.wav ?? !wantAny, mp3 = !!o.mp3, stems = !!o.stems, midi = !!o.midi;
   const linear: Song = { ...song, loop: { ...song.loop, enabled: false } };
@@ -195,12 +200,22 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
   const base = { from, to, sampleRate: ENGINE_RATE, tailSeconds: settings.tailSeconds, ...(o.resolveSample ? { resolveSample: o.resolveSample } : {}) };
   const identity = renderIdentity(song, { ...base, format: fmt });
   let report: ReleaseSummary | undefined;
+  let outputGuard: ReturnType<typeof renderSongToFile>["outputGuard"] | undefined;
+  let guard: ExportResult["guard"], stemSum: ExportResult["stemSum"];
   let peakDb: number | null = null, truePeakDb: number | null = null, mp3TruePeakDb: number | null = null, seconds = 0, stemFiles: StemFile[] = [];
 
   progress(0.05);
   if (wav || mp3 || stems) {
     const wavFile = path.join(dir, `${name}.wav`);
-    const r = renderSongToFile(song, wavFile, { ...base, format: convert ? "f32" : fmt, ...(stems ? { stems: { dir: path.join(dir, "stems") } } : {}) });
+    const r = renderSongToFile(song, wavFile, { ...base, format: convert ? "f32" : fmt, ...(stems ? { stems: { dir: path.join(dir, "stems"), mode: stemMode } } : {}) });
+    if ("guard" in r) {
+      const g = r.guard;
+      if (g && typeof g === "object" && "peaks" in g && typeof g.peaks === "number" && "maxDb" in g && typeof g.maxDb === "number") guard = { peaks: g.peaks, maxDb: g.maxDb };
+    }
+    outputGuard = r.outputGuard;
+    stemSum = r.stemSum;
+    if (stemSum && stemSum.residualPeakDb > -90) warnings.push(`Stem sum residual is ${stemSum.residualPeakDb.toFixed(2)} dBFS, above -90 dBFS. Check the group handoff before approving it.`);
+    if (stems) warnings.push(...returnRoutingWarnings(song));
     progress(0.55);
     seconds = r.seconds; peakDb = r.peakDb; stemFiles = r.stems;
     if (convert) {
@@ -213,7 +228,7 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
       if (convert) peakDb = measured.samplePeakDb;
     }
     truePeakDb = (await measureFile(wavFile)).truePeakDb;
-    if (peakDb >= 0) warnings.push(`The mix clips: its peak is ${peakDb.toFixed(2)} dBFS. Nothing was normalised or limited; lower the master or a channel, or add a limiter, and export again.`);
+    if (peakDb >= 0) warnings.push(`The mix clips: its peak is ${peakDb.toFixed(2)} dBFS. Nothing was normalised; lower the master or a channel and check the master chain and output guard before exporting again.`);
     else {
       // The chosen profile's ceiling (Grok, 2026-10-14): a club or custom report and this warning must agree.
       const ceiling = report?.targets.truePeakDb ?? resolveLoudnessTarget(o.target).truePeakDb;
@@ -233,14 +248,19 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
     if (stems) {
       for (const s of stemFiles) files.push({ kind: "stem", file: s.file, detail: `${s.kind} ${s.name}, peak ${s.peakDb.toFixed(2)} dBFS` });
       const readme = path.join(dir, "stems", "README.txt");
-      fs.writeFileSync(readme, stemsReadme(song, stemFiles, { ...settings, format: fmt }));
+      fs.writeFileSync(readme, stemsReadme(song, stemFiles, { ...settings, format: fmt }, stemMode, outputGuard));
+      if (stemMode === "tracks") {
+        const routing = path.join(dir, "stems", "routing.json");
+        fs.writeFileSync(routing, JSON.stringify(routingManifest(song), null, 2) + "\n");
+        files.push({ kind: "routing", file: routing });
+      }
       files.push({ kind: "readme", file: readme });
-      if (!wav) { /* the master stem is the mix itself */ }
+
     }
   }
   if (report) {
     const reportFile = path.join(dir, `${name}.release-report.json`);
-    fs.writeFileSync(reportFile, JSON.stringify(report, null, 2) + "\n");
+    fs.writeFileSync(reportFile, JSON.stringify({ ...report, ...(guard ? { guard, guardReport: guardLine(guard) } : {}) }, null, 2) + "\n");
     files.push({ kind: "report", file: reportFile, detail: reportLine(report) });
   }
   progress(0.85);
@@ -255,10 +275,12 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
   }
   progress(0.95);
   const sidecar = path.join(dir, `${name}.export.json`);
-  const result: ExportResult = { dir, files, from, to, seconds, peakDb, truePeakDb, mp3TruePeakDb, ...(report ? { report } : {}), warnings, identity, stems: stemFiles, ...(midiInfo ? { midi: midiInfo } : {}) };
+  const result: ExportResult = { dir, files, from, to, seconds, peakDb, truePeakDb, mp3TruePeakDb, ...(report ? { report } : {}), warnings, identity, ...(guard ? { guard } : {}), ...(stemSum ? { stemSum } : {}), stems: stemFiles, ...(midiInfo ? { midi: midiInfo } : {}) };
   fs.writeFileSync(sidecar, JSON.stringify({
     song: { id: song.id, title: song.title, revision: song.revision, tempo: song.tempo[0]!.bpm },
-    engineVersion: ENGINE_VERSION, identity, settings: { ...settings, format: fmt, mp3: mp3 ? "320 kbps CBR" : undefined },
+    engineVersion: ENGINE_VERSION, identity, settings: { ...settings, format: fmt, ...(stems ? { stemMode } : {}), mp3: mp3 ? "320 kbps CBR" : undefined },
+    ...(guard ? { guard, guardReport: guardLine(guard) } : {}), ...(stemSum ? { stemSum } : {}),
+    ...(stems && stemMode === "reference" ? { reference: { approved: true, revision: song.revision, master: song.master, outputGuard } } : {}),
     seconds, peakDb, truePeakDb, mp3TruePeakDb, ...(report ? { report } : {}), warnings,
     files: files.map((f) => ({ kind: f.kind, file: path.relative(dir, f.file), ...(f.detail ? { detail: f.detail } : {}) })),
   }, null, 2) + "\n");
@@ -272,26 +294,42 @@ function reportLine(r: ReleaseSummary) {
   return `${f(r.integratedLufs, "LUFS")}, true peak ${f(r.truePeakDb, "dBTP")}, range ${f(r.loudnessRange, "LU")}`;
 }
 
-function stemsReadme(song: Song, stems: StemFile[], s: { from: number; to: number; sampleRate: number; format: "s16" | "s24" | "f32" }): string {
-  const sec = (beats: number) => secondsAt(song.tempo, beats).toFixed(3);
+export const guardLine = (g: { peaks: number; maxDb: number }) => `the guard reduced ${g.peaks} peaks, max ${g.maxDb.toFixed(2)} dB`;
+
+/** Keep the graph as well as the readable node list: branches and bypass matter in FL. */
+export function routingManifest(song: Song) {
+  const owner = (c: Song["channels"][number] | Song["buses"][number]) => ({
+    id: c.id, name: c.name, output: c.output ?? "master", sends: c.sends,
+    inserts: c.inserts, volDb: c.volDb, pan: c.pan, mute: c.mute,
+    keys: [...("instrument" in c ? c.instrument?.nodes ?? [] : []), ...c.inserts.nodes].filter((n) => n.key).map((n) => ({ node: n.id, source: n.key })),
+    ...("duckFrom" in c && c.duckFrom ? { duckFrom: c.duckFrom } : {}),
+  });
+  return { version: 1, song: song.id, revision: song.revision,
+    tracks: song.channels.map(owner), buses: song.buses.map((b) => ({ ...owner(b), kind: b.kind })),
+    master: song.master, connections: song.connections,
+    rebuild: "Track inserts, fader, pan and duck are printed. Rebuild group processing and routing; returns are already printed shared FX. Do not enable sends into those printed FX again. Keys feeding printed compressors are already baked in; rebuild keys only when replacing that processing. Rebuild the master chain, automation and cables for an editable mix; compare against a reference export.",
+  };
+}
+
+export function returnRoutingWarnings(song: Song): string[] {
+  return [...song.channels, ...song.buses].flatMap((c) => {
+    const destination = song.buses.find((b) => b.id === c.output && b.kind === "return");
+    return destination ? [`${c.name} (${c.id}) outputs to return ${destination.name} (${destination.id}): in tracks mode the ${c.name} and ${destination.name} stems hold the same signal before and after return processing. Summing both double-counts it. Groups mode includes only the final master inputs.`] : [];
+  });
+}
+
+function stemsReadme(song: Song, stems: StemFile[], s: { from: number; to: number; sampleRate: number; format: "s16" | "s24" | "f32" }, mode: NonNullable<ExportOptions["stemMode"]>, outputGuard: ReturnType<typeof renderSongToFile>["outputGuard"] | undefined): string {
+  const description = mode === "tracks"
+    ? "Editable tracks: each channel after its inserts, fader, pan, mute and duck; sends excluded. Return stems include shared FX. Group inserts are missing from these tracks. Read routing.json for every output, send, key and group insert with module id, parameters, fader and pan. " + routingManifest(song).rebuild
+    : mode === "groups"
+      ? "Mix-preserving groups: one stem per direct master input, including group inserts and fader, ungrouped tracks and final returns labelled FX. Intermediate buses routed onward are included downstream. Shared nonlinear FX remain shared. The sidecar checks the float sum against the master input BEFORE the master chain, before WAV quantisation. Rebuild the master chain to match the reference."
+      : `Approved reference master, revision ${song.revision}: the full mix after the master chain and engine output guard. Do not sum this with other stems. Master chain: ${JSON.stringify(song.master)}. Output guard: ${JSON.stringify(outputGuard)}. The sidecar records the engine version.`;
   return [
-    `Stems of "${song.title}" (song ${song.id}, revision ${song.revision})`,
-    "",
-    `All files are ${s.sampleRate} Hz, ${FORMAT_LABEL[s.format]} stereo WAV, the same length, and start on the same sample: the arrangement's beat ${s.from} (second ${sec(s.from)} of the song). Drop them all at bar 1 of a DAW project at the song's tempo and they line up.`,
-    "",
-    "What each one is:",
-    "  channel   one instrument or audio channel after its own inserts and its fader, pan and mute (and the duck, if it has one). The channel's SENDS are not in it.",
-    "  return    one return bus (reverb, delay...) after its own inserts: the wet part of the channels that send to it.",
-    "  master    the whole mix after the master chain (limiter and so on): the same as the full mix WAV, at this level.",
-    "",
-    "Latency: every path is delayed to the slowest one inside the engine, and the files start after that delay, so nothing is late. Stems are taken BEFORE the master chain (its look-ahead",
-    "delays only the master), so the master stem is skipped by the extra look-ahead and still lines up.",
-    "The master limiter (and any insert on a group bus or the master) is NOT in the channel and return stems: summing the channel and return stems gives the mix before the master chain,",
-    "which is what you want to feed your own limiter. Group buses are not stems (their children are); an insert on a group bus is missing from the stems.",
-    "No stem is normalised. A stem that clips (see the sidecar) was that loud in the engine.",
-    "",
-    "Files:",
-    ...stems.map((x) => `  ${path.basename(x.file)}  (${x.kind}: ${x.name}, peak ${x.peakDb.toFixed(2)} dBFS)`),
-    "",
+    `Stems of "${song.title}" (song ${song.id}, revision ${song.revision}), mode: ${mode}`,
+    `All files are ${s.sampleRate} Hz, ${FORMAT_LABEL[s.format]} stereo WAV, the same length, starting at beat ${s.from} (second ${secondsAt(song.tempo, s.from).toFixed(3)}). Place all at the same FL timeline position.`,
+    description,
+    "Each stem skips its own strip latency; all files align. No stem is normalised. Track and group stems are BEFORE the master chain. The master file is a comparison reference; never sum it with its components.",
+    ...returnRoutingWarnings(song),
+    "Files:", ...stems.map((x) => `  ${path.basename(x.file)} (${x.kind}: ${x.name}, peak ${x.peakDb.toFixed(2)} dBFS)`), "",
   ].join("\n");
 }

@@ -183,3 +183,22 @@ describe("the sheet", () => {
     expect(view({ kind: "idle" })).not.toContain("export.unsaved");
   });
 });
+
+ it("offers three explained stem modes and sends the selected mode", () => {
+  for (const stemMode of ["tracks", "groups", "reference"] as const) {
+    expect(exportBody({ ...base, stems: true, stemMode })).toMatchObject({ stems: true, stemMode });
+    expect(view({ kind: "idle" }, { ...base, stems: true, stemMode })).toContain(`export.stemMode.${stemMode}`);
+  }
+  expect(view({ kind: "idle" }, { ...base, stems: true })).toContain("routing.json");
+});
+
+it("reads routing warnings and guard work from the export sidecar and displays them", async () => {
+  const metadata = { seconds: 1, peakDb: -1, truePeakDb: -1, warnings: ["Lead outputs to return Reverb: summing both double-counts it."], guardReport: "the guard reduced 3 peaks, max 1.25 dB" };
+  const job = { ...doneJob, files: [{ name: "s.export.json", bytes: 9 }] };
+  const fetchImpl = vi.fn<ExportFetch>(async (url) => ({ ok: true, status: 200, json: async () => url.includes(".export.json") ? metadata : job }));
+  const reply = await runExport("song-1", base, fetchImpl);
+  expect(reply).toMatchObject(metadata);
+  const m = view({ kind: "done", reply });
+  expect(m).toContain("double-counts");
+  expect(m).toContain(metadata.guardReport);
+});

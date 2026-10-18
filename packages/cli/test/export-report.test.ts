@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { probe } from "@creation-studio/core";
 import { Song } from "@creation-studio/synth";
+import type { ExportResult } from "@creation-studio/synth/node";
 import { exportSong } from "@creation-studio/synth/node";
 import { exportFormatOptions, exportTargetOption, exportLines, exportWithReport, releaseLines } from "../src/export-report.ts";
 
@@ -68,4 +69,8 @@ describe("studio song export and the release report", () => {
       expect(fs.readFileSync(wav).readUInt16LE(34)).toBe(16);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
+});
+
+it("prints the output guard numbers supplied by the renderer", () => {
+  expect(exportLines({ ...(result as ExportResult), guard: { peaks: 3, maxDb: 1.25 } })).toContain("the guard reduced 3 peaks, max 1.25 dB");
 });
