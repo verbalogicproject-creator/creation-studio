@@ -157,6 +157,7 @@ const ExportBody = z.object({
   wav: z.boolean().default(false),
   mp3: z.boolean().default(false),
   stems: z.boolean().default(false),
+  stemMode: z.enum(["tracks", "groups", "reference"]).optional(),
   midi: z.boolean().default(false),
   fromBar: z.number().int().min(1).max(100000).optional(),
   toBar: z.number().int().min(1).max(100000).optional(),
@@ -192,7 +193,7 @@ songRoutes.post("/:id/export", async (c) => {
   const id = SongId.safeParse(c.req.param("id"));
   if (!id.success) return notFound(c, "that");
   const body = ExportBody.safeParse(await c.req.json().catch(() => undefined));
-  if (!body.success) return c.json({ error: "Send {wav?, mp3?, stems?, midi?, fromBar?, toBar?, tailSeconds?, format? (s16, s24, f32), sampleRate? (44100, 48000), target? (streaming, club or {lufs -24..-4, truePeakDb -3..0})} with at least one format.", problems: problemsOf(body.error) }, 422);
+  if (!body.success) return c.json({ error: "Send {wav?, mp3?, stems?, stemMode? (tracks, groups, reference), midi?, fromBar?, toBar?, tailSeconds?, format? (s16, s24, f32), sampleRate? (44100, 48000), target? (streaming, club or {lufs -24..-4, truePeakDb -3..0})} with at least one format.", problems: problemsOf(body.error) }, 422);
   const r = load(id.data);
   if (!("song" in r)) return notFound(c, id.data);
   const o = body.data;

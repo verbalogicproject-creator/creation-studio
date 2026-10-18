@@ -1,7 +1,7 @@
 import { RenderJob } from "@creation-studio/synth";
 // The Export dialog's client: POST /api/songs/:id/export renders the saved song and lists the files; the finished files are plain links.
 // `fetchImpl` is injectable so the logic is tested in Node with no server.
-export type ExportOptions = { wav: boolean; mp3: boolean; stems: boolean; midi: boolean; fromBar?: number; toBar?: number; tailSeconds: number; revision?: number;
+export type ExportOptions = { wav: boolean; mp3: boolean; stems: boolean; stemMode?: "tracks" | "groups" | "reference"; midi: boolean; fromBar?: number; toBar?: number; tailSeconds: number; revision?: number;
   /** The WAV's sample format (default 24 bit) and rate (default 48 kHz); sent only when they differ from the defaults. */
   format?: "s16" | "s24" | "f32"; sampleRate?: 44100 | 48000;
   /** The loudness the release report compares against (default streaming); `custom` uses `customTarget`. */
@@ -38,14 +38,14 @@ const inBounds = (v: number, b: { min: number; max: number }) => Number.isFinite
 export type ExportedFile = { kind: string; name: string; detail?: string; bytes: number; url: string };
 /** The release report beside the file: the server's `ReleaseSummary` (numbers are null for silence). */
 export type ExportReport = { profile?: LoudnessProfileId; integratedLufs: number | null; truePeakDb: number | null; loudnessRange: number | null; targets: { lufs: number; truePeakDb: number }; lufsOverTarget: number | null; truePeakOk: boolean | null };
-export type ExportReply = { seconds: number; peakDb: number | null; truePeakDb: number | null; warnings: string[]; files: ExportedFile[]; report?: ExportReport };
+export type ExportReply = { seconds: number; peakDb: number | null; truePeakDb: number | null; warnings: string[]; files: ExportedFile[]; report?: ExportReport; guardReport?: string };
 export type ExportFetch = (input: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 /** The request body: only the formats that are on, and the bar range when it was typed. */
 export function exportBody(o: ExportOptions): Record<string, unknown> {
   return {
     ...(o.revision !== undefined ? { revision: o.revision } : {}),
-    ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true } : {}), ...(o.midi ? { midi: true } : {}),
+    ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true, stemMode: o.stemMode ?? "tracks" } : {}), ...(o.midi ? { midi: true } : {}),
     ...(o.fromBar !== undefined ? { fromBar: o.fromBar } : {}), ...(o.toBar !== undefined ? { toBar: o.toBar } : {}), tailSeconds: o.tailSeconds,
     ...(o.format !== undefined && o.format !== "s24" ? { format: o.format } : {}), ...(o.sampleRate !== undefined && o.sampleRate !== 48000 ? { sampleRate: o.sampleRate } : {}),
     ...(o.profile === "club" ? { target: "club" } : o.profile === "custom" ? { target: { lufs: (o.customTarget ?? DEFAULT_CUSTOM_TARGET).lufs, truePeakDb: (o.customTarget ?? DEFAULT_CUSTOM_TARGET).truePeakDb } } : {}),
@@ -112,7 +112,14 @@ export async function runExport(songId: string, o: ExportOptions, fetchImpl: Exp
     if (job.status === "done") {
       const files = job.files.map((f) => ({ ...f, kind: f.name.endsWith(".mid") ? "midi" : "file", url: `/api/songs/${encodeURIComponent(songId)}/export/file?job=${encodeURIComponent(job.id)}&path=${encodeURIComponent(f.name)}` }));
       const report = await readReport(files.find((f) => f.name.endsWith(".release-report.json")), fetchImpl);
-      return { seconds: 0, peakDb: null, truePeakDb: null, warnings: [], files, ...(report ? { report } : {}) };
+      const sidecar = files.find((f) => f.name.endsWith(".export.json"));
+      let metadata: { seconds?: number; peakDb?: number | null; truePeakDb?: number | null; warnings?: string[]; guardReport?: string } = {};
+      if (sidecar) {
+        const response = await fetchImpl(sidecar.url, { method: "GET", headers: {} });
+        if (!response.ok) throw new Error("The export finished, but its report could not be read.");
+        metadata = await response.json() as typeof metadata;
+      }
+      return { seconds: metadata.seconds ?? 0, peakDb: metadata.peakDb ?? null, truePeakDb: metadata.truePeakDb ?? null, warnings: metadata.warnings ?? [], guardReport: metadata.guardReport, files, ...(report ? { report } : {}) };
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
     const response = await fetchImpl(`/api/render-jobs/${encodeURIComponent(job.id)}`, { method: "GET", headers: {} });

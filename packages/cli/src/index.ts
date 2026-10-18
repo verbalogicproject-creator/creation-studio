@@ -298,7 +298,7 @@ song.command("open").description("Open a .csp or .cspz as a new song; report mis
 });
 
 song.command("export").description("Export the arranged song: WAV (24 bit), MP3 (320 kbps), stems, MIDI (default: WAV only), with a sidecar JSON and READMEs")
-  .argument("<id>").option("--wav", "24-bit WAV, 48 kHz").option("--mp3", "MP3 320 kbps CBR").option("--stems", "one WAV per channel and return, and the master").option("--midi", "a format-1 .mid with one track per instrument channel")
+  .argument("<id>").option("--wav", "24-bit WAV, 48 kHz").option("--mp3", "MP3 320 kbps CBR").option("--stems [mode]", "tracks (editable), groups (master inputs), or reference (approved mix)").option("--midi", "a format-1 .mid with one track per instrument channel")
   .option("--out <folder>", "the folder (default: <data>/renders/<song id>)").option("--from <bar>", "first bar (counted from 1)").option("--to <bar>", "last bar included").option("--tail <seconds>", "tail after the end", "2")
   .option("--format <format>", "WAV sample format: s16 (16 bit, dithered), s24 (default) or f32 (32 bit float)").option("--rate <hz>", "sample rate: 44100 or 48000 (default)")
   .option("--target <target>", "loudness the release report compares against: streaming (default, -14 LUFS), club (-8 LUFS) or <lufs>,<truePeakDb> such as -10,-1")
@@ -306,8 +306,10 @@ song.command("export").description("Export the arranged song: WAV (24 bit), MP3 
     const node = await import("@creation-studio/synth/node");
     const { exportFormatOptions, exportLines, exportTargetOption, exportWithReport } = await import("./export-report.ts");
     const formatOptions = exportFormatOptions(o.format, o.rate);
+    const stemMode = o.stems === true ? "tracks" : o.stems;
+    if (stemMode && !["tracks", "groups", "reference"].includes(stemMode)) throw new Error("--stems must be tracks, groups or reference.");
     const r = await exportWithReport(node as never, id, {
-      ...(o.out ? { outDir: o.out } : {}), ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true } : {}), ...(o.midi ? { midi: true } : {}),
+      ...(o.out ? { outDir: o.out } : {}), ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true, stemMode } : {}), ...(o.midi ? { midi: true } : {}),
       ...(o.from ? { fromBar: Number(o.from) } : {}), ...(o.to ? { toBar: Number(o.to) } : {}), tailSeconds: Number(o.tail), ...formatOptions, ...exportTargetOption(o.target),
     });
     out(exportLines(r).join("\n"), r);

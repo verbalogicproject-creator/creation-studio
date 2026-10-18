@@ -43,6 +43,16 @@ export function ExportView({ options, status, unsaved = false, onChange, onExpor
           <Key key={f.key} ctl={`export.${f.key}`} toggle on={options[f.key]} label={f.label} disabled={working} onClick={() => onChange({ ...options, [f.key]: !options[f.key] })} />
         ))}
       </div>
+      {options.stems && <div role="group" aria-label="Stem mode">
+        {([
+          ["tracks", "Editable tracks", "Track inserts printed; rebuild groups, sends and keys using routing.json."],
+          ["groups", "Stem groups", "Master inputs with group processing and shared FX, checked against the master input."],
+          ["reference", "Reference master", "Approved mix with the master chain and revision documented."],
+        ] as const).map(([mode, label, explanation]) => <div key={mode}>
+          <Key ctl={`export.stemMode.${mode}`} toggle on={(options.stemMode ?? "tracks") === mode} label={label} disabled={working} onClick={() => onChange({ ...options, stemMode: mode })} />
+          <p className="cs-entry__sub">{explanation}</p>
+        </div>)}
+      </div>}
       {options.wav && <div className="cs-export__formats" role="group" aria-label="WAV format" data-ctl="export.wavformat">
         {BIT_DEPTHS.map((f) => <Key key={f.key} ctl={`export.bits.${f.key}`} toggle on={(options.format ?? "s24") === f.key} label={f.label} disabled={working} onClick={() => onChange({ ...options, format: f.key })} />)}
         {RATES.map((f) => <Key key={f.key} ctl={`export.rate.${f.key}`} toggle on={(options.sampleRate ?? 48000) === f.key} label={f.label} disabled={working} onClick={() => onChange({ ...options, sampleRate: f.key })} />)}
@@ -83,6 +93,7 @@ export function ExportView({ options, status, unsaved = false, onChange, onExpor
       {status.kind === "done" && (
         <div data-ctl="export.done" role="status">
           <p className="cs-entry__sub">Done: {status.reply.seconds > 0 ? `${status.reply.seconds.toFixed(1)} s of audio` : "files written"}.</p>
+          {status.reply.guardReport && <p className="cs-entry__sub">{status.reply.guardReport}</p>}
           {status.reply.warnings.map((w) => <p key={w} className="cs-banner" data-ctl="export.warning">{w}</p>)}
           {status.reply.report && <div className="cs-export__report" data-ctl="export.report" role="group" aria-label="Release report">
             <p className="cs-lbl">Release report</p>

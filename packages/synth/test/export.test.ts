@@ -109,7 +109,7 @@ describe("stems", () => {
   it("one WAV per channel, the same length, each starting on the same sample; the master stem is the mix itself", async () => {
     const r = await exportSong(song(), { outDir: dir("s1"), wav: true, stems: true, tailSeconds: 0.3 });
     const names = fs.readdirSync(path.join(dir("s1"), "stems")).sort();
-    expect(names).toEqual(["README.txt", "bass-line.wav", "kick.wav", "master.wav"]);
+    expect(names).toEqual(["README.txt", "bass-line.wav", "kick.wav", "master.wav", "routing.json"]);
     const lens = names.filter((n) => n.endsWith(".wav")).map((n) => read(path.join(dir("s1"), "stems", n)).channels[0]!.length);
     expect(new Set(lens).size).toBe(1);
     expect(Buffer.compare(fs.readFileSync(path.join(dir("s1"), "stems", "master.wav")), fs.readFileSync(path.join(dir("s1"), "export-test.wav")))).toBe(0);
@@ -130,7 +130,7 @@ describe("stems", () => {
     const s = song({}, { master: [mod("lim", "limiter", { ceiling: -1 })], sends: true });
     const r = await exportSong(s, { outDir: dir("s3"), wav: true, stems: true, tailSeconds: 0.5 });
     const get = (n: string) => read(path.join(dir("s3"), "stems", n)).channels[0]!;
-    expect(fs.readdirSync(path.join(dir("s3"), "stems")).sort()).toEqual(["README.txt", "bass-line.wav", "kick.wav", "master.wav", "return-verb.wav"]);
+    expect(fs.readdirSync(path.join(dir("s3"), "stems")).sort()).toEqual(["README.txt", "bass-line.wav", "kick.wav", "master.wav", "return-verb.wav", "routing.json"]);
     const mix = read(path.join(dir("s3"), "export-test.wav")).channels[0]!;
     expect(Math.abs(onset(get("kick.wav")) - onset(mix))).toBeLessThanOrEqual(2); // the kick's attack is at the same sample in the stem and in the mix
     expect(onset(get("bass-line.wav"))).toBeGreaterThan(onset(get("kick.wav"))); // the bass comes in half a beat later

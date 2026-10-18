@@ -20,6 +20,7 @@ export function exportLines(r: ExportResult): string[] {
     `Exported to ${r.dir} (beats ${r.from}-${r.to}, ${r.seconds.toFixed(1)} s)`,
     ...r.files.map((f) => `  ${f.kind.padEnd(7)} ${f.file.slice(r.dir.length + 1)}${f.detail ? `  ${f.detail}` : ""}`),
     ...(r.report ? releaseLines(r.report) : []),
+    ...(r.guard ? [`the guard reduced ${r.guard.peaks} peaks, max ${r.guard.maxDb.toFixed(2)} dB`] : []),
     ...r.warnings.map((w) => `WARNING: ${w}`),
   ];
 }
