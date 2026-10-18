@@ -1696,3 +1696,20 @@ Polish: **Tight 5**; Clean, Warm, Dense 4.
 
 **Decisions (the user):** the two Punchy Sounds are removed from the factory set (186 Sounds remain); Tight stays the default Polish character (it already was: index 0). The super-saw Sounds did not stand out as harsh by ear (§107's worry), and the default bass was confirmed blind. Rolling + mid saw, Rolling (link) and Rolling (filter env) measured the same loudness and peak; the user still told them apart (4, 5, 5). The Psy Bass plugin (`../psy-bass`) still carries the 12 Sounds in its frozen Sound list: changing it there is a plugin-versioning decision (not made).
 
+## 129. DAW Wave 3: the frame budget and what the merge found (2026-10-18)
+
+**The lag the user felt** ("the GUI looks like it's struggling to keep up"), measured headless with `~/pw/desk-frames.mjs` (Browser checks song; playlist, mixer and one instrument open; 5 s idle, 5 s playing; fps from a rAF counter, React commits from a `__REACT_DEVTOOLS_GLOBAL_HOOK__` stub):
+
+| | idle fps | idle commits/s | playing fps | playing commits/s |
+|---|---|---|---|---|
+| Before Wave 3 | 60 | ~8 (audio off) / ~47 (audio on) | 28 | ~40, each re-rendering the whole desk |
+| After the lanes S + P | 60 | 47 | 54 | 53 |
+| After the merge fixes | 60 | **8** | **60** | **~34, each a leaf** |
+
+- **The two biggest causes were not in the plan:** (1) the controller tick (`desk/performance/controller.ts`, every 25 ms) wrote `useMidiLearn.setState({ previews: {} })` whenever no controller ride was active, a fresh object 40 times a second, so every store listener ran; (2) the mixer meters were React state in the mixer body (`useMixerMeters` → `setReadings` 30×/s), so each meter frame re-rendered every strip, fader, knob and send. Fixes: write the previews only when something is shown; the meters live in a per-key store (`createMeterStore`, `useMeterReading` with `useSyncExternalStore`) and only a meter whose numbers changed re-renders.
+- **The planned causes** (lane S, Terra): the guard light posted its reduction 30×/s (now on/off edges only, a boolean in the store); `session.ts` `read()` rebuilt its view per call (now cached on its inputs); Ears rebuilt its tap and two worklets on every selection (now a debounced lease swap); the step grid filtered notes twice per cell (now indexed per row). Lane P (Sol): playlist blocks memoised with the playhead on its own layer driven by a ref on the audible clock, cached waveform spans, the popover anchor measured once.
+- **What still commits while playing:** the position LCD and the Kick face (~14/s each), the status bar and the CPU readout (a few per second). Each is a small leaf. Candidates for a ref-driven display later, not needed for 60 fps.
+- **The budget is a check now:** `~/pw/budgets.json` `frames`: `fpsFloor` 50, `commitsCeiling` 40 (the first ceiling, 15, was set before we could see what a commit costs; the count is per commit, not per render size).
+- **Probing commits, a trap:** a fiber's `PerformedWork` flag stays set on subtrees React skipped, so counting flagged fibers blamed components that never rendered (a hook-free button looked like it rendered 37×/s). Count a fiber only when it is new in this commit *and* its `memoizedProps` or `memoizedState` differs from its alternate. An unminified build (`npx vite build --minify false`) gives real component names for one probe run; rebuild minified after.
+- **A server restart is part of a merge that adds a command:** the user's running server rejected `split_into_repeats` with 422 until it restarted (server code is not hot). Browser checks of a new command run on a second server (`STUDIO_PORT=5195`, a copy of the data folder) when the user's server must stay up; that server cannot own the GPU broker (`/api/gpu/status` answers 400), which is expected.
+

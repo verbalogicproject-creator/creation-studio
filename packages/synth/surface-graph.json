@@ -34267,12 +34267,33 @@
       "id": "labs::128",
       "lines": [
         1685,
-        1699
+        1698
       ],
       "name": "LABS §128: The blind listening session: Psy Bass Sounds and Polish characters (2026-10-18)",
       "qualname": "128",
-      "source_hash": "sha256:6e2c89dd8e3138e23f28e12f751a8c38898d082c6a07d4dc40314cedd0fec0b3",
+      "source_hash": "sha256:410a663fe352b2f332c0c5fd5577ab2e1eb080aec36c48265a7fd214d56442bc",
       "summary": "The blind listening session: Psy Bass Sounds and Polish characters (2026-10-18)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 129,
+        "title": "DAW Wave 3: the frame budget and what the merge found (2026-10-18)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::129",
+      "lines": [
+        1699,
+        1716
+      ],
+      "name": "LABS §129: DAW Wave 3: the frame budget and what the merge found (2026-10-18)",
+      "qualname": "129",
+      "source_hash": "sha256:aeaa982a6f5932a5b7c581002d314d4833314125f894dc2787683a35b638d931",
+      "summary": "DAW Wave 3: the frame budget and what the merge found (2026-10-18)",
       "tags": [
         "labs"
       ],
