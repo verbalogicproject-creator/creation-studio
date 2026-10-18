@@ -4,6 +4,7 @@ mocks.state.edit = mocks.edit;
 vi.mock("../../pages/Synth/session.ts", () => ({ session: { openSong: mocks.openSong, newSong: mocks.newSong } }));
 vi.mock("../../pages/Synth/store.ts", () => ({ synthStore: { getState: () => mocks.state }, saveBadge: (s: typeof mocks.state) => ({ kind: s.savedRevision === s.song.revision ? "saved" : "unsaved" }) }));
 vi.mock("../windows/projectApi.ts", () => ({ projectApi: {}, downloadProject: vi.fn() }));
+vi.mock("../../pages/Synth/filehandle.ts", async (orig) => ({ ...(await orig<typeof import("../../pages/Synth/filehandle.ts")>()), recall: vi.fn(async () => undefined) }));
 import { createWorkspaceStore } from "../workspace.ts";
 import { useMenuHost } from "./host.ts";
 import { downloadProjectFile, fileHandlers, newFromTemplate, saveAs, saveTemplateFromSong, saveVersion, songState } from "./files.ts";
@@ -65,14 +66,14 @@ describe("File menu actions", () => {
     const workspace = { windows: [] } as never;
     await downloadProjectFile("cspz", api, workspace);
     expect(api.save).toHaveBeenCalledWith("song-1", "cspz", workspace);
-    expect(downloadProject).toHaveBeenCalledWith(blob, "song-1.cspz");
+    expect(downloadProject).toHaveBeenCalledWith(blob, "Demo.cspz");
   });
   it("Save as branches the saved revision under the new name and opens the copy", async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ id: "song-2" }), { status: 201 }));
-    await saveAs(" My copy ", fetcher as unknown as typeof fetch);
+    await saveAs(" My copy ", fetcher as unknown as typeof fetch, { picker: undefined });
     expect(fetcher).toHaveBeenCalledWith("/api/songs/song-1/branch", expect.objectContaining({ method: "POST", body: JSON.stringify({ revision: 4, title: "My copy" }) }));
     expect(mocks.openSong).toHaveBeenCalledWith("song-2");
-    await expect(saveAs("  ", fetcher as unknown as typeof fetch)).rejects.toThrow("Give the new project a name.");
+    await expect(saveAs("  ", fetcher as unknown as typeof fetch, { picker: undefined })).rejects.toThrow("Give the new project a name.");
   });
   it("Save as and Add pack open their dialogs; Export items open the Export window; the MIDI import needs a song", async () => {
     fileHandlers["file.saveas"]!(context()); expect(useMenuHost.getState().dialog).toEqual({ kind: "saveas", title: "Demo copy" });

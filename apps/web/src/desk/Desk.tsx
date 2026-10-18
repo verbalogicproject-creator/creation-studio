@@ -33,6 +33,7 @@ import { useBrowserShown } from "./browserState.ts";
 import type { VerbTarget } from "./verbs.ts";
 import { Palette } from "./Palette.tsx";
 import type { Guide } from "./layout.ts";
+import { FileNameTag } from "./menu/FileNameTag.tsx";
 import "../pages/Synth/synth.css";
 import "./desk.css";
 
@@ -57,6 +58,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
   const layouts = useWorkspace((s) => s.layouts);
   const problem = useWorkspace((s) => s.problem);
   const title = useSession("title");
+  const songId = useSession("songId");
   const song = useSynth((s) => s.song);
   const notice = useSession("notice");
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -179,7 +181,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
   }, [openPalette, openSave]);
   return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1} onContextMenuCapture={contextCapture} onContextMenu={(e) => { if (!inPopup(e) && !e.defaultPrevented && contextAction(e.target as unknown as Probe) !== "native") { e.preventDefault(); openRouted(e); } }}>
     <div className="desk-transport" data-pinned={PINNED.transport?.join(",")}>
-      <span className="desk-brand"><img src={BRAND.wordmark} alt={APP_NAME} height={26} /></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
+      <span className="desk-brand"><img src={BRAND.wordmark} alt={APP_NAME} height={26} /></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><FileNameTag songId={songId} /><TransportBar enableRecording />
     </div>
     <nav className="desk-windowbar" aria-label="Window bar">
       <MenuBar run={run} />

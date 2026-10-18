@@ -71,7 +71,7 @@ export function MenuHost() {
       <p>If the badge does not clear, Project, Recover lists the edits that are still waiting.</p>
       <div className="desk-menu-actions"><button type="button" onClick={() => { workspaceStore.getState().open("project"); close(); }}>Open Project</button><button type="button" onClick={close}>Keep editing</button></div>
     </Dialog>}
-    {dialog?.kind === "saveas" && <AskText label="Save as" field="Name of the new project" initial={dialog.title} submit="Save a copy" action={(v) => saveAs(v)} onClose={close} hint="This makes a new song from the saved one and opens it. The original stays in your library." />}
+    {dialog?.kind === "saveas" && <AskText label="Save as" field="Name of the new project" initial={dialog.title} submit="Save a copy" action={(v) => saveAs(v)} onClose={close} hint="This makes a new song from the saved one and opens it. The original stays in your library. Chrome then asks where to save the file; Save (Ctrl+S) rewrites that file." />}
     {dialog?.kind === "pack" && <AskText label="Add a sample pack folder" field="Folder path" initial="" submit="Add pack" action={addPackFolder} onClose={close} hint="The full path of a folder of audio files, starting with /. The files are read in place and never copied." />}
     {dialog?.kind === "templates" && <TemplatesDialog onClose={close} />}
     {dialog?.kind === "recent" && <Dialog label="Open recent" onClose={close}>
