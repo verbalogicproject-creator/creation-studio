@@ -34,6 +34,9 @@ it("groups print processed master inputs in one pass, excluding intermediate ret
   const r = await exportSong(s, { outDir: path.join(tmp, "groups"), stems: true, wav: true, stemMode: "groups", format: "f32", tailSeconds: 0.5 });
   expect(r.stems.map((x) => x.id).sort()).toEqual(["drums", "lead", "verb"]);
   expect(r.stemSum!.residualPeak).toBeLessThan(10 ** (-90 / 20));
+  // The decoded files equal the final mix only while the output guard is idle (no master inserts here); the guard-engaged
+  // case below checks the files against the master input instead.
+  expect(r.guard?.peaks ?? 0).toBe(0);
   const mix = read(r.files.find((f) => f.kind === "wav")!.file), stems = r.stems.map((x) => read(x.file));
   for (const stem of stems) expect(stem[0]!.some((x) => Math.abs(x) > 1e-6)).toBe(true);
   let residual = 0;
@@ -42,6 +45,32 @@ it("groups print processed master inputs in one pass, excluding intermediate ret
   process.stdout.write(`Stem sum residual: pass ${r.stemSum!.residualPeakDb} dBFS, decoded files ${20 * Math.log10(residual)} dBFS\n`);
   const side = JSON.parse(fs.readFileSync(r.files.find((f) => f.kind === "sidecar")!.file, "utf8"));
   expect(side.stemSum.residualPeak).toBe(r.stemSum!.residualPeak);
+});
+
+it("groups stay master inputs while the output guard reduces: they sum to the master input, not to the guarded mix", async () => {
+  const s = fixture(); s.buses[0]!.volDb = 18; s.channels[1]!.volDb = 12;
+  const r = await exportSong(s, { outDir: path.join(tmp, "groups-hot"), stems: true, wav: true, stemMode: "groups", format: "f32", tailSeconds: 0.5 });
+  expect(r.guard!.peaks).toBeGreaterThan(0);
+  expect(r.stemSum!.residualPeak).toBeLessThan(10 ** (-90 / 20));
+  const mix = read(r.files.find((f) => f.kind === "wav")!.file), stems = r.stems.map((x) => read(x.file));
+  let overMix = 0, stemPeak = 0;
+  for (let c = 0; c < 2; c++) for (let i = 0; i < mix[c]!.length; i++) {
+    const sum = stems.reduce((acc, x) => acc + x[c]![i]!, 0);
+    overMix = Math.max(overMix, Math.abs(sum - mix[c]![i]!)); stemPeak = Math.max(stemPeak, Math.abs(sum));
+  }
+  expect(stemPeak).toBeGreaterThan(1); // the master input runs hot; only the final mix is guarded
+  expect(overMix).toBeGreaterThan(10 ** (-40 / 20));
+});
+
+it("a return feeding a return is tapped once, at the master input it reaches", async () => {
+  const s = fixture();
+  const r = await exportSong(s, { outDir: path.join(tmp, "groups-chain"), stems: true, wav: true, stemMode: "groups", format: "f32", tailSeconds: 0.5 });
+  expect(r.stems.map((x) => x.id)).not.toContain("delay");
+  expect(r.stemSum!.residualPeak).toBeLessThan(10 ** (-90 / 20));
+  const solo = fixture(); solo.channels[0]!.sends = [{ bus: "delay", levelDb: -12, pre: true }]; solo.channels[1]!.volDb = -120; solo.channels[0]!.output = undefined;
+  const echo = await exportSong(solo, { outDir: path.join(tmp, "groups-echo"), stems: true, wav: true, stemMode: "groups", format: "f32", tailSeconds: 0.5 });
+  const verb = read(echo.stems.find((x) => x.id === "verb")!.file);
+  expect(verb[0]!.some((x) => Math.abs(x) > 1e-6)).toBe(true); // the delay's output reaches the master through the reverb stem
 });
 
 it("tracks writes every send, key, group parameter and route; reports channel and return output duplication", async () => {

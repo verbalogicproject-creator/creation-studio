@@ -648,12 +648,12 @@ function carryTail(d: Draft, p: Extract<Song["patterns"][number], { kind: "midi"
     // A tail's id is the next free `<id>-t<k>` in this channel: a carried pattern sliced again already holds `-t1`.
     const taken = new Set(list.map((n) => n.id));
     const free = (id: string) => { let k = 1; while (taken.has(`${id}-t${k}`)) k++; taken.add(`${id}-t${k}`); return `${id}-t${k}`; };
-    // Per pitch, only the latest note sounding across the cut carries: in a pattern that already holds a tail, the note
-    // and its tail both cross a later cut, and carrying both would sound the pitch twice.
-    const crossing = new Map<number, Note>();
+    // Every note sounding across the cut carries, but one per pitch and end: in a pattern that already holds a tail, the
+    // note and its tail both cross a later cut with the same end, and carrying both would sound that tail twice.
+    const crossing = new Map<string, Note>();
     for (const n of list) {
-      const end = Math.min(n.start + n.duration, p.lengthBeats);
-      if (n.start < offset - EPS && end > offset + EPS && !n.muted && (crossing.get(n.pitch)?.start ?? -Infinity) < n.start) crossing.set(n.pitch, n);
+      const end = Math.min(n.start + n.duration, p.lengthBeats), k = `${n.pitch}@${Math.round(end / EPS)}`;
+      if (n.start < offset - EPS && end > offset + EPS && !n.muted && (crossing.get(k)?.start ?? -Infinity) < n.start) crossing.set(k, n);
     }
     for (const n of crossing.values()) (tails[ch] ??= []).push({ ...structuredClone(n), id: free(n.id), start: offset, duration: Math.min(n.start + n.duration, p.lengthBeats) - offset });
   }

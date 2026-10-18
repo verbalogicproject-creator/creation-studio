@@ -39,3 +39,23 @@ describe("split_into_repeats", () => {
     expect(() => applyCommands(s, [{ op: "split_into_repeats", lane: "L1", block: "b1", idPrefix: "r" }])).toThrow(/nothing to split/);
   });
 });
+
+describe("carry tails (Grok, pre-G06 review)", () => {
+  it("carries every crossing note of one pitch whose end differs, and one tail per end", () => {
+    const s = Song.parse({
+      schemaVersion: 2, id: "ct", title: "CT", created: "x", updated: "x",
+      channels: [{ id: "pad", name: "Pad", kind: "instrument" }],
+      patterns: [{ id: "pp", kind: "midi", name: "Pad", lengthBeats: 8, notes: { pad: [
+        { id: "long", start: 0, duration: 8, pitch: 60, velocity: 0.8 },
+        { id: "short", start: 2, duration: 4, pitch: 60, velocity: 0.8 },
+        { id: "same", start: 1, duration: 5, pitch: 60, velocity: 0.8 },
+      ] } }],
+      lanes: [{ id: "L", channel: "pad", blocks: [{ id: "b", pattern: "pp", start: 0, length: 8 }] }],
+    });
+    const out = applyCommands(s, [{ op: "slice_range", start: 4, end: 8, lanes: ["L"], carryTails: true, idPrefix: "x" }]).song;
+    const tail = out.patterns.find((p) => p.derivedFrom?.transform === "carry-tail")!;
+    const added = (tail.kind === "midi" ? tail.notes.pad! : []).filter((n) => n.start === 4).map((n) => [n.id, n.duration]);
+    // "long" ends at 8; "short" and "same" both end at 6, so the later-starting one carries for that end.
+    expect(added.sort()).toEqual([["long-t1", 4], ["short-t1", 2]]);
+  });
+});

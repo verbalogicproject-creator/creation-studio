@@ -44,6 +44,8 @@ export type RenderOptions = {
 /** One stem written by `renderSongToFile`. */
 export type StemFile = { kind: "channel" | "group" | "return" | "master"; id: string; name: string; file: string; peakDb: number };
 /** Final true-peak guard activity, sampled at its 128-frame meter quantum during export. */
+/** The export's output guard, read from the same in-graph limiter the exported file passes through. `peaks` counts runs of
+ * consecutive 128-frame blocks that reduce (a song limited the whole way is one run); `maxDb` is the deepest reduction. */
 export type GuardReport = { peaks: number; maxDb: number };
 
 /** The engine sources of each native module kind, for the render identity. */
