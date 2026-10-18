@@ -128,15 +128,27 @@ export function clipAppearance(song: Song, pattern: Pattern) {
 // ---------- miniatures ----------
 
 export type Dash = { x: number; y: number; w: number };
-/** The notes of a pattern as dashes in a unit box: x over the pattern's length, y from the highest pitch (0) to the lowest (1). At most `max` dashes. */
-export function notesMini(song: Song, patternId: string, max = 96): Dash[] {
-  const p = midiPattern(song, patternId);
-  if (p === undefined) return [];
-  const all = Object.values(p.notes).flat().filter((n) => n.start < p.lengthBeats);
+/** Dashes over the real block span. Like unroll(), slices skip notes whose onset is before the offset,
+ * and notes end at the pattern seam or block end. `max` limits source notes per repeat, never repeats. */
+export function notesMini(song: Pick<Song, "patterns">, patternId: string, max = 96, span?: { offset: number; length: number; patternLength: number }): Dash[] {
+  const p = song.patterns.find((p) => p.id === patternId);
+  if (p?.kind !== "midi") return [];
+  const all = Object.values(p.notes).flat().filter((n) => !n.muted && n.start < p.lengthBeats);
   if (all.length === 0) return [];
+  const length = span?.length ?? p.lengthBeats, offset = span?.offset ?? 0, period = span?.patternLength ?? p.lengthBeats;
+  if (!(length > 0 && period > 0)) return [];
   const hi = Math.max(...all.map((n) => n.pitch)), lo = Math.min(...all.map((n) => n.pitch));
-  const span = Math.max(1, hi - lo);
-  return all.slice(0, max).map((n) => ({ x: n.start / p.lengthBeats, y: hi === lo ? 0.5 : (hi - n.pitch) / span, w: Math.max(0.01, Math.min(n.duration, p.lengthBeats - n.start) / p.lengthBeats) }));
+  const out: Dash[] = [], source = all.slice(0, max);
+  for (let k = Math.floor(offset / period); k < Math.ceil((offset + length) / period); k++) {
+    const origin = k * period - offset;
+    for (const n of source) {
+      const at = origin + n.start;
+      if (at < 0 || at >= length) continue;
+      const end = Math.min(at + n.duration, origin + period, length);
+      out.push({ x: at / length, y: hi === lo ? 0.5 : (hi - n.pitch) / (hi - lo), w: (end - at) / length });
+    }
+  }
+  return out;
 }
 // Immutable song shapes are revisions. Weak keys release old undo revisions; each revision keeps a bounded span cache.
 const modMiniCache = new WeakMap<Shape, Map<string, number[]>>();
@@ -160,11 +172,31 @@ export function modMini(shape: Shape | undefined, n = 32, span?: { offset: numbe
   cache.set(key, values);
   return values;
 }
+// A peak array and pattern object are immutable revisions. Old assets/revisions are weakly held;
+// a bounded span cache covers blocks, gain, offsets, duration and tempo without retaining drag history.
+const peaksMiniCache = new WeakMap<readonly number[], { top: number; patterns: WeakMap<Pattern, Map<string, number[]>> }>();
 /** Peaks (0..1) of an audio take, resampled to `n` bars. */
 export function peaksMini(peaks: readonly number[] | undefined, n = 48, span?: { block: Block; pattern: Extract<Pattern, { kind: "audio" }>; duration: number; bpm: number }): number[] {
   if (peaks === undefined || peaks.length === 0) return [];
-  const top = Math.max(...peaks, 1e-9);
-  return Array.from({ length: n }, (_, i) => {
+  let cache = peaksMiniCache.get(peaks);
+  if (!cache) {
+    let top = 1e-9;
+    for (const peak of peaks) top = Math.max(top, peak);
+    cache = { top, patterns: new WeakMap() };
+    peaksMiniCache.set(peaks, cache);
+  }
+  const { top } = cache;
+  let spans: Map<string, number[]> | undefined;
+  let key = "";
+  if (span) {
+    spans = cache.patterns.get(span.pattern);
+    if (!spans) { spans = new Map(); cache.patterns.set(span.pattern, spans); }
+    const { block: b, duration, bpm } = span;
+    key = `${n}/${b.id}/${b.start}/${b.offset}/${b.length}/${b.gainDb ?? 0}/${duration}/${bpm}`;
+    const hit = spans.get(key);
+    if (hit) return hit;
+  }
+  const values = Array.from({ length: n }, (_, i) => {
     if (!span) return (peaks[Math.min(peaks.length - 1, Math.floor(i / n * peaks.length))] ?? 0) / top;
     const { block, pattern: p, duration, bpm } = span;
     if (!(duration > 0)) return 0;
@@ -179,6 +211,11 @@ export function peaksMini(peaks: readonly number[] | undefined, n = 48, span?: {
     const seconds = lo + (p.loop ? elapsed % width : elapsed);
     return (peaks[Math.min(peaks.length - 1, Math.floor(seconds / duration * peaks.length))] ?? 0) / top * 10 ** ((block.gainDb ?? 0) / 20);
   });
+  if (spans) {
+    if (spans.size >= 128) spans.delete(spans.keys().next().value!);
+    spans.set(key, values);
+  }
+  return values;
 }
 
 /** Geometry shared by the drawn gain line and the DOM-free hit test (lane-relative pixels). */
@@ -218,6 +255,18 @@ export function audioOverlaps(song: Song, blocks = placedOf(song)): ClipOverlap[
   for (const left of audio) for (const right of audio) {
     if (left.lane !== right.lane || left.block.start >= right.block.start || blockEnd(left.block) >= blockEnd(right.block) || blockEnd(left.block) <= right.block.start) continue;
     out.push({ left, right, start: right.block.start, end: blockEnd(left.block) });
+  }
+  return out;
+}
+/** Every intersecting pair of note clips, including containment and identical starts. Touching edges do not overlap. */
+export function noteOverlaps(song: Song, blocks = placedOf(song)): ClipOverlap[] {
+  const notes = blocks.filter((p) => patternOf(song, p.block.pattern)?.kind === "midi");
+  const out: ClipOverlap[] = [];
+  for (let i = 0; i < notes.length; i++) for (let j = i + 1; j < notes.length; j++) {
+    const left = notes[i]!, right = notes[j]!;
+    if (left.lane !== right.lane) continue;
+    const start = Math.max(left.block.start, right.block.start), end = Math.min(blockEnd(left.block), blockEnd(right.block));
+    if (end > start) out.push({ left, right, start, end });
   }
   return out;
 }

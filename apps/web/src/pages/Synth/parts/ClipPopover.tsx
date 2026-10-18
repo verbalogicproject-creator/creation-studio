@@ -60,6 +60,8 @@ export function ClipPopover({ song, lane, block: id, anchor, onClose, edit, onBa
 }) {
   const [doc, setDoc] = useState<Document>();
   const panel = useRef<HTMLDivElement>(null);
+  const anchorRect = useRef<DOMRect | null>(null);
+  if (anchorRect.current === null) anchorRect.current = anchor?.getBoundingClientRect() ?? null;
   const close = useRef(onClose); close.current = onClose;
   const block = song.lanes.find((l) => l.id === lane)?.blocks.find((b) => b.id === id);
   const pattern = block && patternOf(song, block.pattern);
@@ -81,7 +83,7 @@ export function ClipPopover({ song, lane, block: id, anchor, onClose, edit, onBa
   }, [doc]);
   if (!block || pattern?.kind !== "audio") return null;
   const change = (value: ClipPropertyChange) => edit("Clip properties", clipPropertyCommands(song, lane, id, value));
-  const rect = anchor?.getBoundingClientRect();
+  const rect = anchorRect.current;
   const win = doc?.defaultView;
   const left = Math.max(8, Math.min(rect?.left ?? 24, (win?.innerWidth ?? 380) - 356));
   const top = Math.max(8, Math.min(rect?.bottom ?? 40, (win?.innerHeight ?? 700) - 560));
