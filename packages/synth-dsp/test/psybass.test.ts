@@ -22,7 +22,8 @@ const identical = (a: Float32Array, b: Float32Array) => Buffer.compare(Buffer.fr
 
 describe("Psy Bass 0.4.0 against the frozen 0.3.0 build", () => {
   it("is sample-for-sample identical at the defaults of the new parameters", async () => {
-    expect(legacy.length).toBeGreaterThanOrEqual(8);
+    // Six factory Sounds are still 0.3.0 after the two Punchy Sounds were removed (blind listening, LABS §128).
+    expect(legacy.length).toBeGreaterThanOrEqual(6);
     for (const params of [{}, ...legacy.map((s) => s.params), { sync: 1, drive: 0.5, sub: 0.6, wave: 0.4, pulse_width: 0.2 }]) {
       const old = await renderPsybass(fixture030, line, 3, params), now = await renderPsybass(wamPsybass, line, 3, params);
       expect(old[0]!.some((x) => x !== 0)).toBe(true);

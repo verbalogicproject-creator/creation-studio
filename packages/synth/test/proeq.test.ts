@@ -23,12 +23,19 @@ function song(active = true, bypass = false) {
     master: { volDb: 0 },
   });
 }
-function coreFor(s: Song) {
-  const c = compileSong(s, installedModules(), { quality: "hq" });
+function coreFor(s: Song, outputGuard = false) {
+  const c = compileSong(s, installedModules(), { quality: "hq", outputGuard });
   const core = new EngineCore({ ...c.program, modules: loadModules(c.types) }, SR);
   core.setBayClock(0);
   core.push(songEvents(s, c, 0, 4, SR));
-  return core;
+  return Object.assign(core, { latency: c.latency });
+}
+/** Playback through the always-on output guard, trimmed by its latency: what an export writes (pre-G06 wave: export = what you hear). */
+function playGuarded(s: Song) {
+  const core = coreFor(s, true), lat = core.latency;
+  const out = [new Float32Array(FRAMES + lat), new Float32Array(FRAMES + lat)];
+  for (let at = 0; at < FRAMES + lat; at += 128) core.render(at, Math.min(128, FRAMES + lat - at), out, at);
+  return out.map((ch) => ch.subarray(lat, lat + FRAMES));
 }
 function play(s: Song, chunk: number, events: EngineEvent[] = []) {
   const core = coreFor(s); core.push(events);
@@ -65,8 +72,8 @@ describe("Pro EQ DAW registration", () => {
     }
     const file = path.join(tmp, "offline.wav");
     renderSongToFile(s, file, { format: "f32", to: 4, tailSeconds: 0 });
-    const offline = decodeWav(new Uint8Array(fs.readFileSync(file)));
-    for (let c = 0; c < 2; c++) expect(pcm(offline.channels[c]!)).toEqual(pcm(ref[c]!));
+    const offline = decodeWav(new Uint8Array(fs.readFileSync(file))), guarded = playGuarded(s);
+    for (let c = 0; c < 2; c++) expect(pcm(offline.channels[c]!)).toEqual(pcm(guarded[c]!));
   });
   it("neutral preserves the input bit for bit through the song graph", () => {
     const neutral = play(song(false), 128), dry = play(song(false, true), 128);
