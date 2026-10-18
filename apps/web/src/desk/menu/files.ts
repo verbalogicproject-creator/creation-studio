@@ -11,6 +11,7 @@ import { drumRows } from "../../pages/Synth/droll.ts";
 import { drumPatternPlan, loadDrumPatternCommands } from "../../pages/Synth/packmidi.ts";
 import { createFromTemplate, saveSongAsTemplate, type Template } from "../../pages/Synth/templates.ts";
 import { downloadProject, projectApi, type ProjectApi } from "../windows/projectApi.ts";
+import { handles, isCancel, mayWrite, projectFileName, recall, remember, savePicker, writeFile, type HandleStore, type SavePicker } from "../../pages/Synth/filehandle.ts";
 import { workspaceSnapshot } from "../workspace.ts";
 import type { CommandHandler } from "../commands.ts";
 import { host, useMenuHost } from "./host.ts";
@@ -80,26 +81,52 @@ export async function addPackFolder(path: string): Promise<void> {
 export async function downloadProjectFile(format: "csp" | "cspz", api: ProjectApi = projectApi, workspace: Workspace = workspaceSnapshot()): Promise<void> {
   const id = needSaved(format === "cspz" ? "Saving a collected project" : "Exporting the project");
   const blob = await api.save(id, format, workspace);
-  downloadProject(blob, `${id}.${format}`);
+  downloadProject(blob, projectFileName(songState().title, format));
   host.say(format === "cspz" ? "The project with its samples is downloading (.cspz)." : "The project is downloading (.csp).");
 }
-/** A new song from this one at its saved revision, opened at once. */
-export async function saveAs(title: string, fetcher: typeof fetch = (i, n) => fetch(i, n)): Promise<void> {
+/** What Save as and Save use besides the song: the project routes, the browser's save dialog and the remembered files. */
+export interface FileDeps { api?: ProjectApi; picker?: SavePicker | undefined; store?: HandleStore; workspace?: Workspace }
+
+/**
+ * Save as, like FL: the browser's save dialog opens first (it needs this click), then the song is branched into a copy, opened,
+ * and written to the chosen file, which the copy remembers for Save. Without a dialog (not Chromium) or when it is cancelled,
+ * the copy lives in the library only, and the notice says so.
+ */
+export async function saveAs(title: string, fetcher: typeof fetch = (i, n) => fetch(i, n), deps: FileDeps = {}): Promise<void> {
   const id = needSaved("Save as");
   const name = title.trim();
   if (!name) throw new Error("Give the new project a name.");
+  const picker = "picker" in deps ? deps.picker : savePicker();
+  let handle;
+  let cancelled = false;
+  if (picker) {
+    try { handle = await picker({ suggestedName: projectFileName(name), types: [{ description: "Creation Studio project", accept: { "application/zip": [".cspz"] } }] }); }
+    catch (e) { if (!isCancel(e)) throw e; cancelled = true; }
+  }
   const res = await fetcher(`/api/songs/${encodeURIComponent(id)}/branch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ revision: songState().revision, title: name }) });
   const body = await res.json().catch(() => ({})) as { id?: string; error?: string };
   if (!res.ok || typeof body.id !== "string") throw new Error(body.error ?? `The studio server answered ${res.status}. Try again.`);
   await session.openSong(body.id);
   noteOpened(body.id, name);
-  host.say(`Saved as ${name}. You are now editing the copy.`);
+  if (!handle) {
+    host.say(`Saved as ${name}. The copy is in the studio library, not in a file${picker ? (cancelled ? " (you cancelled the save dialog)" : "") : " (this browser has no save dialog)"}. Use File, Export, Collected project to get a file.`);
+    return;
+  }
+  const bytes = await (deps.api ?? projectApi).save(body.id, "cspz", deps.workspace ?? workspaceSnapshot());
+  await writeFile(handle, bytes);
+  await remember(body.id, handle, deps.store ?? handles);
+  host.say(`Saved ${handle.name}. You are now editing the copy: Save rewrites that file.`);
 }
-/** Save: the song autosaves, so this keeps a named version of it (Project, Versions) and says which. */
-export async function saveVersion(api: ProjectApi = projectApi): Promise<void> {
+/** Save: the song autosaves, so this keeps a named version of it (Project, Versions) and, when the song remembers a file, rewrites that file. */
+export async function saveVersion(api: ProjectApi = projectApi, d: Omit<FileDeps, "api"> = {}): Promise<void> {
   const id = needSaved("Save");
+  const handle = await recall(id, d.store ?? handles);
+  const allowed = handle ? await mayWrite(handle) : false; // the permission prompt needs this key press
   const v = await api.saveVersion(id, "Saved from the File menu");
-  host.say(`Saved. Revision ${v.revision} is kept in Project, Versions.`);
+  if (!handle) { host.say(`Saved. Revision ${v.revision} is kept in Project, Versions.`); return; }
+  if (!allowed) { host.say(`Revision ${v.revision} is kept in Project, Versions, but ${handle.name} was not rewritten: the browser did not give write permission. Use Save as to choose the file again.`, "fault"); return; }
+  await writeFile(handle, await api.save(id, "cspz", d.workspace ?? workspaceSnapshot()));
+  host.say(`Saved ${handle.name}. Revision ${v.revision} is kept in Project, Versions.`);
 }
 
 /** File, New from template: a new song from the template, opened at once. Refused in words while this song has unsaved edits. */
