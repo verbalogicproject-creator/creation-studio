@@ -4,7 +4,7 @@
 // every primitive records its inverse, so undo is just another command batch.
 import { z } from "zod";
 import { AssetRef, Beats, Duration, Id, snapBeat } from "./schema/common.ts";
-import { ClipFade, Note, type Song } from "./schema/song.ts";
+import { ClipFade, Note, type Block, type Pattern, type Song } from "./schema/song.ts";
 import { Sound } from "./schema/sound.ts";
 import { validateSong, type Problem } from "./validate.ts";
 import { expandRouting, RoutingCommand, RoutingError } from "./routing.ts";
@@ -60,6 +60,8 @@ export const DomainCommand = z.discriminatedUnion("op", [
   z.object({ op: z.literal("make_unique"), lane: Id, block: Id, newPattern: Id }),
   /** Split a clip longer than its pattern into one clip per repeat (the first keeps its id and fade-in, the last its fade-out, all the gain; a fade longer than its piece is shortened, as Slice does). Otherwise what plays is unchanged. One undo step. */
   z.object({ op: z.literal("split_into_repeats"), lane: Id, block: Id, idPrefix: Id }),
+  /** Split every clip longer than its pattern, on every lane (or only `lanes`), into one clip per repeat, as split_into_repeats does for one. One undo step. */
+  z.object({ op: z.literal("split_all_into_repeats"), lanes: z.array(Id).optional(), idPrefix: Id }),
   /** Mute or unmute notes: a muted note stays in the pattern and the editors but never plays or exports. One undo step. */
   z.object({ op: z.literal("set_notes_muted"), ...NoteRef, ids: z.array(Id).min(1).max(4096), muted: z.boolean() }),
   /**
@@ -75,8 +77,8 @@ export const DomainCommand = z.discriminatedUnion("op", [
   /**
    * One clip per track from a block whose pattern plays several tracks: each track's notes become their own pattern
    * ("<pattern> · <track>", id `<idPrefix>-<n>`) placed with the block's start, length and offset on that track's home lane,
-   * or on a new lane after the source when the home lane is missing or busy there. The source block goes; the source
-   * pattern stays for other blocks. What plays is unchanged. One undo step.
+   * or on a new lane after the source when the home lane is missing or busy there, as one clip per repeat of the pattern.
+   * The source block goes; the source pattern stays for other blocks. What plays is unchanged. One undo step.
    */
   z.object({ op: z.literal("split_pattern_by_channel"), lane: Id, block: Id, idPrefix: Id }),
   /** Load a Sound (preset) onto a channel: the instrument, and the inserts, sends, duck and macros the Sound carries. One undo step. */
@@ -362,6 +364,7 @@ export function expand(song: Song, c: Command): Primitive[] {
     }
     case "split_pattern_by_channel": return splitByChannel(song, c);
     case "split_into_repeats": return splitIntoRepeats(song, c);
+    case "split_all_into_repeats": return splitAllIntoRepeats(song, c);
     case "make_unique": {
       const lane = song.lanes.find((l) => l.id === c.lane);
       const block = lane?.blocks.find((b) => b.id === c.block);
@@ -449,7 +452,9 @@ function splitByChannel(song: Song, c: Extract<DomainCommand, { op: "split_patte
       blocksOf.set(home, []);
     }
     blocksOf.get(home)!.push({ start: block.start, length: block.length });
-    out.push({ op: "add", coll: `lanes/${home}/blocks`, item: { ...structuredClone(block), id: `${id}-b`, pattern: `${id}-p` } });
+    // One clip per repeat of the pattern (the user, Wave 3: "4x1 bar, not 1x4 bars", as painted in FL).
+    const placed = { ...structuredClone(block), id: `${id}-b`, pattern: `${id}-p` };
+    for (const item of repeatPieces(placed, source, `${id}-b`) ?? [placed]) out.push({ op: "add", coll: `lanes/${home}/blocks`, item });
   });
   // The source lane, now empty and with no home track, goes too (Wave 3: the user saw an empty "Lane 1" left behind).
   const sourceLane = song.lanes[laneIndex]!;
@@ -463,23 +468,51 @@ function splitByChannel(song: Song, c: Extract<DomainCommand, { op: "split_patte
  * `<idPrefix>-r<k>`; the last keeps the fade-out; every piece keeps the gain. What plays is unchanged, except that a fade
  * longer than its outer piece is shortened to it, as Slice does.
  */
+/** The pieces of a block, one per repeat of its pattern (offsets continue, fades fitted). `undefined` when it does not cross a seam. */
+function repeatPieces(block: Block, pattern: Pattern, idPrefix: string): Block[] | undefined {
+  if (pattern.kind === "audio" && !pattern.loop) return undefined;
+  const len = pattern.lengthBeats, first = Math.min(block.length, len - (block.offset % len));
+  if (first >= block.length - EPS) return undefined;
+  // As Slice does (sliceAt): a fade longer than its outer piece is shortened to that piece (Grok, Wave 3 review).
+  const fit = (f: ClipFade | undefined, room: number) => (f && f.beats > room ? { ...f, beats: room } : f);
+  const { fadeIn, fadeOut, ...rest } = structuredClone(block), firstIn = fit(fadeIn, first);
+  const pieces: Block[] = [{ ...rest, length: first, ...(firstIn ? { fadeIn: firstIn } : {}) }];
+  let at = block.start + first, k = 1;
+  while (at < block.start + block.length - EPS) {
+    const length = Math.min(len, block.start + block.length - at), last = at + length >= block.start + block.length - EPS, outFade = last ? fit(fadeOut, length) : undefined;
+    pieces.push({ ...rest, id: `${idPrefix}-r${k++}`, start: at, length, offset: 0, ...(outFade ? { fadeOut: outFade } : {}) });
+    at += length;
+  }
+  return pieces;
+}
+/** split_into_repeats as primitives: the first piece updates the block in place, the others are added. */
+function repeatPrimitives(lane: string, block: Block, pieces: Block[]): Primitive[] {
+  const coll = `lanes/${lane}/blocks`, head = pieces[0]!;
+  return [
+    { op: "update", coll, id: block.id, patch: { length: head.length, ...(block.fadeOut ? { fadeOut: null } : {}), ...(block.fadeIn && head.fadeIn?.beats !== block.fadeIn.beats ? { fadeIn: head.fadeIn ?? null } : {}) } },
+    ...pieces.slice(1).map((item): Primitive => ({ op: "add", coll, item })),
+  ];
+}
 function splitIntoRepeats(song: Song, c: Extract<DomainCommand, { op: "split_into_repeats" }>): Primitive[] {
   const block = song.lanes.find((l) => l.id === c.lane)?.blocks.find((b) => b.id === c.block);
   const pattern = block && song.patterns.find((p) => p.id === block.pattern);
   if (!block || !pattern) throw new InvalidCommandError(`No block ${c.block} on lane ${c.lane}.`);
   if (pattern.kind === "audio" && !pattern.loop) throw new InvalidCommandError("A one-shot audio clip does not repeat.");
-  const len = pattern.lengthBeats, first = Math.min(block.length, len - (block.offset % len));
-  if (first >= block.length - EPS) throw new InvalidCommandError("This clip is not longer than its pattern; there is nothing to split.");
-  const coll = `lanes/${c.lane}/blocks`, { fadeIn, fadeOut, ...rest } = structuredClone(block);
-  // As Slice does (sliceAt): a fade longer than its outer piece is shortened to that piece (Grok, Wave 3 review).
-  const fit = (f: ClipFade | undefined, room: number) => (f && f.beats > room ? { ...f, beats: room } : f);
-  const out: Primitive[] = [{ op: "update", coll, id: block.id, patch: { length: first, ...(fadeOut ? { fadeOut: null } : {}), ...(fadeIn && fadeIn.beats > first ? { fadeIn: fit(fadeIn, first) } : {}) } }];
-  let at = block.start + first, k = 1;
-  while (at < block.start + block.length - EPS) {
-    const length = Math.min(len, block.start + block.length - at), last = at + length >= block.start + block.length - EPS, outFade = last ? fit(fadeOut, length) : undefined;
-    out.push({ op: "add", coll, item: { ...rest, id: `${c.idPrefix}-r${k++}`, start: at, length, offset: 0, ...(outFade ? { fadeOut: outFade } : {}) } });
-    at += length;
+  const pieces = repeatPieces(block, pattern, c.idPrefix);
+  if (!pieces) throw new InvalidCommandError("This clip is not longer than its pattern; there is nothing to split.");
+  return repeatPrimitives(c.lane, block, pieces);
+}
+/** Every clip that crosses a seam of its pattern, on every lane (or `lanes`), becomes one clip per repeat. One undo step. */
+function splitAllIntoRepeats(song: Song, c: Extract<DomainCommand, { op: "split_all_into_repeats" }>): Primitive[] {
+  const out: Primitive[] = [];
+  for (const lane of song.lanes) {
+    if (c.lanes && !c.lanes.includes(lane.id)) continue;
+    for (const block of lane.blocks) {
+      const pattern = song.patterns.find((p) => p.id === block.pattern), pieces = pattern && repeatPieces(block, pattern, `${c.idPrefix}-${block.id}`);
+      if (pieces) out.push(...repeatPrimitives(lane.id, block, pieces));
+    }
   }
+  if (!out.length) throw new InvalidCommandError("No clip is longer than its pattern; there is nothing to split.");
   return out;
 }
 

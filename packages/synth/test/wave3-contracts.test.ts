@@ -74,3 +74,16 @@ describe("split_into_repeats on a looping audio clip (Grok, Wave 3 review)", () 
     expect(applyCommands(out, overJson(inverse) as never).song.lanes).toEqual(s.lanes);
   });
 });
+
+describe("split_all_into_repeats (the user, Wave 3: Edit, Split all into repeats)", () => {
+  it("splits every long clip on every lane in one undo step, leaves short clips, and plays the same", () => {
+    const base = song();
+    const s = Song.parse({ ...base, lanes: [...base.lanes, { id: "L2", name: "short", blocks: [{ id: "s1", pattern: "roll", start: 0, length: 4 }] }] });
+    const { song: out, inverse } = applyCommands(s, overJson([{ op: "split_all_into_repeats", idPrefix: "all" }]) as never);
+    expect(out.lanes.find((l) => l.id === "L1")!.blocks.map((b) => b.id)).toEqual(["b1", "all-b1-r1", "all-b1-r2", "all-b1-r3", "all-b1-r4"]);
+    expect(out.lanes.find((l) => l.id === "L2")!.blocks.map((b) => b.id)).toEqual(["s1"]);
+    expect(played(out)).toEqual(played(s));
+    expect(applyCommands(out, overJson(inverse) as never).song.lanes).toEqual(s.lanes);
+    expect(() => applyCommands(out, [{ op: "split_all_into_repeats", idPrefix: "again" }])).toThrow(/nothing to split/);
+  });
+});

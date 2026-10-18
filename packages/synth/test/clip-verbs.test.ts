@@ -61,9 +61,10 @@ describe("split_pattern_by_channel", () => {
     // Kick's home L2 is free at 4–12; Bass's home L3 is busy at 6–8, so Bass and Acid (no home) get new lanes after L1.
     // The emptied source lane L1 (no home track) goes (Wave 3).
     expect(out.lanes.map((l) => [l.id, l.channel])).toEqual([["sp-2-l", "bass"], ["sp-3-l", "acid"], ["L2", "kick"], ["L3", "bass"]]);
-    expect(out.lanes.find((l) => l.id === "L2")!.blocks.map((b) => b.pattern)).toEqual(["kick-1", "sp-1-p"]);
+    // One clip per repeat of the 4-beat pattern (Wave 3): the 8-beat block at offset 1 becomes 3 + 4 + 1 beats.
+    expect(out.lanes.find((l) => l.id === "L2")!.blocks.map((b) => b.pattern)).toEqual(["kick-1", "sp-1-p", "sp-1-p", "sp-1-p"]);
     expect(out.patterns.find((p) => p.id === "sp-2-p")).toMatchObject({ name: "Roll · PsyBass", notes: { bass: [expect.objectContaining({ id: "b1" })] } });
-    expect(out.lanes.find((l) => l.id === "sp-3-l")!.blocks[0]).toMatchObject({ start: 4, length: 8, offset: 1 });
+    expect(out.lanes.find((l) => l.id === "sp-3-l")!.blocks.map((b) => [b.id, b.start, b.length, b.offset])).toEqual([["sp-3-b", 4, 3, 1], ["sp-3-b-r1", 7, 4, 0], ["sp-3-b-r2", 11, 1, 0]]);
     // Note ids carry the block id, so compare what sounds: time, length, pitch and velocity per track.
     const norm = (s: Song) => unroll(s).timeline.tracks.map((t) => [t.id, t.notes.map((n) => [n.time, n.duration, n.pitch, n.velocity])]);
     expect(norm(out)).toEqual(norm(before));

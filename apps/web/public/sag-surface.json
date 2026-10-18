@@ -1,7 +1,7 @@
 {
   "counts": {
     "windows": 32,
-    "commands": 126,
+    "commands": 127,
     "modules": 41,
     "parameters": 1106
   },
@@ -1082,6 +1082,16 @@
       "words": [
         "Split into repeats",
         "clip split-repeats"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:song.split-repeats",
+      "name": "Split all into repeats",
+      "words": [
+        "Split all into repeats",
+        "song split-repeats"
       ],
       "menu": "Edit",
       "keys": null

@@ -43,6 +43,7 @@ export const DESK_VERBS: readonly DeskVerb[] = [
   { id: "clip.duplicate", label: "Duplicate", menu: "Edit", sub: "Clip", keys: "Ctrl+B", scope: "editor" },
   { id: "clip.split-by-channel", label: "Split by track", menu: "Edit", sub: "Clip" },
   { id: "clip.split-repeats", label: "Split into repeats", menu: "Edit", sub: "Clip" },
+  { id: "song.split-repeats", label: "Split all into repeats", menu: "Edit" },
   { id: "clip.rename", label: "Rename…", menu: "Edit", sub: "Clip", keys: "F2", scope: "editor" },
   { id: "clip.colour", label: "Colour", menu: "Edit", sub: "Clip" },
   { id: "clip.mute", label: "Mute clip", menu: "Edit", sub: "Clip" },
