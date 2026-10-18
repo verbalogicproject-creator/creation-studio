@@ -1,32 +1,6 @@
 {
   "sounds": [
     {
-      "id": "bass-punchy-link",
-      "name": "Punchy (link)",
-      "module": "psybass",
-      "tags": [
-        "psy",
-        "bass",
-        "tempo-locked",
-        "link"
-      ],
-      "description": "Short and tight: the note is gone before the next 1/16. The filter follows the amp envelope.",
-      "file": "psybass/bass-punchy-link.json"
-    },
-    {
-      "id": "bass-punchy-filter",
-      "name": "Punchy (filter env)",
-      "module": "psybass",
-      "tags": [
-        "psy",
-        "bass",
-        "tempo-locked",
-        "filter env"
-      ],
-      "description": "Short and tight: the note is gone before the next 1/16. The filter has its own short envelope.",
-      "file": "psybass/bass-punchy-filter.json"
-    },
-    {
       "id": "bass-rolling-link",
       "name": "Rolling (link)",
       "module": "psybass",

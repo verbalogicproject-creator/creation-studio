@@ -1682,3 +1682,17 @@ The first real run of Oracle web part B against the GPU (two ACE turbo cells, 4 
 - **Journeys (`~/pw/desk-gestures.mjs`):** drawing 4 notes after adding a Psy Bass went from 5 gestures to 4 (the face no longer covers the roll); arranging 16 bars with ranges from 10 to 7 (maximise, Bar grid, one drag, then Ctrl+B four times; the range doubles).
 - **New songs split the multi-track Roll clip by track** (`psySong`): the user heard Kick, Bass and Drums but saw only one "Roll" clip on an unnamed lane. Existing songs keep their clip; right-click it, Split by track.
 
+## 128. The blind listening session: Psy Bass Sounds and Polish characters (2026-10-18)
+
+Lane L4's renders (`packages/synth-dsp/scripts/listening-blind.ts`): each Psy Bass factory Sound on the same 2-bar rolling phrase at 145 BPM, dry; each Polish character (amount 1, auto gain on) on the Psy template's 2 bars. Every render gain-matched by DSP (ffmpeg integrated LUFS) to its set's quietest: spread before 2.5 LU (bass) and 1.3 LU (Polish), after 0.0 LU; true peaks under −3 dBTP. Shuffled names, the key held back until the user had scored (1–5) in a local page.
+
+| Score | Psy Bass Sound |
+|---|---|
+| 5 | Rolling (link) (the template's default), Rolling (filter env), Square sub + super mids |
+| 4 | Rolling + mid saw, Round (filter env), Round (link), Growl layer, Accent bass, v2 free, Super roll |
+| 2 | Punchy (filter env), Punchy (link): "bass is too short" |
+
+Polish: **Tight 5**; Clean, Warm, Dense 4.
+
+**Decisions (the user):** the two Punchy Sounds are removed from the factory set (186 Sounds remain); Tight stays the default Polish character (it already was: index 0). The super-saw Sounds did not stand out as harsh by ear (§107's worry), and the default bass was confirmed blind. Rolling + mid saw, Rolling (link) and Rolling (filter env) measured the same loudness and peak; the user still told them apart (4, 5, 5). The Psy Bass plugin (`../psy-bass`) still carries the 12 Sounds in its frozen Sound list: changing it there is a plugin-versioning decision (not made).
+

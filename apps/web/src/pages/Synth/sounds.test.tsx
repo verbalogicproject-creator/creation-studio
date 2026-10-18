@@ -8,7 +8,7 @@ import eqRaw from "../../../public/wam/eq3/descriptor.json?raw";
 import kickRaw from "../../../public/wam/kick/descriptor.json?raw";
 import sampleRaw from "../../../public/wam/samplesynth/descriptor.json?raw";
 import drumRaw from "../../../public/wam/drumkit/descriptor.json?raw";
-import punchyRaw from "../../../public/sounds/psybass/bass-punchy-filter.json?raw";
+import punchyRaw from "../../../public/sounds/psybass/bass-round-filter.json?raw"; // any other bass Sound (the Punchy pair was removed, 2026-10-18)
 import rollingRaw from "../../../public/sounds/psybass/bass-rolling-link.json?raw";
 import freeRaw from "../../../public/sounds/psybass/bass-v2-free.json?raw";
 import starterRaw from "../../../public/sounds/drumkit/drums-psy-starter.json?raw";
@@ -268,10 +268,10 @@ describe("the list, the search and the settings", () => {
   const user = Sound.parse({ id: "user-x", name: "Mine", module: { id: "psybass", version: "0.3.0" }, tags: ["psy", "wobble"], origin: "user", created: "now" });
   const all = [user, rolling, punchy, starter];
   it("lists the module's Sounds with factory first, and filters by search and by tags", () => {
-    expect(filterSounds(all, "psybass", "", []).map((s) => s.id)).toEqual(["bass-rolling-link", "bass-punchy-filter", "user-x"]);
+    expect(filterSounds(all, "psybass", "", []).map((s) => s.id)).toEqual(["bass-rolling-link", "bass-round-filter", "user-x"]);
     expect(filterSounds(all, "psybass", "roll", []).map((s) => s.id)).toEqual(["bass-rolling-link"]);
     expect(filterSounds(all, "psybass", "WOBBLE", []).map((s) => s.id)).toEqual(["user-x"]);
-    expect(filterSounds(all, "psybass", "", ["psy", "filter env"]).map((s) => s.id)).toEqual(["bass-punchy-filter"]);
+    expect(filterSounds(all, "psybass", "", ["psy", "filter env"]).map((s) => s.id)).toEqual(["bass-round-filter"]);
     expect(filterSounds(all, "drumkit", "", []).map((s) => s.id)).toEqual(["drums-psy-starter"]);
     expect(filterSounds(all, "psybass", "zzz", [])).toEqual([]);
   });
@@ -366,7 +366,7 @@ describe("the chip and the sheet as markup", () => {
     expect(m).toContain('data-ctl="sound.row.bass-rolling-link"');
     expect(m).not.toContain("drums-psy-starter");
     expect(m.indexOf("sound.row.bass-rolling-link")).toBeLessThan(m.indexOf("sound.row.user-x"));
-    for (const id of ["bass-rolling-link", "bass-punchy-filter", "user-x"]) {
+    for (const id of ["bass-rolling-link", "bass-round-filter", "user-x"]) {
       expect(tagOf(m, `sound.row.${id}.play`)).toContain("<button");
       expect(tagOf(m, `sound.row.${id}.load`)).toContain("Load");
     }

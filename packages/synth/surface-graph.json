@@ -26341,24 +26341,6 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
-      "src": "sound::psybass/bass-punchy-filter",
-      "tgt": "module::psybass",
-      "type": "sound_uses"
-    },
-    {
-      "admission": "admitted",
-      "confidence": 1,
-      "extra": {},
-      "origin": "declared",
-      "src": "sound::psybass/bass-punchy-link",
-      "tgt": "module::psybass",
-      "type": "sound_uses"
-    },
-    {
-      "admission": "admitted",
-      "confidence": 1,
-      "extra": {},
-      "origin": "declared",
       "src": "sound::psybass/bass-rolling-filter",
       "tgt": "module::psybass",
       "type": "sound_uses"
@@ -34242,12 +34224,33 @@
       "id": "labs::127",
       "lines": [
         1677,
-        1685
+        1684
       ],
       "name": "LABS §127: DAW Wave 2b: findings from the merge gate (2026-10-16)",
       "qualname": "127",
-      "source_hash": "sha256:9bdccf6f185d0d70cf714e9df9e68a961cd0214e8fc98d4de641f71fb12fa93e",
+      "source_hash": "sha256:26700aef656b5e7f3abccf2b2cfbb1b24fbc95f2d2400a5b36fb1549cf16df65",
       "summary": "DAW Wave 2b: findings from the merge gate (2026-10-16)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 128,
+        "title": "The blind listening session: Psy Bass Sounds and Polish characters (2026-10-18)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::128",
+      "lines": [
+        1685,
+        1699
+      ],
+      "name": "LABS §128: The blind listening session: Psy Bass Sounds and Polish characters (2026-10-18)",
+      "qualname": "128",
+      "source_hash": "sha256:6e2c89dd8e3138e23f28e12f751a8c38898d082c6a07d4dc40314cedd0fec0b3",
+      "summary": "The blind listening session: Psy Bass Sounds and Polish characters (2026-10-18)",
       "tags": [
         "labs"
       ],
@@ -96918,8 +96921,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/acid-classic",
       "lines": [
-        164,
-        164
+        138,
+        138
       ],
       "name": "Classic",
       "qualname": "acid/acid-classic",
@@ -96936,8 +96939,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/acid-fuzz",
       "lines": [
-        223,
-        223
+        197,
+        197
       ],
       "name": "Fuzz line",
       "qualname": "acid/acid-fuzz",
@@ -96954,8 +96957,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/acid-hollow",
       "lines": [
-        193,
-        193
+        167,
+        167
       ],
       "name": "Hollow",
       "qualname": "acid/acid-hollow",
@@ -96972,8 +96975,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/acid-pluck",
       "lines": [
-        238,
-        238
+        212,
+        212
       ],
       "name": "Soft pluck",
       "qualname": "acid/acid-pluck",
@@ -96990,8 +96993,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/acid-screamer",
       "lines": [
-        208,
-        208
+        182,
+        182
       ],
       "name": "Screamer",
       "qualname": "acid/acid-screamer",
@@ -97008,8 +97011,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/acid-slowopen",
       "lines": [
-        253,
-        253
+        227,
+        227
       ],
       "name": "Slow open",
       "qualname": "acid/acid-slowopen",
@@ -97026,8 +97029,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/acid-squelch",
       "lines": [
-        178,
-        178
+        152,
+        152
       ],
       "name": "Squelch",
       "qualname": "acid/acid-squelch",
@@ -97044,8 +97047,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/acid-tempo",
       "lines": [
-        268,
-        268
+        242,
+        242
       ],
       "name": "Tempo decay",
       "qualname": "acid/acid-tempo",
@@ -97062,8 +97065,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/laser-zap",
       "lines": [
-        963,
-        963
+        937,
+        937
       ],
       "name": "Acid zap",
       "qualname": "acid/laser-zap",
@@ -97080,8 +97083,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/pluck-dotted",
       "lines": [
-        924,
-        924
+        898,
+        898
       ],
       "name": "Dotted pluck",
       "qualname": "acid/pluck-dotted",
@@ -97098,8 +97101,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/pluck-muted",
       "lines": [
-        911,
-        911
+        885,
+        885
       ],
       "name": "Muted pluck",
       "qualname": "acid/pluck-muted",
@@ -97116,8 +97119,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/psy-gurgle",
       "lines": [
-        1028,
-        1028
+        1002,
+        1002
       ],
       "name": "Gurgle",
       "qualname": "acid/psy-gurgle",
@@ -97134,8 +97137,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::acid/psy-squelch-rise",
       "lines": [
-        1067,
-        1067
+        1041,
+        1041
       ],
       "name": "Squelch rise",
       "qualname": "acid/psy-squelch-rise",
@@ -97152,8 +97155,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::drumkit/drums-dark-break",
       "lines": [
-        691,
-        691
+        665,
+        665
       ],
       "name": "Dark break",
       "qualname": "drumkit/drums-dark-break",
@@ -97170,8 +97173,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::drumkit/drums-psy-starter",
       "lines": [
-        587,
-        587
+        561,
+        561
       ],
       "name": "Psy starter",
       "qualname": "drumkit/drums-psy-starter",
@@ -97188,8 +97191,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::drumkit/drums-tight-roll",
       "lines": [
-        668,
-        668
+        642,
+        642
       ],
       "name": "Tight roll",
       "qualname": "drumkit/drums-tight-roll",
@@ -97206,8 +97209,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::drumkit/drums-wide-metal",
       "lines": [
-        679,
-        679
+        653,
+        653
       ],
       "name": "Wide metal",
       "qualname": "drumkit/drums-wide-metal",
@@ -97224,8 +97227,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/bell-glass",
       "lines": [
-        703,
-        703
+        677,
+        677
       ],
       "name": "Glass bell",
       "qualname": "fm/bell-glass",
@@ -97242,8 +97245,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/bell-gong",
       "lines": [
-        768,
-        768
+        742,
+        742
       ],
       "name": "Dark gong",
       "qualname": "fm/bell-gong",
@@ -97260,8 +97263,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/bell-music-box",
       "lines": [
-        729,
-        729
+        703,
+        703
       ],
       "name": "Music box",
       "qualname": "fm/bell-music-box",
@@ -97278,8 +97281,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/bell-psy",
       "lines": [
-        755,
-        755
+        729,
+        729
       ],
       "name": "Psy bell",
       "qualname": "fm/bell-psy",
@@ -97296,8 +97299,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/bell-ritual",
       "lines": [
-        742,
-        742
+        716,
+        716
       ],
       "name": "Ritual bell",
       "qualname": "fm/bell-ritual",
@@ -97314,8 +97317,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/bell-tubular",
       "lines": [
-        716,
-        716
+        690,
+        690
       ],
       "name": "Tubular bell",
       "qualname": "fm/bell-tubular",
@@ -97332,8 +97335,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-bell",
       "lines": [
-        527,
-        527
+        501,
+        501
       ],
       "name": "FM bell",
       "qualname": "fm/fm-bell",
@@ -97350,8 +97353,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-dark-atmos",
       "lines": [
-        563,
-        563
+        537,
+        537
       ],
       "name": "Dark atmosphere",
       "qualname": "fm/fm-dark-atmos",
@@ -97368,8 +97371,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-epiano",
       "lines": [
-        539,
-        539
+        513,
+        513
       ],
       "name": "Electric piano",
       "qualname": "fm/fm-epiano",
@@ -97386,8 +97389,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-glass-pluck",
       "lines": [
-        476,
-        476
+        450,
+        450
       ],
       "name": "Glass pluck",
       "qualname": "fm/fm-glass-pluck",
@@ -97404,8 +97407,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-laser-blip",
       "lines": [
-        488,
-        488
+        462,
+        462
       ],
       "name": "Laser blip",
       "qualname": "fm/fm-laser-blip",
@@ -97422,8 +97425,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-metal-lead",
       "lines": [
-        500,
-        500
+        474,
+        474
       ],
       "name": "Metal lead",
       "qualname": "fm/fm-metal-lead",
@@ -97440,8 +97443,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-soft-pad",
       "lines": [
-        551,
-        551
+        525,
+        525
       ],
       "name": "Soft pad",
       "qualname": "fm/fm-soft-pad",
@@ -97458,8 +97461,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-test",
       "lines": [
-        576,
-        576
+        550,
+        550
       ],
       "name": "test",
       "qualname": "fm/fm-test",
@@ -97476,8 +97479,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/fm-wide-lead",
       "lines": [
-        513,
-        513
+        487,
+        487
       ],
       "name": "Wide lead",
       "qualname": "fm/fm-wide-lead",
@@ -97494,8 +97497,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/laser-bubble",
       "lines": [
-        1002,
-        1002
+        976,
+        976
       ],
       "name": "Bubble",
       "qualname": "fm/laser-bubble",
@@ -97512,8 +97515,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/laser-dive",
       "lines": [
-        989,
-        989
+        963,
+        963
       ],
       "name": "Dive bomb",
       "qualname": "fm/laser-dive",
@@ -97530,8 +97533,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/laser-fall",
       "lines": [
-        937,
-        937
+        911,
+        911
       ],
       "name": "Falling laser",
       "qualname": "fm/laser-fall",
@@ -97548,8 +97551,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/laser-pew",
       "lines": [
-        976,
-        976
+        950,
+        950
       ],
       "name": "Pew",
       "qualname": "fm/laser-pew",
@@ -97566,8 +97569,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/laser-rise",
       "lines": [
-        950,
-        950
+        924,
+        924
       ],
       "name": "Rising laser",
       "qualname": "fm/laser-rise",
@@ -97584,8 +97587,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/pad-choir",
       "lines": [
-        807,
-        807
+        781,
+        781
       ],
       "name": "Choir pad",
       "qualname": "fm/pad-choir",
@@ -97602,8 +97605,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/pad-drone",
       "lines": [
-        820,
-        820
+        794,
+        794
       ],
       "name": "Dark drone",
       "qualname": "fm/pad-drone",
@@ -97620,8 +97623,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/pad-shimmer",
       "lines": [
-        833,
-        833
+        807,
+        807
       ],
       "name": "Shimmer pad",
       "qualname": "fm/pad-shimmer",
@@ -97638,8 +97641,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/pluck-glassy",
       "lines": [
-        898,
-        898
+        872,
+        872
       ],
       "name": "Glassy pluck",
       "qualname": "fm/pluck-glassy",
@@ -97656,8 +97659,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/pluck-kalimba",
       "lines": [
-        885,
-        885
+        859,
+        859
       ],
       "name": "Kalimba pluck",
       "qualname": "fm/pluck-kalimba",
@@ -97674,8 +97677,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/psy-alien-chatter",
       "lines": [
-        1106,
-        1106
+        1080,
+        1080
       ],
       "name": "Alien chatter",
       "qualname": "fm/psy-alien-chatter",
@@ -97692,8 +97695,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/psy-cosmic-sweep",
       "lines": [
-        1158,
-        1158
+        1132,
+        1132
       ],
       "name": "Cosmic sweep",
       "qualname": "fm/psy-cosmic-sweep",
@@ -97710,8 +97713,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/psy-metal-warble",
       "lines": [
-        1041,
-        1041
+        1015,
+        1015
       ],
       "name": "Metal warble",
       "qualname": "fm/psy-metal-warble",
@@ -97728,8 +97731,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/psy-ring-drone",
       "lines": [
-        1054,
-        1054
+        1028,
+        1028
       ],
       "name": "Ring drone",
       "qualname": "fm/psy-ring-drone",
@@ -97746,8 +97749,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::fm/psy-water-drops",
       "lines": [
-        1093,
-        1093
+        1067,
+        1067
       ],
       "name": "Water drops",
       "qualname": "fm/psy-water-drops",
@@ -97764,8 +97767,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::kick/kick-long",
       "lines": [
-        293,
-        293
+        267,
+        267
       ],
       "name": "Long",
       "qualname": "kick/kick-long",
@@ -97782,8 +97785,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::kick/kick-round-body",
       "lines": [
-        635,
-        635
+        609,
+        609
       ],
       "name": "Round body",
       "qualname": "kick/kick-round-body",
@@ -97800,8 +97803,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::kick/kick-short-click",
       "lines": [
-        623,
-        623
+        597,
+        597
       ],
       "name": "Short click",
       "qualname": "kick/kick-short-click",
@@ -97818,8 +97821,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::kick/kick-tight",
       "lines": [
-        282,
-        282
+        256,
+        256
       ],
       "name": "Tight",
       "qualname": "kick/kick-tight",
@@ -97836,8 +97839,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-bell-key",
       "lines": [
-        440,
-        440
+        414,
+        414
       ],
       "name": "Bell key",
       "qualname": "litesynth/lite-bell-key",
@@ -97854,8 +97857,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-bright-lead",
       "lines": [
-        331,
-        331
+        305,
+        305
       ],
       "name": "Bright lead",
       "qualname": "litesynth/lite-bright-lead",
@@ -97872,8 +97875,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-dark-pad",
       "lines": [
-        416,
-        416
+        390,
+        390
       ],
       "name": "Dark pad",
       "qualname": "litesynth/lite-dark-pad",
@@ -97890,8 +97893,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-evolving-pad",
       "lines": [
-        428,
-        428
+        402,
+        402
       ],
       "name": "Evolving pad",
       "qualname": "litesynth/lite-evolving-pad",
@@ -97908,8 +97911,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-hollow-lead",
       "lines": [
-        343,
-        343
+        317,
+        317
       ],
       "name": "Hollow lead",
       "qualname": "litesynth/lite-hollow-lead",
@@ -97926,8 +97929,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-organ-key",
       "lines": [
-        452,
-        452
+        426,
+        426
       ],
       "name": "Organ key",
       "qualname": "litesynth/lite-organ-key",
@@ -97944,8 +97947,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-psy-pluck",
       "lines": [
-        368,
-        368
+        342,
+        342
       ],
       "name": "Psy pluck",
       "qualname": "litesynth/lite-psy-pluck",
@@ -97962,8 +97965,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-psy-stab",
       "lines": [
-        305,
-        305
+        279,
+        279
       ],
       "name": "Psy stab",
       "qualname": "litesynth/lite-psy-stab",
@@ -97980,8 +97983,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-reso-pluck",
       "lines": [
-        380,
-        380
+        354,
+        354
       ],
       "name": "Resonant pluck",
       "qualname": "litesynth/lite-reso-pluck",
@@ -97998,8 +98001,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-round-pluck",
       "lines": [
-        392,
-        392
+        366,
+        366
       ],
       "name": "Round pluck",
       "qualname": "litesynth/lite-round-pluck",
@@ -98016,8 +98019,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-soft-pad",
       "lines": [
-        318,
-        318
+        292,
+        292
       ],
       "name": "Soft pad",
       "qualname": "litesynth/lite-soft-pad",
@@ -98034,8 +98037,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-super-lead",
       "lines": [
-        355,
-        355
+        329,
+        329
       ],
       "name": "Super lead",
       "qualname": "litesynth/lite-super-lead",
@@ -98052,8 +98055,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-tight-arp",
       "lines": [
-        464,
-        464
+        438,
+        438
       ],
       "name": "Tight arp",
       "qualname": "litesynth/lite-tight-arp",
@@ -98070,8 +98073,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/lite-warm-pad",
       "lines": [
-        404,
-        404
+        378,
+        378
       ],
       "name": "Warm pad",
       "qualname": "litesynth/lite-warm-pad",
@@ -98088,8 +98091,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/pad-breathe",
       "lines": [
-        781,
-        781
+        755,
+        755
       ],
       "name": "Breathing pad",
       "qualname": "litesynth/pad-breathe",
@@ -98106,8 +98109,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/pad-evolve",
       "lines": [
-        846,
-        846
+        820,
+        820
       ],
       "name": "Evolving texture",
       "qualname": "litesynth/pad-evolve",
@@ -98124,8 +98127,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/pad-swirl",
       "lines": [
-        794,
-        794
+        768,
+        768
       ],
       "name": "Swirl pad",
       "qualname": "litesynth/pad-swirl",
@@ -98142,8 +98145,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/pluck-psy",
       "lines": [
-        859,
-        859
+        833,
+        833
       ],
       "name": "Psy pluck (low layer)",
       "qualname": "litesynth/pluck-psy",
@@ -98160,8 +98163,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/pluck-reso-delay",
       "lines": [
-        872,
-        872
+        846,
+        846
       ],
       "name": "Resonant pluck + delay",
       "qualname": "litesynth/pluck-reso-delay",
@@ -98178,8 +98181,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/psy-gated-stab",
       "lines": [
-        1132,
-        1132
+        1106,
+        1106
       ],
       "name": "1/16 gated stab",
       "qualname": "litesynth/psy-gated-stab",
@@ -98196,8 +98199,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/psy-phase-sweep",
       "lines": [
-        1080,
-        1080
+        1054,
+        1054
       ],
       "name": "Phase sweep",
       "qualname": "litesynth/psy-phase-sweep",
@@ -98214,8 +98217,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/psy-reverse-swell",
       "lines": [
-        1119,
-        1119
+        1093,
+        1093
       ],
       "name": "Reverse swell",
       "qualname": "litesynth/psy-reverse-swell",
@@ -98232,8 +98235,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/psy-talking-lead",
       "lines": [
-        1015,
-        1015
+        989,
+        989
       ],
       "name": "Talking lead",
       "qualname": "litesynth/psy-talking-lead",
@@ -98250,8 +98253,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::litesynth/psy-wobble-lead",
       "lines": [
-        1145,
-        1145
+        1119,
+        1119
       ],
       "name": "Wobble lead",
       "qualname": "litesynth/psy-wobble-lead",
@@ -98268,8 +98271,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-bell-psy",
       "lines": [
-        2180,
-        2180
+        2154,
+        2154
       ],
       "name": "Psy bell",
       "qualname": "perc/perc-bell-psy",
@@ -98286,8 +98289,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-clap-psy",
       "lines": [
-        2193,
-        2193
+        2167,
+        2167
       ],
       "name": "Psy clap",
       "qualname": "perc/perc-clap-psy",
@@ -98304,8 +98307,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-hat-air",
       "lines": [
-        2086,
-        2086
+        2060,
+        2060
       ],
       "name": "Air closed hat",
       "qualname": "perc/perc-hat-air",
@@ -98322,8 +98325,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-hat-dark",
       "lines": [
-        2072,
-        2072
+        2046,
+        2046
       ],
       "name": "Dark closed hat",
       "qualname": "perc/perc-hat-dark",
@@ -98340,8 +98343,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-hat-open",
       "lines": [
-        2100,
-        2100
+        2074,
+        2074
       ],
       "name": "Open metal hat",
       "qualname": "perc/perc-hat-open",
@@ -98358,8 +98361,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-hat-open-noise",
       "lines": [
-        2114,
-        2114
+        2088,
+        2088
       ],
       "name": "Open noise hat",
       "qualname": "perc/perc-hat-open-noise",
@@ -98376,8 +98379,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-hat-rolling",
       "lines": [
-        2258,
-        2258
+        2232,
+        2232
       ],
       "name": "Rolling 1/16 hats",
       "qualname": "perc/perc-hat-rolling",
@@ -98394,8 +98397,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-hat-tight",
       "lines": [
-        2058,
-        2058
+        2032,
+        2032
       ],
       "name": "Tight closed hat",
       "qualname": "perc/perc-hat-tight",
@@ -98412,8 +98415,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-ride-bright",
       "lines": [
-        2154,
-        2154
+        2128,
+        2128
       ],
       "name": "Bright ride",
       "qualname": "perc/perc-ride-bright",
@@ -98430,8 +98433,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-ride-dark",
       "lines": [
-        2167,
-        2167
+        2141,
+        2141
       ],
       "name": "Dark ride",
       "qualname": "perc/perc-ride-dark",
@@ -98448,8 +98451,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-shaker-sand",
       "lines": [
-        2141,
-        2141
+        2115,
+        2115
       ],
       "name": "Sand shaker",
       "qualname": "perc/perc-shaker-sand",
@@ -98466,8 +98469,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-shaker-tight",
       "lines": [
-        2128,
-        2128
+        2102,
+        2102
       ],
       "name": "Tight shaker",
       "qualname": "perc/perc-shaker-tight",
@@ -98484,8 +98487,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-snare-body",
       "lines": [
-        2219,
-        2219
+        2193,
+        2193
       ],
       "name": "Body snare",
       "qualname": "perc/perc-snare-body",
@@ -98502,8 +98505,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-snare-tight",
       "lines": [
-        2206,
-        2206
+        2180,
+        2180
       ],
       "name": "Tight snare",
       "qualname": "perc/perc-snare-tight",
@@ -98520,8 +98523,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-tom-high",
       "lines": [
-        2245,
-        2245
+        2219,
+        2219
       ],
       "name": "High tom",
       "qualname": "perc/perc-tom-high",
@@ -98538,8 +98541,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::perc/perc-tom-low",
       "lines": [
-        2232,
-        2232
+        2206,
+        2206
       ],
       "name": "Low tom",
       "qualname": "perc/perc-tom-low",
@@ -98556,8 +98559,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-acid",
       "lines": [
-        94,
-        94
+        68,
+        68
       ],
       "name": "Accent bass",
       "qualname": "psybass/bass-acid",
@@ -98574,8 +98577,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-growl-layer",
       "lines": [
-        149,
-        149
+        123,
+        123
       ],
       "name": "Growl layer",
       "qualname": "psybass/bass-growl-layer",
@@ -98587,49 +98590,13 @@
     {
       "admission": "admitted",
       "extra": {
-        "id": "bass-punchy-filter"
-      },
-      "file_path": "apps/web/public/sounds/index.json",
-      "id": "sound::psybass/bass-punchy-filter",
-      "lines": [
-        17,
-        17
-      ],
-      "name": "Punchy (filter env)",
-      "qualname": "psybass/bass-punchy-filter",
-      "source_hash": "sha256:4593695968fdcc5799dc8df2032690295db0032f9c581f12cc5660e0d86640e7",
-      "summary": "Punchy (filter env)",
-      "tags": [],
-      "type": "sound"
-    },
-    {
-      "admission": "admitted",
-      "extra": {
-        "id": "bass-punchy-link"
-      },
-      "file_path": "apps/web/public/sounds/index.json",
-      "id": "sound::psybass/bass-punchy-link",
-      "lines": [
-        4,
-        4
-      ],
-      "name": "Punchy (link)",
-      "qualname": "psybass/bass-punchy-link",
-      "source_hash": "sha256:c960e742cbe4f3fd86d684da4b87fc44a56f0cad5613b9e71351cfb55f4ba7fe",
-      "summary": "Punchy (link)",
-      "tags": [],
-      "type": "sound"
-    },
-    {
-      "admission": "admitted",
-      "extra": {
         "id": "bass-rolling-filter"
       },
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-rolling-filter",
       "lines": [
-        43,
-        43
+        17,
+        17
       ],
       "name": "Rolling (filter env)",
       "qualname": "psybass/bass-rolling-filter",
@@ -98646,8 +98613,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-rolling-link",
       "lines": [
-        30,
-        30
+        4,
+        4
       ],
       "name": "Rolling (link)",
       "qualname": "psybass/bass-rolling-link",
@@ -98664,8 +98631,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-rolling-mid",
       "lines": [
-        107,
-        107
+        81,
+        81
       ],
       "name": "Rolling + mid saw",
       "qualname": "psybass/bass-rolling-mid",
@@ -98682,8 +98649,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-round-filter",
       "lines": [
-        69,
-        69
+        43,
+        43
       ],
       "name": "Round (filter env)",
       "qualname": "psybass/bass-round-filter",
@@ -98700,8 +98667,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-round-link",
       "lines": [
-        56,
-        56
+        30,
+        30
       ],
       "name": "Round (link)",
       "qualname": "psybass/bass-round-link",
@@ -98718,8 +98685,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-square-super-mids",
       "lines": [
-        134,
-        134
+        108,
+        108
       ],
       "name": "Square sub + super mids",
       "qualname": "psybass/bass-square-super-mids",
@@ -98736,8 +98703,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-super-roll",
       "lines": [
-        121,
-        121
+        95,
+        95
       ],
       "name": "Super roll",
       "qualname": "psybass/bass-super-roll",
@@ -98754,8 +98721,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psybass/bass-v2-free",
       "lines": [
-        82,
-        82
+        56,
+        56
       ],
       "name": "v2 free",
       "qualname": "psybass/bass-v2-free",
@@ -98772,8 +98739,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-down-exhale",
       "lines": [
-        1719,
-        1719
+        1693,
+        1693
       ],
       "name": "Cosmic exhale",
       "qualname": "psyfx/fx-down-exhale",
@@ -98790,8 +98757,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-down-flanger",
       "lines": [
-        1694,
-        1694
+        1668,
+        1668
       ],
       "name": "Closing flange",
       "qualname": "psyfx/fx-down-flanger",
@@ -98808,8 +98775,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-down-noise",
       "lines": [
-        1670,
-        1670
+        1644,
+        1644
       ],
       "name": "Noise fall",
       "qualname": "psyfx/fx-down-noise",
@@ -98826,8 +98793,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-down-pitch",
       "lines": [
-        1682,
-        1682
+        1656,
+        1656
       ],
       "name": "Pitch dive",
       "qualname": "psyfx/fx-down-pitch",
@@ -98844,8 +98811,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-down-reverse",
       "lines": [
-        1731,
-        1731
+        1705,
+        1705
       ],
       "name": "Backward fall",
       "qualname": "psyfx/fx-down-reverse",
@@ -98862,8 +98829,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-down-sequence",
       "lines": [
-        1706,
-        1706
+        1680,
+        1680
       ],
       "name": "Staircase fall",
       "qualname": "psyfx/fx-down-sequence",
@@ -98880,8 +98847,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-impact-boom",
       "lines": [
-        1876,
-        1876
+        1850,
+        1850
       ],
       "name": "Cinema boom",
       "qualname": "psyfx/fx-impact-boom",
@@ -98898,8 +98865,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-impact-crash",
       "lines": [
-        1852,
-        1852
+        1826,
+        1826
       ],
       "name": "Noise crash",
       "qualname": "psyfx/fx-impact-crash",
@@ -98916,8 +98883,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-impact-metal",
       "lines": [
-        1864,
-        1864
+        1838,
+        1838
       ],
       "name": "Metal collision",
       "qualname": "psyfx/fx-impact-metal",
@@ -98934,8 +98901,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-impact-reverse",
       "lines": [
-        1900,
-        1900
+        1874,
+        1874
       ],
       "name": "Swell and strike",
       "qualname": "psyfx/fx-impact-reverse",
@@ -98952,8 +98919,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-impact-sub",
       "lines": [
-        1840,
-        1840
+        1814,
+        1814
       ],
       "name": "Sub drop",
       "qualname": "psyfx/fx-impact-sub",
@@ -98970,8 +98937,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-impact-tight",
       "lines": [
-        1888,
-        1888
+        1862,
+        1862
       ],
       "name": "Tight strike",
       "qualname": "psyfx/fx-impact-tight",
@@ -98988,8 +98955,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-riser-phaser",
       "lines": [
-        1609,
-        1609
+        1583,
+        1583
       ],
       "name": "Phased lift",
       "qualname": "psyfx/fx-riser-phaser",
@@ -99006,8 +98973,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-riser-ring",
       "lines": [
-        1597,
-        1597
+        1571,
+        1571
       ],
       "name": "Ring tension",
       "qualname": "psyfx/fx-riser-ring",
@@ -99024,8 +98991,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-riser-sequence",
       "lines": [
-        1621,
-        1621
+        1595,
+        1595
       ],
       "name": "Staircase lift",
       "qualname": "psyfx/fx-riser-sequence",
@@ -99042,8 +99009,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-riser-snare",
       "lines": [
-        1658,
-        1658
+        1632,
+        1632
       ],
       "name": "Snare rush",
       "qualname": "psyfx/fx-riser-snare",
@@ -99060,8 +99027,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-riser-sub",
       "lines": [
-        1646,
-        1646
+        1620,
+        1620
       ],
       "name": "Underpressure",
       "qualname": "psyfx/fx-riser-sub",
@@ -99078,8 +99045,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-riser-tone",
       "lines": [
-        1585,
-        1585
+        1559,
+        1559
       ],
       "name": "Tone climb",
       "qualname": "psyfx/fx-riser-tone",
@@ -99096,8 +99063,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-riser-vox",
       "lines": [
-        1634,
-        1634
+        1608,
+        1608
       ],
       "name": "Vowel lift",
       "qualname": "psyfx/fx-riser-vox",
@@ -99114,8 +99081,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-riser-white",
       "lines": [
-        1573,
-        1573
+        1547,
+        1547
       ],
       "name": "White sweep",
       "qualname": "psyfx/fx-riser-white",
@@ -99132,8 +99099,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-breath",
       "lines": [
-        2021,
-        2021
+        1995,
+        1995
       ],
       "name": "Breathing noise",
       "qualname": "psyfx/fx-texture-breath",
@@ -99150,8 +99117,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-chatter",
       "lines": [
-        1924,
-        1924
+        1898,
+        1898
       ],
       "name": "Alien conversation",
       "qualname": "psyfx/fx-texture-chatter",
@@ -99168,8 +99135,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-comb",
       "lines": [
-        1997,
-        1997
+        1971,
+        1971
       ],
       "name": "Talking comb",
       "qualname": "psyfx/fx-texture-comb",
@@ -99186,8 +99153,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-cosmic",
       "lines": [
-        1948,
-        1948
+        1922,
+        1922
       ],
       "name": "Cosmic drift",
       "qualname": "psyfx/fx-texture-cosmic",
@@ -99204,8 +99171,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-crackle",
       "lines": [
-        1985,
-        1985
+        1959,
+        1959
       ],
       "name": "Crackle field",
       "qualname": "psyfx/fx-texture-crackle",
@@ -99222,8 +99189,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-flanger",
       "lines": [
-        1973,
-        1973
+        1947,
+        1947
       ],
       "name": "Flanger vortex",
       "qualname": "psyfx/fx-texture-flanger",
@@ -99240,8 +99207,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-glitch",
       "lines": [
-        2033,
-        2033
+        2007,
+        2007
       ],
       "name": "Chance stutter",
       "qualname": "psyfx/fx-texture-glitch",
@@ -99258,8 +99225,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-gurgle",
       "lines": [
-        1912,
-        1912
+        1886,
+        1886
       ],
       "name": "Liquid gurgle",
       "qualname": "psyfx/fx-texture-gurgle",
@@ -99276,8 +99243,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-rain",
       "lines": [
-        2009,
-        2009
+        1983,
+        1983
       ],
       "name": "Laser rain",
       "qualname": "psyfx/fx-texture-rain",
@@ -99294,8 +99261,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-steps",
       "lines": [
-        1960,
-        1960
+        1934,
+        1934
       ],
       "name": "Pitch mosaic",
       "qualname": "psyfx/fx-texture-steps",
@@ -99312,8 +99279,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-water",
       "lines": [
-        1936,
-        1936
+        1910,
+        1910
       ],
       "name": "Water drops",
       "qualname": "psyfx/fx-texture-water",
@@ -99330,8 +99297,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-texture-wind",
       "lines": [
-        2046,
-        2046
+        2020,
+        2020
       ],
       "name": "Desert wind",
       "qualname": "psyfx/fx-texture-wind",
@@ -99348,8 +99315,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-zap-bubble",
       "lines": [
-        1816,
-        1816
+        1790,
+        1790
       ],
       "name": "Bubble pop",
       "qualname": "psyfx/fx-zap-bubble",
@@ -99366,8 +99333,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-zap-burst",
       "lines": [
-        1791,
-        1791
+        1765,
+        1765
       ],
       "name": "Laser burst",
       "qualname": "psyfx/fx-zap-burst",
@@ -99384,8 +99351,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-zap-fall",
       "lines": [
-        1755,
-        1755
+        1729,
+        1729
       ],
       "name": "Laser fall",
       "qualname": "psyfx/fx-zap-fall",
@@ -99402,8 +99369,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-zap-pew",
       "lines": [
-        1779,
-        1779
+        1753,
+        1753
       ],
       "name": "Pew shot",
       "qualname": "psyfx/fx-zap-pew",
@@ -99420,8 +99387,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-zap-pingpong",
       "lines": [
-        1828,
-        1828
+        1802,
+        1802
       ],
       "name": "Stereo ricochet",
       "qualname": "psyfx/fx-zap-pingpong",
@@ -99438,8 +99405,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-zap-ring",
       "lines": [
-        1804,
-        1804
+        1778,
+        1778
       ],
       "name": "Ring zap",
       "qualname": "psyfx/fx-zap-ring",
@@ -99456,8 +99423,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-zap-rise",
       "lines": [
-        1767,
-        1767
+        1741,
+        1741
       ],
       "name": "Laser rise",
       "qualname": "psyfx/fx-zap-rise",
@@ -99474,8 +99441,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::psyfx/fx-zap-short",
       "lines": [
-        1743,
-        1743
+        1717,
+        1717
       ],
       "name": "Short zap",
       "qualname": "psyfx/fx-zap-short",
@@ -99492,8 +99459,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::samplesynth/keys-reverse-zap",
       "lines": [
-        646,
-        646
+        620,
+        620
       ],
       "name": "Reverse zap",
       "qualname": "samplesynth/keys-reverse-zap",
@@ -99510,8 +99477,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::samplesynth/keys-ride-cloud",
       "lines": [
-        657,
-        657
+        631,
+        631
       ],
       "name": "Ride cloud",
       "qualname": "samplesynth/keys-ride-cloud",
@@ -99528,8 +99495,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::samplesynth/keys-rim",
       "lines": [
-        611,
-        611
+        585,
+        585
       ],
       "name": "Rim keys",
       "qualname": "samplesynth/keys-rim",
@@ -99546,8 +99513,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::samplesynth/keys-zap",
       "lines": [
-        599,
-        599
+        573,
+        573
       ],
       "name": "Zap keys",
       "qualname": "samplesynth/keys-zap",
@@ -99564,8 +99531,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-bass-growl",
       "lines": [
-        1397,
-        1397
+        1371,
+        1371
       ],
       "name": "Growl seed bass",
       "qualname": "wavetable/wt-bass-growl",
@@ -99582,8 +99549,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-bass-reese",
       "lines": [
-        1410,
-        1410
+        1384,
+        1384
       ],
       "name": "Reese-style bass",
       "qualname": "wavetable/wt-bass-reese",
@@ -99600,8 +99567,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-bass-rolling",
       "lines": [
-        1449,
-        1449
+        1423,
+        1423
       ],
       "name": "Rolling psy bass",
       "qualname": "wavetable/wt-bass-rolling",
@@ -99618,8 +99585,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-bass-sub-table",
       "lines": [
-        1423,
-        1423
+        1397,
+        1397
       ],
       "name": "Sub plus table bass",
       "qualname": "wavetable/wt-bass-sub-table",
@@ -99636,8 +99603,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-bass-warp",
       "lines": [
-        1436,
-        1436
+        1410,
+        1410
       ],
       "name": "Warp-bend bass",
       "qualname": "wavetable/wt-bass-warp",
@@ -99654,8 +99621,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-lead-glass",
       "lines": [
-        1223,
-        1223
+        1197,
+        1197
       ],
       "name": "Glassy digital lead",
       "qualname": "wavetable/wt-lead-glass",
@@ -99672,8 +99639,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-lead-glide",
       "lines": [
-        1237,
-        1237
+        1211,
+        1211
       ],
       "name": "Mono glide lead",
       "qualname": "wavetable/wt-lead-glide",
@@ -99690,8 +99657,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-lead-psy",
       "lines": [
-        1171,
-        1171
+        1145,
+        1145
       ],
       "name": "Moving psy lead",
       "qualname": "wavetable/wt-lead-psy",
@@ -99708,8 +99675,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-lead-scream",
       "lines": [
-        1184,
-        1184
+        1158,
+        1158
       ],
       "name": "Screaming sync lead",
       "qualname": "wavetable/wt-lead-scream",
@@ -99726,8 +99693,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-lead-super",
       "lines": [
-        1210,
-        1210
+        1184,
+        1184
       ],
       "name": "Detuned supersaw lead",
       "qualname": "wavetable/wt-lead-super",
@@ -99744,8 +99711,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-lead-talker",
       "lines": [
-        1197,
-        1197
+        1171,
+        1171
       ],
       "name": "Vowel table talker",
       "qualname": "wavetable/wt-lead-talker",
@@ -99762,8 +99729,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pad-breath",
       "lines": [
-        1318,
-        1318
+        1292,
+        1292
       ],
       "name": "Breathing formant pad",
       "qualname": "wavetable/wt-pad-breath",
@@ -99780,8 +99747,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pad-dark",
       "lines": [
-        1276,
-        1276
+        1250,
+        1250
       ],
       "name": "Dark drone",
       "qualname": "wavetable/wt-pad-dark",
@@ -99798,8 +99765,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pad-evolve",
       "lines": [
-        1304,
-        1304
+        1278,
+        1278
       ],
       "name": "Evolving texture",
       "qualname": "wavetable/wt-pad-evolve",
@@ -99816,8 +99783,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pad-harmonic",
       "lines": [
-        1263,
-        1263
+        1237,
+        1237
       ],
       "name": "Harmonic sweep pad",
       "qualname": "wavetable/wt-pad-harmonic",
@@ -99834,8 +99801,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pad-morph",
       "lines": [
-        1250,
-        1250
+        1224,
+        1224
       ],
       "name": "Morphing pad",
       "qualname": "wavetable/wt-pad-morph",
@@ -99852,8 +99819,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pad-shimmer",
       "lines": [
-        1290,
-        1290
+        1264,
+        1264
       ],
       "name": "Shimmer pad",
       "qualname": "wavetable/wt-pad-shimmer",
@@ -99870,8 +99837,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pluck-digital",
       "lines": [
-        1345,
-        1345
+        1319,
+        1319
       ],
       "name": "Digital pluck with delay",
       "qualname": "wavetable/wt-pluck-digital",
@@ -99888,8 +99855,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pluck-glass-mallet",
       "lines": [
-        1371,
-        1371
+        1345,
+        1345
       ],
       "name": "Glass mallet",
       "qualname": "wavetable/wt-pluck-glass-mallet",
@@ -99906,8 +99873,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pluck-metal-key",
       "lines": [
-        1358,
-        1358
+        1332,
+        1332
       ],
       "name": "Metallic key",
       "qualname": "wavetable/wt-pluck-metal-key",
@@ -99924,8 +99891,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pluck-psy",
       "lines": [
-        1332,
-        1332
+        1306,
+        1306
       ],
       "name": "Psy pluck",
       "qualname": "wavetable/wt-pluck-psy",
@@ -99942,8 +99909,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-pluck-stab",
       "lines": [
-        1384,
-        1384
+        1358,
+        1358
       ],
       "name": "Short stab",
       "qualname": "wavetable/wt-pluck-stab",
@@ -99960,8 +99927,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-psy-chatter",
       "lines": [
-        1490,
-        1490
+        1464,
+        1464
       ],
       "name": "Alien chatter",
       "qualname": "wavetable/wt-psy-chatter",
@@ -99978,8 +99945,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-psy-crush-drift",
       "lines": [
-        1531,
-        1531
+        1505,
+        1505
       ],
       "name": "Bit-crushed drift",
       "qualname": "wavetable/wt-psy-crush-drift",
@@ -99996,8 +99963,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-psy-fm-warble",
       "lines": [
-        1518,
-        1518
+        1492,
+        1492
       ],
       "name": "FM warble",
       "qualname": "wavetable/wt-psy-fm-warble",
@@ -100014,8 +99981,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-psy-riser",
       "lines": [
-        1559,
-        1559
+        1533,
+        1533
       ],
       "name": "Envelope riser",
       "qualname": "wavetable/wt-psy-riser",
@@ -100032,8 +99999,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-psy-scanner",
       "lines": [
-        1477,
-        1477
+        1451,
+        1451
       ],
       "name": "Table scanner",
       "qualname": "wavetable/wt-psy-scanner",
@@ -100050,8 +100017,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-psy-swirl",
       "lines": [
-        1545,
-        1545
+        1519,
+        1519
       ],
       "name": "Swirling spread",
       "qualname": "wavetable/wt-psy-swirl",
@@ -100068,8 +100035,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-psy-sync-sweep",
       "lines": [
-        1504,
-        1504
+        1478,
+        1478
       ],
       "name": "Sync sweep",
       "qualname": "wavetable/wt-psy-sync-sweep",
@@ -100086,8 +100053,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-psy-talking",
       "lines": [
-        1463,
-        1463
+        1437,
+        1437
       ],
       "name": "Talking table",
       "qualname": "wavetable/wt-psy-talking",
@@ -100104,8 +100071,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w1-dive-env4",
       "lines": [
-        2287,
-        2287
+        2261,
+        2261
       ],
       "name": "Dive pluck",
       "qualname": "wavetable/wt-w1-dive-env4",
@@ -100122,8 +100089,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w1-rolling-env3",
       "lines": [
-        2273,
-        2273
+        2247,
+        2247
       ],
       "name": "Rolling filter envelope",
       "qualname": "wavetable/wt-w1-rolling-env3",
@@ -100140,8 +100107,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w1-serial-ladder",
       "lines": [
-        2300,
-        2300
+        2274,
+        2274
       ],
       "name": "Serial ladder lead",
       "qualname": "wavetable/wt-w1-serial-ladder",
@@ -100158,8 +100125,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w2-drawn-wobble",
       "lines": [
-        2314,
-        2314
+        2288,
+        2288
       ],
       "name": "Half-time drawn wobble",
       "qualname": "wavetable/wt-w2-drawn-wobble",
@@ -100176,8 +100143,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w2-kick-drop",
       "lines": [
-        2328,
-        2328
+        2302,
+        2302
       ],
       "name": "One-shot kick drop",
       "qualname": "wavetable/wt-w2-kick-drop",
@@ -100194,8 +100161,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w2-rise-pad",
       "lines": [
-        2342,
-        2342
+        2316,
+        2316
       ],
       "name": "Rise-in glass pad",
       "qualname": "wavetable/wt-w2-rise-pad",
@@ -100212,8 +100179,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w3-macro-bright",
       "lines": [
-        2356,
-        2356
+        2330,
+        2330
       ],
       "name": "Macro brightness lead",
       "qualname": "wavetable/wt-w3-macro-bright",
@@ -100230,8 +100197,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w3-velocity-curve",
       "lines": [
-        2368,
-        2368
+        2342,
+        2342
       ],
       "name": "Curved velocity pluck",
       "qualname": "wavetable/wt-w3-velocity-curve",
@@ -100248,8 +100215,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w4-fm-bell",
       "lines": [
-        2380,
-        2380
+        2354,
+        2354
       ],
       "name": "FM bell",
       "qualname": "wavetable/wt-w4-fm-bell",
@@ -100266,8 +100233,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w4-remapped-growl",
       "lines": [
-        2404,
-        2404
+        2378,
+        2378
       ],
       "name": "Remapped growl",
       "qualname": "wavetable/wt-w4-remapped-growl",
@@ -100284,8 +100251,8 @@
       "file_path": "apps/web/public/sounds/index.json",
       "id": "sound::wavetable/wt-w4-sync-sweep",
       "lines": [
-        2392,
-        2392
+        2366,
+        2366
       ],
       "name": "Sync sweep lead",
       "qualname": "wavetable/wt-w4-sync-sweep",

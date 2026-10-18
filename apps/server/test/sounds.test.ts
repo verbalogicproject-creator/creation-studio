@@ -32,9 +32,10 @@ describe("the factory Sounds", () => {
       expect([e.id, e.name, e.module, e.tags]).toEqual([s.id, s.name, s.module.id, s.tags]);
     }
   });
-  it("the bass has Punchy, Rolling and Round in a link and a filter-env variant, with the a4 values, and v2 free; the others are there", () => {
+  it("the bass has Rolling and Round in a link and a filter-env variant, with the a4 values, and v2 free; Punchy was removed (blind listening, 2026-10-18: too short)", () => {
     const by = (id: string) => Sound.parse(JSON.parse(fs.readFileSync(path.join(dir, index.sounds.find((e) => e.id === id)!.file), "utf8")));
-    for (const k of ["punchy", "rolling", "round"]) {
+    expect(index.sounds.some((e) => e.id.startsWith("bass-punchy"))).toBe(false);
+    for (const k of ["rolling", "round"]) {
       const link = by(`bass-${k}-link`), fenv = by(`bass-${k}-filter`);
       expect(link.params).toMatchObject({ sync: 1, attack: 0.001, hold: 0.025, reso: 0.4, env_link: 1 });
       expect(fenv.params).toMatchObject({ sync: 1, attack: 0.001, hold: 0.025, reso: 0.4, env_link: 0 });
@@ -42,7 +43,6 @@ describe("the factory Sounds", () => {
       expect(fenv.params.filter_decay).toBeGreaterThan(0);
       expect(link.params.cutoff).toBe(fenv.params.cutoff);
     }
-    expect(by("bass-punchy-link").params).toMatchObject({ sync_decay: 0.25, sync_release: 0.1, sustain: 0.1, cutoff: 200, env_amount: 3200 });
     expect(by("bass-rolling-link").params).toMatchObject({ sync_decay: 0.5, sync_release: 0.25, sustain: 0.35, cutoff: 250, env_amount: 2200 });
     expect(by("bass-round-filter").params).toMatchObject({ sync_decay: 0.7, sync_release: 0.3, sustain: 0.65, cutoff: 300, env_amount: 1300, filter_decay: 0.2 });
     expect(by("bass-v2-free").params).toEqual({ sync: 0 });
