@@ -4,7 +4,7 @@
 // every primitive records its inverse, so undo is just another command batch.
 import { z } from "zod";
 import { AssetRef, Beats, Duration, Id, snapBeat } from "./schema/common.ts";
-import { Note, type Song } from "./schema/song.ts";
+import { ClipFade, Note, type Song } from "./schema/song.ts";
 import { Sound } from "./schema/sound.ts";
 import { validateSong, type Problem } from "./validate.ts";
 import { expandRouting, RoutingCommand, RoutingError } from "./routing.ts";
@@ -68,6 +68,8 @@ export const DomainCommand = z.discriminatedUnion("op", [
   z.object({ op: z.literal("new_clip"), channel: Id, lane: Id, start: Beats, pattern: Id, block: Id, lengthBeats: z.number().positive().max(4096).optional() }),
   /** Set or clear a lane's home track (a hint for the desk: header, open-instrument button, the track new clips are made for). Playback is unchanged. */
   z.object({ op: z.literal("set_lane_channel"), lane: Id, channel: Id.nullable() }),
+  /** Set an audio clip's gain (dB) and fades (beats and curve); null removes one. The two fades never overlap: together they fit the clip. One undo step. */
+  z.object({ op: z.literal("set_clip_fades"), lane: Id, block: Id, gainDb: z.number().min(-60).max(12).nullable().optional(), fadeIn: ClipFade.nullable().optional(), fadeOut: ClipFade.nullable().optional() }),
   /**
    * One clip per track from a block whose pattern plays several tracks: each track's notes become their own pattern
    * ("<pattern> · <track>", id `<idPrefix>-<n>`) placed with the block's start, length and offset on that track's home lane,
@@ -335,6 +337,19 @@ export function expand(song: Song, c: Command): Primitive[] {
     case "slice_range": case "clear_range": case "duplicate_range": case "insert_time": case "delete_time": return rangeOp(song, c);
     case "place_audio": return placeAudio(song, c);
     case "new_clip": return newClip(song, c);
+    case "set_clip_fades": {
+      const block = song.lanes.find((l) => l.id === c.lane)?.blocks.find((b) => b.id === c.block);
+      if (!block) throw new InvalidCommandError(`No block ${c.block} on lane ${c.lane}.`);
+      const patch: Record<string, unknown> = {};
+      if (c.gainDb !== undefined) patch.gainDb = c.gainDb === null || c.gainDb === 0 ? null : c.gainDb;
+      // The fades fit the clip together: a fade asked longer than what the other leaves is shortened.
+      const fadeIn = c.fadeIn === undefined ? block.fadeIn : c.fadeIn ?? undefined, fadeOut = block.fadeOut;
+      const room = (other: { beats: number } | undefined) => Math.max(1 / 960, block.length - (other?.beats ?? 0));
+      // Set together, the fade-in keeps its length and the fade-out fits what is left; set alone, each fits beside the other.
+      if (c.fadeIn !== undefined) patch.fadeIn = c.fadeIn === null ? null : { ...c.fadeIn, beats: Math.min(c.fadeIn.beats, room(c.fadeOut === undefined ? fadeOut : undefined)) };
+      if (c.fadeOut !== undefined) patch.fadeOut = c.fadeOut === null ? null : { ...c.fadeOut, beats: Math.min(c.fadeOut.beats, room(c.fadeIn === undefined ? fadeIn : patch.fadeIn as { beats: number } | undefined ?? undefined)) };
+      return Object.keys(patch).length ? [{ op: "update", coll: `lanes/${c.lane}/blocks`, id: c.block, patch }] : [];
+    }
     case "set_lane_channel": {
       if (!song.lanes.some((l) => l.id === c.lane)) throw new InvalidCommandError(`No lane ${c.lane}.`);
       if (c.channel !== null && !song.channels.some((x) => x.id === c.channel)) throw new InvalidCommandError(`No track ${c.channel}.`);
@@ -578,11 +593,15 @@ function sliceAt(d: Draft, at: number, only?: string[], opts: { blocks?: string[
     // A pattern repeats (MIDI, looping audio), so the right piece's offset wraps. A one-shot does not: a right piece that
     // starts past its end would be silence, so it is not made (a wrapped offset would play the sample a second time).
     const p = d.song.patterns.find((x) => x.id === b.pattern), once = p?.kind === "audio" && !p.loop;
-    d.push({ op: "update", coll: `lanes/${lane.id}/blocks`, id: b.id, patch: { length: left } });
+    // Fades belong to the clip's outer edges: the left piece keeps its fade-in and loses its fade-out at the cut, the right
+    // piece the opposite; both keep the gain, and a fade longer than its piece is shortened (null removes, LABS §127).
+    const fit = (f: ClipFade | undefined, room: number) => (f && f.beats > room ? { ...f, beats: room } : f);
+    d.push({ op: "update", coll: `lanes/${lane.id}/blocks`, id: b.id, patch: { length: left, ...(b.fadeOut ? { fadeOut: null } : {}), ...(b.fadeIn && b.fadeIn.beats > left ? { fadeIn: fit(b.fadeIn, left) } : {}) } });
     if (once && b.offset + left >= len - EPS) continue;
     const offset = (b.offset + left) % len;
     const pattern = opts.carryTails && p?.kind === "midi" && offset + (b.length - left) <= len + EPS ? carryTail(d, p, offset) : b.pattern;
-    d.push({ op: "add", coll: `lanes/${lane.id}/blocks`, item: { ...structuredClone(b), id: d.id("s"), start: at, length: b.length - left, offset, pattern } });
+    const { fadeIn: _in, fadeOut, ...rest } = structuredClone(b), rightFade = fit(fadeOut, b.length - left);
+    d.push({ op: "add", coll: `lanes/${lane.id}/blocks`, item: { ...rest, ...(rightFade ? { fadeOut: rightFade } : {}), id: d.id("s"), start: at, length: b.length - left, offset, pattern } });
   }
 }
 /**

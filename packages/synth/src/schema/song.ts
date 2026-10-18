@@ -105,7 +105,14 @@ export type Pattern = z.infer<typeof Pattern>;
  * `offset` is where inside the pattern playback begins; when `length` runs past the pattern's
  * end the pattern repeats. A note crossing the block's end gets its note-off at the end.
  */
-export const Block = z.object({ id: Id, pattern: Id, start: Beats, length: Duration, offset: Beats.default(0), muted: z.boolean().default(false) });
+/** A clip fade (pre-G06 wave, G07): its length in beats (it follows the tempo) and the curve's shape (linear, equal power, exponential). */
+export const ClipFade = z.object({ beats: z.number().positive().max(4096), curve: z.enum(["lin", "eq", "exp"]).optional() });
+export type ClipFade = z.infer<typeof ClipFade>;
+/**
+ * `gainDb`, `fadeIn` and `fadeOut` are an audio clip's own level and fades (per placement; a MIDI clip ignores them). They are
+ * optional and never defaulted, so the freeze and export identity of songs without them is unchanged.
+ */
+export const Block = z.object({ id: Id, pattern: Id, start: Beats, length: Duration, offset: Beats.default(0), muted: z.boolean().default(false), gainDb: z.number().min(-60).max(12).optional(), fadeIn: ClipFade.optional(), fadeOut: ClipFade.optional() });
 export type Block = z.infer<typeof Block>;
 
 export const Lane = z.object({

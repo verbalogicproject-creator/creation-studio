@@ -1,7 +1,7 @@
 {
   "counts": {
     "windows": 32,
-    "commands": 123,
+    "commands": 125,
     "modules": 41,
     "parameters": 1106
   },
@@ -1512,6 +1512,26 @@
       "words": [
         "Bake to tempo",
         "clip bake-tempo"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:clip.properties",
+      "name": "Properties…",
+      "words": [
+        "Properties…",
+        "clip properties"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:clip.fades-reset",
+      "name": "Reset gain and fades",
+      "words": [
+        "Reset gain and fades",
+        "clip fades-reset"
       ],
       "menu": "Edit",
       "keys": null

@@ -95,12 +95,14 @@ export const DESK_VERBS: readonly DeskVerb[] = [
   { id: "range.delete-time", label: "Delete time", menu: "Edit", sub: "Range" },
   // DAW Wave 2: audio clips (lane B) and templates (lane D).
   { id: "clip.bake-tempo", label: "Bake to tempo", menu: "Edit", sub: "Clip" },
+  { id: "clip.properties", label: "Properties…", menu: "Edit", sub: "Clip" },
+  { id: "clip.fades-reset", label: "Reset gain and fades", menu: "Edit", sub: "Clip" },
   { id: "file.new-template", label: "New from template…", menu: "File" },
 ];
 
 /** The verbs each object kind offers, in menu order. Window commands (registry `COMMANDS`) may appear too. */
 export const OBJECT_VERBS: Record<DeskObjectKind, readonly string[]> = {
-  clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.bake-tempo", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
+  clip: ["clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.bake-tempo", "clip.properties", "clip.fades-reset", "clip.rename", "clip.colour", "clip.mute", "clip.delete"],
   lane: ["lane.open-instrument", "lane.new-clip", "lane.home", "lane.mute", "lane.rename", "lane.add-below", "lane.delete"],
   note: ["note.quantize", "note.mute", "note.delete", "edit.cut", "edit.copy", "edit.paste"],
   knob: ["param.link", "param.modulate", "param.automate", "param.reset", "param.type", "param.ask"],
