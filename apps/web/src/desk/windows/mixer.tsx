@@ -22,7 +22,7 @@ import { dbText, type MeterReading } from "../../pages/Synth/meters.ts";
 import type { Owner } from "../../pages/Synth/fx.ts";
 import { ReductionPlace } from "../../pages/Synth/parts/FxControls.tsx";
 import { isKeyedComp } from "../../pages/Synth/fx.ts";
-import { useMixerMeters } from "../mixer/meters.ts";
+import { useMeterReading, useMixerMeters, type MeterStore } from "../mixer/meters.ts";
 import { mixerStrips, insertList, outputChoices, sendChoices, keyChoices, planAction, planDrop, stripTarget, sendTarget, mixLiveWrites, liveSendValue, removeBusNotice, type MixerAction, type Strip, type CommandPlan } from "../mixer/model.ts";
 import { FitLamp } from "../../pages/Synth/parts/FitLamp.tsx";
 import "../mixer/mixer.css";
@@ -54,7 +54,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
   const [menu, setMenu] = useState<Menu>();
   const [problem, setProblem] = useState<string>();
   const frame = useRef<HTMLElement>(null);
-  const readings = useMixerMeters(strips, visible && !matrix, frame);
+  const meters = useMixerMeters(strips, visible && !matrix, frame);
   const execute = (plan: CommandPlan, label: string) => {
     if (plan.problem) { setProblem(plan.problem); return false; }
     if (!plan.commands.length) { setProblem(undefined); return true; }
@@ -76,7 +76,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
       <button type="button" onClick={() => show({ type: "bus", kind: "return" })}>New return</button><button type="button" onClick={() => show({ type: "bus", kind: "group" })}>New group</button>
     </header>
     {matrix ? <SendMatrix song={song} strips={strips} run={run} /> : <div className="desk-mixer-strips" aria-label="Mixer strips">
-      {strips.map((strip) => <MixerStrip key={strip.key} song={song} strip={strip} selected={selected.key === strip.key} reading={readings[strip.key]} run={run} show={show} drop={drop} pick={() => pickStrip(strip)} />)}
+      {strips.map((strip) => <MixerStrip key={strip.key} song={song} strip={strip} selected={selected.key === strip.key} meters={meters} run={run} show={show} drop={drop} pick={() => pickStrip(strip)} />)}
     </div>}
     <MixerDetails song={song} strip={selected} run={run} show={show} drop={drop} />
     <div className={`desk-mixer-status${problem ? " is-problem" : ""}`} role={problem ? "alert" : "status"}>{problem ?? "Drag slots onto a wire to move. Hold Ctrl or Alt to copy. Click a slot to open its plugin."}</div>
@@ -84,7 +84,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
   </section>;
 }
 
-function MixerStrip({ song, strip, selected, reading, run, show, drop, pick }: { song: Song; strip: Strip; selected: boolean; reading: MeterReading; run: Run; show: (m: Menu) => void; drop: Drop; pick: () => void }) {
+function MixerStrip({ song, strip, selected, meters, run, show, drop, pick }: { song: Song; strip: Strip; selected: boolean; meters: MeterStore; run: Run; show: (m: Menu) => void; drop: Drop; pick: () => void }) {
   const volumePreview = useControllerPreview({ kind: "strip", owner: strip.id, param: "volDb" });
   const panPreview = useControllerPreview({ kind: "strip", owner: strip.id, param: "pan" });
   const silenced = strip.mute || (strip.kind === "channel" && song.channels.some((c) => c.solo) && !strip.solo);
@@ -97,7 +97,7 @@ function MixerStrip({ song, strip, selected, reading, run, show, drop, pick }: {
     <div className={`desk-mixer-level${silenced ? " is-muted" : ""}`}>
       <div data-port={stripAnchor(strip.owner, "volDb")}><Fader sagId={sagIds.strip(ownerKey(strip.owner), "volDb")} journeyTarget={{ kind: "strip", owner: strip.id, param: "volDb" }} ctl={`desk.mixer.${strip.key}.volume`} label={`${strip.name} volume`} cap={strip.colour} height={124} value={volumePreview ?? strip.volDb} spec={VOLUME_DB} onTouch={(on) => { if (on) touchTarget({ kind: "strip", owner: strip.id, param: "volDb" }, `${strip.name} volume`); setTouched(on); }} onChange={(v) => { for (const write of mixLiveWrites(synthStore.getState().song, strip.owner, "gainDb", v)) liveParam(write.target, write.value); }} onCommit={(v) => run({ type: "mix", owner: strip.owner, patch: { volDb: v } }, `${strip.name} volume`)} /></div>
       <div className="desk-mixer-level-side">
-        <div data-port={sourceAnchor({ kind: "meter", channel: strip.id, ref: "level" })}><PeakMeter name={strip.name} reading={reading} /></div>
+        <div data-port={sourceAnchor({ kind: "meter", channel: strip.id, ref: "level" })}><PeakMeter name={strip.name} meters={meters} id={strip.key} /></div>
         <div data-port={stripAnchor(strip.owner, "pan")}><Knob sagId={sagIds.strip(ownerKey(strip.owner), "pan")} journeyTarget={{ kind: "strip", owner: strip.id, param: "pan" }} ctl={`desk.mixer.${strip.key}.pan`} label={`${strip.name} pan`} size="sm" value={panPreview ?? strip.pan} spec={PAN} onTouch={(on) => { if (on) touchTarget({ kind: "strip", owner: strip.id, param: "pan" }, `${strip.name} pan`); setTouched(on); }} onChange={(v) => liveParam(stripTarget(strip.owner, "pan"), v)} onCommit={(v) => run({ type: "mix", owner: strip.owner, patch: { pan: v } }, `${strip.name} pan`)} /></div>
         <div className="desk-mixer-latches"><button type="button" data-sag-id={sagIds.strip(ownerKey(strip.owner), "mute")} aria-label={`Mute ${strip.name}`} aria-pressed={strip.mute} onClick={() => run({ type: "mix", owner: strip.owner, patch: { mute: !strip.mute } }, `${strip.name} mute`)}>Mute</button>
           {strip.kind === "channel" && <button type="button" data-sag-id={sagIds.strip(ownerKey(strip.owner), "solo")} aria-label={`Solo ${strip.name}`} aria-pressed={!!strip.solo} onClick={() => run({ type: "mix", owner: strip.owner, patch: { solo: !strip.solo } }, `${strip.name} solo`)}>Solo</button>}</div>
@@ -131,7 +131,8 @@ function GuardLight() {
   return <span className={`desk-mixer-guard${active ? " is-reducing" : ""}`} role="status" aria-label={active ? "Output true-peak guard reducing" : "Output true-peak guard ready"} title={active ? "Output true-peak guard is reducing" : "Output true-peak guard ready"}><i aria-hidden="true" />Guard</span>;
 }
 
-function PeakMeter({ name, reading }: { name: string; reading: MeterReading }) {
+function PeakMeter({ name, meters, id }: { name: string; meters: MeterStore; id: string }) {
+  const reading = useMeterReading(meters, id);
   return <div className="desk-mixer-meter" role="meter" aria-label={`${name} peak`} aria-valuemin={-120} aria-valuemax={12} aria-valuenow={reading?.db} aria-valuetext={reading ? `${dbText(reading.db)}${reading.kind === "level" && reading.clip ? ", clipping" : ""}` : "No reading"}>
     <div className={`desk-mixer-meter-bar${reading?.kind === "level" && reading.clip ? " is-clipping" : ""}`}><i style={{ height: `${(reading?.fill ?? 0) * 100}%` }} /></div><span>{dbText(reading?.db)}</span>
   </div>;

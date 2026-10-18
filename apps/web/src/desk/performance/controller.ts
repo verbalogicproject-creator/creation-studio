@@ -482,7 +482,8 @@ function tick() {
     }
   }
   for (const [key, run] of rides) if (run.ride.flush(performance.now())) { run.dispose(); rides.delete(key); }
-  if (!rides.size) useMidiLearn.setState({ previews: {} });
+  // Only when something is shown: a fresh {} every 25 ms woke every knob and fader that reads a preview (Wave 3, the frame budget).
+  if (!rides.size && Object.keys(useMidiLearn.getState().previews).length) useMidiLearn.setState({ previews: {} });
   rememberControllerValues(performance.now());
 }
 /** One desk mount owns all listeners, and releases every note on exit or focus loss. */

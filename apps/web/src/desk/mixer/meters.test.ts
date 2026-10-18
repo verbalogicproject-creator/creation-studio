@@ -49,3 +49,16 @@ describe("one mixer animation loop", () => {
     expect(r.frames.size).toBe(0);
   });
 });
+
+describe("the meter store (Wave 3, the frame budget)", () => {
+  it("wakes only the meters whose reading changed", async () => {
+    const { createMeterStore } = await import("./meters.ts");
+    const store = createMeterStore(), woke: string[] = [];
+    store.subscribe("a", () => woke.push("a")); store.subscribe("b", () => woke.push("b"));
+    store.push({ a: { kind: "level", db: -6, fill: 0.5, clip: false }, b: undefined });
+    store.push({ a: { kind: "level", db: -6, fill: 0.5, clip: false }, b: undefined }); // the same numbers: nobody wakes
+    store.push({ a: { kind: "level", db: -3, fill: 0.6, clip: false }, b: undefined });
+    expect(woke).toEqual(["a", "a"]);
+    expect(store.get("a")).toMatchObject({ db: -3 });
+  });
+});
