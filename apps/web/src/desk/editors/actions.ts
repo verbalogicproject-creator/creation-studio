@@ -83,7 +83,9 @@ export function finishAddedTrack(channel: string): void {
   const block = lane?.blocks.find((b) => b.pattern === selection.pattern);
   const target = lane && block && openTarget(song, lane.id, block.id);
   if (target?.kind === "roll" || target?.kind === "drums") openEditorTarget(target);
-  openInstrument(channel);
+  // An audio track has no instrument to show: a dropped loop stays on the playlist, as in FL (found by ~/pw/desk-preg06.mjs:
+  // an empty instrument window opened over the clip you were about to fade).
+  if (song.channels.find((c) => c.id === channel)?.kind !== "audio") openInstrument(channel);
   revealLane(song.lanes.find((l) => l.channel === channel)?.id);
 }
 /** Scroll the playlist so a lane that was just made is in view (after the next frame, when its row exists). */
