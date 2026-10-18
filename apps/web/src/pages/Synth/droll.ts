@@ -47,6 +47,20 @@ export function rowPitch(row: DrumRow, channelNotes: readonly Note[]): number {
 /** The notes of a channel that belong to a row: all of the kick channel's, or the drums channel's at the pad's pitch. */
 export const rowNotes = (row: DrumRow, channelNotes: readonly Note[]): Note[] => (row.kind === "kick" ? [...channelNotes] : channelNotes.filter((n) => n.pitch === row.pitch));
 
+/** A row's notes by their grid step. The grid builds this once per row, then each cell only looks up its hits. */
+export function indexRowNotes(row: DrumRow, channelNotes: readonly Note[], stepBeats: number): Map<number, Note[]> {
+  const indexed = new Map<number, Note[]>();
+  for (const note of rowNotes(row, channelNotes)) {
+    const step = Math.floor((note.start + TICK / 2) / stepBeats);
+    const hits = indexed.get(step);
+    if (hits) hits.push(note);
+    else indexed.set(step, [note]);
+  }
+  return indexed;
+}
+
+export const stepState = (notes: readonly Note[]): StepState => (notes.length === 0 ? "off" : notes.some((n) => n.accent) ? "accent" : "on");
+
 /** The notes of a row in one step's window [step × stepBeats, (step + 1) × stepBeats). */
 export function cellNotes(row: DrumRow, channelNotes: readonly Note[], step: number, stepBeats: number): Note[] {
   const from = step * stepBeats - TICK / 2, to = (step + 1) * stepBeats - TICK / 2;
@@ -54,8 +68,7 @@ export function cellNotes(row: DrumRow, channelNotes: readonly Note[], step: num
 }
 
 export function cellState(row: DrumRow, channelNotes: readonly Note[], step: number, stepBeats: number): StepState {
-  const ns = cellNotes(row, channelNotes, step, stepBeats);
-  return ns.length === 0 ? "off" : ns.some((n) => n.accent) ? "accent" : "on";
+  return stepState(cellNotes(row, channelNotes, step, stepBeats));
 }
 
 /** How many steps a pattern has at a step length (a partial last step does not count). */

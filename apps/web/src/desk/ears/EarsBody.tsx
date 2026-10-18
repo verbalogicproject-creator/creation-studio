@@ -10,6 +10,7 @@ import { useSelectedChannel } from "../followSelection.ts";
 import "./ears.css";
 
 const number = (value: number | null | undefined, digits = 1) => value == null ? "Waiting" : value.toFixed(digits);
+export const TRACK_SELECTION_DEBOUNCE_MS = 150;
 export const loudnessPosition = (lu: number | null) => lu === null ? 0 : Math.max(0, Math.min(100, (lu + 60) / 60 * 100));
 function LoudnessRow({ title, value }: { title: string; value: number | null }) {
   return <div className="ears-loudness-row"><span>{title}</span><div className="ears-strip" aria-hidden="true"><div className="ears-level" style={{ width: `${loudnessPosition(value)}%` }} />{[-14, -9].map((lu) => <i key={lu} style={{ left: `${loudnessPosition(lu)}%` }} />)}</div><output>{number(value)} LUFS</output></div>;
@@ -21,9 +22,14 @@ export function EarsBody({ window: win }: WindowBodyProps) {
   const selectedChannel = useSelectedChannel();
   const songTempo = useSynth((s) => s.song.tempo[0]?.bpm ?? 120);
   useEffect(() => {
-    if (!win.minimised && source === "track" && ready) void startEars("track", false, selectedChannel);
-    return source === "track" ? () => { if (useEars.getState().source === "track") stopEars(); } : undefined;
+    if (win.minimised || source !== "track" || !ready) return;
+    const timer = window.setTimeout(() => { void startEars("track", false, selectedChannel); }, TRACK_SELECTION_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
   }, [win.minimised, source, ready, selectedChannel]);
+  useEffect(() => {
+    if (source !== "track") return;
+    return () => { if (useEars.getState().source === "track") stopEars(); };
+  }, [source]);
   useEffect(() => {
     if (!win.minimised && source === "master" && ready && status !== "starting" && status !== "running") void startEars("master");
     return source === "master" ? () => { if (useEars.getState().source === "master") stopEars(); } : undefined;

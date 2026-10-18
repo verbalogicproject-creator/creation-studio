@@ -9,14 +9,22 @@ type Options = { processorOptions: { shared: Shared; ring: TapRing; heardFrames:
 declare function registerProcessor(name: string, processor: { new(options: Options): AudioWorkletProcessor }): void;
 
 class EarsTapPlayer extends AudioWorkletProcessor {
-  private readonly shared: ReturnType<typeof views>;
-  private readonly tap: ReturnType<typeof tapViews>;
-  private readonly heardFrames: number;
+  private shared: ReturnType<typeof views>;
+  private tap: ReturnType<typeof tapViews>;
+  private heardFrames: number;
   constructor(options: Options) {
     super();
     this.shared = views(options.processorOptions.shared);
     this.tap = tapViews(options.processorOptions.ring);
     this.heardFrames = options.processorOptions.heardFrames;
+    // A selected-track change only replaces the producer ring. Keep this reader and the downstream
+    // analysis worklet alive, so changing desk focus does not rebuild two AudioWorkletNodes.
+    this.port.onmessage = ({ data }) => {
+      if (data?.type !== "source") return;
+      this.shared = views(data.shared as Shared);
+      this.tap = tapViews(data.ring as TapRing);
+      this.heardFrames = data.heardFrames as number;
+    };
   }
   private complete(start: number, n: number) {
     if (start < 0) return false;

@@ -125,6 +125,14 @@ describe("the drum grid, from props", () => {
     expect(g).toContain("is-shade");
     expect(g).toContain("is-beat");
   });
+  it("indexes a row's notes once for a render instead of filtering every cell", () => {
+    const row = rows.find((candidate) => candidate.id === "pad1")!;
+    const counted = notes("drums");
+    const filter = vi.fn(counted.filter.bind(counted));
+    counted.filter = filter;
+    grid({ rows: [row], notesOf: () => counted });
+    expect(filter).toHaveBeenCalledTimes(1);
+  });
   it("shows only the page asked for, with step numbers from there", () => {
     const g = grid({ from: 16, count: 16, lengthBeats: 8 });
     expect(g).toContain('data-ctl="droll.step.pad1.17"');

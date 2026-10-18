@@ -15,7 +15,7 @@ import { createLongPress, type LongPress, useLongPress } from "../controls/longp
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import {
-  backbeat, cellNotes, cellState, channelNotes, clearRow, copyBarOne, drumRows, editCommands, fillEvery, fourOnTheFloor, offbeat, rowPitch, setStep, setStepVelocity, shiftRow, stepCount, type DrumEdit, type DrumRow, type StepState,
+  backbeat, cellNotes, cellState, channelNotes, clearRow, copyBarOne, drumRows, editCommands, fillEvery, fourOnTheFloor, indexRowNotes, offbeat, rowPitch, setStep, setStepVelocity, shiftRow, stepCount, stepState, type DrumEdit, type DrumRow, type StepState,
 } from "../droll.ts";
 import { cellAt, createDrollGesture, type DrollContext } from "../drollgesture.ts";
 import { DROLL_GRIDS, PAGE_STEPS, pageCount, pageRange, setDroll, useDroll } from "../drollui.ts";
@@ -61,14 +61,15 @@ const STATE_WORDS: Record<StepState, string> = { off: "off", on: "on", accent: "
 export function DrumGrid(p: DrumGridProps) {
   const w = p.count * p.stepW, h = p.rows.length * ROW_H;
   const cells: React.ReactNode[] = [];
+  const selectedIds = new Set(p.selection);
   p.rows.forEach((row, r) => {
-    const notes = p.notesOf(row.channel);
+    const notes = indexRowNotes(row, p.notesOf(row.channel), p.stepBeats);
     for (let i = 0; i < p.count; i++) {
       const step = p.from + i, beat = step * p.stepBeats;
-      const st = cellState(row, notes, step, p.stepBeats);
-      const hits = cellNotes(row, notes, step, p.stepBeats);
+      const hits = notes.get(step) ?? [];
+      const st = stepState(hits);
       const noteMuted = hits.length > 0 && hits.every((n) => n.muted);
-      const selected = hits.some((n) => p.selection?.includes(n.id));
+      const selected = hits.some((n) => selectedIds.has(n.id));
       const onBeat = Math.abs(beat - Math.round(beat)) < 1e-6;
       const shade = Math.floor(beat + 1e-6) % 2 === 1;
       const x = i * p.stepW, y = r * ROW_H;

@@ -11,8 +11,10 @@ director.registerState("ears", liveReadings);
 export const MICROPHONE_EXPLANATION = "Click Open microphone. Chrome will ask to use your microphone. Allow it to see live readings. Nothing is recorded or sent out of this page. Identify sends only fingerprints to your local library.";
 const set = (state: Partial<ReturnType<typeof useEars.getState>>) => useEars.setState(state);
 type TrackLease = { stop(): void; shared: unknown; ring: unknown; heardFrames: number };
-type Session = { context: AudioContext; ownsContext: boolean; stream?: MediaStream; source: AudioNode; track?: TrackLease; node?: AudioWorkletNode };
+type Session = { context: AudioContext; ownsContext: boolean; stream?: MediaStream; source: AudioNode; track?: TrackLease; trackPlayer?: AudioWorkletNode; node?: AudioWorkletNode };
 let current: Session | undefined;
+/** A tap acquired while its two worklets are still loading. `stopEars` must be able to release it immediately. */
+let pendingTrack: TrackLease | undefined;
 let generation = 0;
 let sequence = 0;
 let journey: string | undefined;
@@ -40,17 +42,38 @@ export function stopEars() {
   generation++;
   cancelStart?.(); cancelStart = undefined;
   cancelIdentify?.(); cancelIdentify = undefined;
+  pendingTrack?.stop(); pendingTrack = undefined;
   if (journey) { director.stage(journey, "result", null, "Listening cancelled"); director.end(journey); journey = undefined; }
   const session = current; current = undefined;
   if (session) {
     session.stream?.getTracks().forEach((track) => track.stop());
     if (session.node) { try { session.source.disconnect(session.node); } catch { /* Engine may already be disposed. */ } session.node.port.postMessage({ type: "stop" }); session.node.port.close(); session.node.disconnect(); }
     session.track?.stop();
+    if (session.trackPlayer) { session.trackPlayer.port.close(); session.trackPlayer.disconnect(); }
     if (session.ownsContext) { session.source.disconnect(); void session.context.close().catch(() => undefined); }
   }
   for (const request of pending.values()) { clearTimeout(request.timer); request.reject(new Error("Listening stopped")); }
   pending.clear();
   set({ status: "off", readings: null, receivedAt: null, identifying: false, match: "", message: "Listening stopped" });
+}
+
+/** Change a running selected-track Ears session without recreating its tap player or analysis worklet. */
+function swapTrack(channel: string): boolean {
+  const session = current;
+  if (!session?.track || !session.trackPlayer) return false;
+  // Free the old slot before asking for the new lease. The four-slot tap pool must never observe
+  // Ears owning two leases, even for one task turn.
+  session.track.stop();
+  session.track = undefined;
+  const result = trackAnalysisSource(channel);
+  if ("error" in result || result.context !== session.context) {
+    if (!("error" in result)) result.tap.stop();
+    return false;
+  }
+  session.track = result.tap;
+  session.trackPlayer.port.postMessage({ type: "source", shared: result.tap.shared, ring: result.tap.ring, heardFrames: result.tap.heardFrames });
+  set({ source: "track", status: "running", message: "Listening to the selected track" });
+  return true;
 }
 
 /** Choose a safe Ears source. The mounted window starts track/master listening with the current selection. */
@@ -62,6 +85,7 @@ export function chooseEarsSource(source: EarsSource) {
 /** Selected-track and master taps are agent-safe; microphone requests require a trusted user click. */
 export async function startEars(source: EarsSource, userClick = false, channel?: string) {
   if (source === "microphone" && !userClick) { set({ message: "Click Open microphone yourself to allow microphone access" }); return; }
+  if (source === "track" && useEars.getState().source === "track" && useEars.getState().status === "running" && swapTrack(channel ?? "")) return;
   stopEars();
   const mine = generation;
   set({ source, status: source === "microphone" ? "permission" : "starting", message: source === "microphone" ? "Waiting for Chrome permission" : source === "track" ? "Connecting the selected track" : "Connecting the master output" });
@@ -95,11 +119,13 @@ export async function startEars(source: EarsSource, userClick = false, channel?:
         session = { ...master, ownsContext: false };
       } else {
         unclaimedTrack = result.tap;
+        pendingTrack = unclaimedTrack;
         await loadWorklet(result.context, true);
-        if (mine !== generation) { unclaimedTrack.stop(); return; }
+        if (mine !== generation) { if (pendingTrack === unclaimedTrack) pendingTrack = undefined; unclaimedTrack.stop(); return; }
         const player = new AudioWorkletNode(result.context, "studio-ears-tap-player", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { shared: result.tap.shared, ring: result.tap.ring, heardFrames: result.tap.heardFrames } });
-        session = { context: result.context, ownsContext: false, source: player, track: result.tap };
+        session = { context: result.context, ownsContext: false, source: player, track: result.tap, trackPlayer: player };
         unclaimedTrack = undefined;
+        if (pendingTrack === result.tap) pendingTrack = undefined;
       }
     } else {
       director.stage(id, "permission", null, "Engine output requires no microphone permission"); stage = "stream";
@@ -132,6 +158,7 @@ export async function startEars(source: EarsSource, userClick = false, channel?:
     director.stage(id, "result", true, "Readings stay on this page"); director.end(id); journey = undefined;
     set({ source: activeSource, status: "running", message: activeSource === "track" ? "Listening to the selected track" : activeSource === "master" ? `${fallback ? `${fallback} ` : ""}Listening to the master output` : "Microphone open, listening locally" });
   } catch (e) {
+    if (pendingTrack === unclaimedTrack) pendingTrack = undefined;
     unclaimedTrack?.stop();
     if (mine !== generation) return;
     const message = e instanceof Error ? e.message : String(e);

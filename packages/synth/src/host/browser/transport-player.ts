@@ -44,6 +44,7 @@ class StudioOutputLimiter extends AudioWorkletProcessor {
   private limiter: OutputLimiter;
   private frames = 0;
   private reduction = 0;
+  private guardActive = false;
   constructor(options: { processorOptions: { code: ModuleCode } }) {
     super();
     this.limiter = new OutputLimiter(options.processorOptions.code, sampleRate);
@@ -55,9 +56,14 @@ class StudioOutputLimiter extends AudioWorkletProcessor {
     this.reduction = Math.max(this.reduction, this.limiter.reduction);
     this.frames += n;
     if (this.frames >= Math.max(1, Math.round(sampleRate / 30))) {
-      // This worklet is after render-ahead and all monitoring sources: the number belongs to the
-      // audible clock, not the ahead clock, and is deliberately sent only at meter rate.
-      this.port.postMessage({ type: "guard", reduction: this.reduction });
+      // This worklet is after render-ahead and all monitoring sources: the state belongs to the
+      // audible clock, not the ahead clock. The UI needs an on/off lamp, so do not wake it for an
+      // unchanged meter value every 33 ms.
+      const active = this.reduction > 0.00001;
+      if (active !== this.guardActive) {
+        this.guardActive = active;
+        this.port.postMessage({ type: "guard", active });
+      }
       this.frames = 0;
       this.reduction = 0;
     }

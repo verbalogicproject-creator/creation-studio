@@ -117,15 +117,28 @@ export const session: Session = {
   close: () => disposeAudio(),
 };
 
-function read(): SessionView {
+let cachedInputs: readonly unknown[] | undefined;
+let cachedView: SessionView | undefined;
+
+/** A stable snapshot lets every field reader share one object until a field it exposes changes. */
+export function read(): SessionView {
   const a = useAudio.getState(), s = synthStore.getState();
+  const songId = s.sync === "server" ? currentSongId() : undefined;
+  const inputs = [
+    a.status, a.playing, a.sampleRate, a.underruns, a.acked,
+    songId, s.song.title, s.song.revision, s.song.tempo[0]?.bpm ?? 120,
+    s.savedRevision, s.saving, s.saveFailed, s.notice,
+  ];
+  if (cachedView !== undefined && cachedInputs !== undefined && inputs.length === cachedInputs.length && inputs.every((input, index) => input === cachedInputs![index])) return cachedView;
   const badge = saveBadge(s);
-  return {
+  cachedInputs = inputs;
+  cachedView = {
     audio: a.status, playing: a.playing, sampleRate: a.sampleRate, lost: Math.max(0, a.underruns - a.acked),
-    songId: s.sync === "server" ? currentSongId() : undefined,
+    songId,
     title: s.song.title, revision: s.song.revision, bpm: s.song.tempo[0]?.bpm ?? 120,
     save: badge.kind, saveText: badge.text, notice: s.notice,
   };
+  return cachedView;
 }
 
 const subscribe = (fn: () => void) => {
