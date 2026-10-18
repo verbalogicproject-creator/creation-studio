@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { memo, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { type Shape, type ShapePoint } from "@creation-studio/synth";
 import { clipEnvelope, editPoints, hitClip, localBeat, strokePoints, valueAtY, visiblePoints, type ClipClock, type ClipHit } from "../autoclip.ts";
 import { modMini } from "../playlist.ts";
@@ -24,7 +24,7 @@ type Props = {
   commit: (label: string, commands: Command[]) => void;
 };
 /** The body edits automation; the title and right-edge grip still arrange the clip. Drafts never enter undo. */
-export function AutoClip(o: Props) {
+export const AutoClip = memo(function AutoClip(o: Props) {
   const layer = o.shape.layers.find((l) => !l.muted) ?? o.shape.layers[0];
   const [draft, setDraft] = useState<ShapePoint[]>();
   const [menu, setMenu] = useState<ClipHit>();
@@ -120,4 +120,4 @@ export function AutoClip(o: Props) {
     </svg>
     <ContextSheet open={!!menu} onClose={() => setMenu(undefined)} ctl="playlist.automation.point" title="Automation segment" items={items} />
   </>;
-}
+});
