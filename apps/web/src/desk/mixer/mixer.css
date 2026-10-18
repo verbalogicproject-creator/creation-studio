@@ -22,6 +22,10 @@
 .desk .desk-mixer-strip.is-master { position: sticky; right: 0; z-index: 1; box-shadow: -3px 0 8px rgb(0 0 0 / 25%); }
 .desk .desk-mixer-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .desk .desk-mixer-kind { color: var(--etched); font-size: var(--type-label); margin: 2px 0 4px; text-align: center; }
+.desk .desk-mixer-guard { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin: 0 auto 4px; color: var(--etched); font-size: var(--type-label); }
+.desk .desk-mixer-guard i { width: 7px; height: 7px; border-radius: 50%; background: var(--etched); box-shadow: 0 0 0 1px var(--edge); }
+.desk .desk-mixer-guard.is-reducing { color: var(--paper); }
+.desk .desk-mixer-guard.is-reducing i { background: var(--pulse); box-shadow: 0 0 6px var(--pulse); }
 .desk .desk-mixer-level { display: flex; justify-content: center; align-items: flex-start; gap: 5px; flex: 0 0 150px; }
 .desk .desk-mixer-level.is-muted { opacity: 0.65; }
 .desk .desk-mixer-level-side { display: grid; grid-template-columns: 44px 48px; align-items: center; gap: 5px 2px; }

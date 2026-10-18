@@ -12,7 +12,8 @@ export class OutputLimiter {
   private data: Float32Array;
   private inputs: number[];
   private outputs: number[];
-  private fx: { init(dsp: number, sr: number): void; setParamValue(dsp: number, index: number, value: number): void; compute(dsp: number, n: number, ins: number, outs: number): void };
+  private reductionIndex: number;
+  private fx: { init(dsp: number, sr: number): void; setParamValue(dsp: number, index: number, value: number): void; getParamValue(dsp: number, index: number): number; compute(dsp: number, n: number, ins: number, outs: number): void };
   constructor(code: ModuleCode, sampleRate: number, private quantum = 128) {
     if (code.meta.inputs !== 2 || code.meta.outputs !== 2) throw new Error("Output limiter must be stereo.");
     this.ins = (this.dsp + code.meta.size + 15) & ~15;
@@ -27,16 +28,18 @@ export class OutputLimiter {
     this.inputs.forEach((p, c) => { ptrs[this.ins / 4 + c] = p * 4; });
     this.outputs.forEach((p, c) => { ptrs[this.outs / 4 + c] = p * 4; });
     this.fx.init(this.dsp, sampleRate);
-    const ceilingIndex = (items: typeof code.meta.ui): number | undefined => {
+    const paramIndex = (items: typeof code.meta.ui, name: string): number | undefined => {
       for (const item of items) {
-        if (item.address?.endsWith("/ceiling")) return item.index;
-        const found = item.items && ceilingIndex(item.items);
+        if (item.address?.endsWith(`/${name}`)) return item.index;
+        const found = item.items && paramIndex(item.items, name);
         if (found !== undefined) return found;
       }
     };
-    const index = ceilingIndex(code.meta.ui);
-    if (index === undefined) throw new Error("Output limiter has no ceiling parameter.");
-    this.fx.setParamValue(this.dsp, index, OUTPUT_CEILING_DB);
+    const ceiling = paramIndex(code.meta.ui, "ceiling"), truePeak = paramIndex(code.meta.ui, "true_peak"), reduction = paramIndex(code.meta.ui, "reduction");
+    if (ceiling === undefined || truePeak === undefined || reduction === undefined) throw new Error("Output limiter lacks a true-peak guard parameter.");
+    this.reductionIndex = reduction;
+    this.fx.setParamValue(this.dsp, ceiling, OUTPUT_CEILING_DB);
+    this.fx.setParamValue(this.dsp, truePeak, 1);
     // No post-limiter gain, parameter messages or bypass.
   }
   process(input: readonly Float32Array[], output: readonly Float32Array[], n: number) {
@@ -52,4 +55,7 @@ export class OutputLimiter {
       for (let c = 0; c < 2; c++) output[c]?.set(this.data.subarray(this.outputs[c]!, this.outputs[c]! + count), at);
     }
   }
+
+  /** Linear gain reduction of the last processed quantum (0 means the guard did not work). */
+  get reduction() { return this.fx.getParamValue(this.dsp, this.reductionIndex); }
 }

@@ -42,13 +42,25 @@ registerProcessor("studio-player", StudioPlayer);
 // All audible sources (ring, light monitoring, auditions, metronome) enter before this guard.
 class StudioOutputLimiter extends AudioWorkletProcessor {
   private limiter: OutputLimiter;
+  private frames = 0;
+  private reduction = 0;
   constructor(options: { processorOptions: { code: ModuleCode } }) {
     super();
     this.limiter = new OutputLimiter(options.processorOptions.code, sampleRate);
   }
   process(inputs: Float32Array[][], outputs: Float32Array[][]) {
     const out = outputs[0]!;
-    this.limiter.process(inputs[0] ?? [], out, out[0]!.length);
+    const n = out[0]!.length;
+    this.limiter.process(inputs[0] ?? [], out, n);
+    this.reduction = Math.max(this.reduction, this.limiter.reduction);
+    this.frames += n;
+    if (this.frames >= Math.max(1, Math.round(sampleRate / 30))) {
+      // This worklet is after render-ahead and all monitoring sources: the number belongs to the
+      // audible clock, not the ahead clock, and is deliberately sent only at meter rate.
+      this.port.postMessage({ type: "guard", reduction: this.reduction });
+      this.frames = 0;
+      this.reduction = 0;
+    }
     return true;
   }
 }

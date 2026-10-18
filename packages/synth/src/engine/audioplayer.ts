@@ -23,7 +23,30 @@
 import { hermite, type SampleData } from "./sampler.ts";
 import { channelsAt, giveStretcher, STRETCH_BLOCK, takeStretcher, stretchCapacityReached, Stretcher } from "./stretch.ts";
 
-const FADE_MS = 5;
+/** The click guard at every new/cut edge; clip fades may be longer but never shorter. */
+export const EDGE_FADE_MS = 5;
+const CURVE_TABLE_SIZE = 4096;
+export type FadeCurve = "lin" | "eq" | "exp";
+
+/**
+ * The player runs on the render thread, but still handles enough voices that curve math belongs in
+ * tables. `eq` is the equal-power rise and `exp` is a squared rise; fade-outs read either table
+ * backwards. The interpolation is deterministic at every block size and has no per-sample pow/sin.
+ */
+const CURVE_TABLES: Record<FadeCurve, Float32Array> = {
+  lin: Float32Array.from({ length: CURVE_TABLE_SIZE + 1 }, (_, i) => i / CURVE_TABLE_SIZE),
+  eq: Float32Array.from({ length: CURVE_TABLE_SIZE + 1 }, (_, i) => Math.sin((i * Math.PI) / (2 * CURVE_TABLE_SIZE))),
+  exp: Float32Array.from({ length: CURVE_TABLE_SIZE + 1 }, (_, i) => {
+    const x = i / CURVE_TABLE_SIZE;
+    return x * x;
+  }),
+};
+
+const curveAt = (curve: FadeCurve, position: number) => {
+  const x = Math.max(0, Math.min(1, position)) * CURVE_TABLE_SIZE;
+  const i = Math.floor(x), f = x - i, table = CURVE_TABLES[curve];
+  return table[i]! + (table[Math.min(CURVE_TABLE_SIZE, i + 1)]! - table[i]!) * f;
+};
 
 /** What one `audio` engine event asks the unit to play. */
 export type AudioPlay = {
@@ -43,6 +66,13 @@ export type AudioPlay = {
   loop: boolean;
   fadeIn: boolean;
   fadeOut: boolean;
+  /** Constant clip gain (linear); absent is unity to keep old songs sample-identical. */
+  gain?: number;
+  /** The block-relative envelope. An audio pattern may form several regions, but has one fade. */
+  fade?: { inFrames: number; outFrames: number; inCurve: FadeCurve; outCurve: FadeCurve };
+  /** Absolute song-time edges of the placement that owns `fade`, never the current repeated region. */
+  blockStartFrame?: number;
+  blockEndFrame?: number;
   /** Pitch-keeping stretch (INV-008): `rate` is then the tempo ratio only, and the pitch moves by `semitones` alone. */
   stretch?: { semitones: number };
 };
@@ -61,7 +91,16 @@ type StretchVoice = { s: Stretcher; base: number; block: number; l: Float32Array
 
 const samePlay = (a: AudioPlay, b: AudioPlay) =>
   a.id === b.id && a.asset === b.asset && a.startFrame === b.startFrame && a.endFrame === b.endFrame && a.src0 === b.src0 && a.rate === b.rate &&
-  a.srcIn === b.srcIn && a.srcOut === b.srcOut && a.loop === b.loop && a.fadeIn === b.fadeIn && a.fadeOut === b.fadeOut && a.stretch?.semitones === b.stretch?.semitones;
+  a.srcIn === b.srcIn && a.srcOut === b.srcOut && a.loop === b.loop && a.fadeIn === b.fadeIn && a.fadeOut === b.fadeOut && a.gain === b.gain &&
+  a.fade?.inFrames === b.fade?.inFrames && a.fade?.outFrames === b.fade?.outFrames && a.fade?.inCurve === b.fade?.inCurve && a.fade?.outCurve === b.fade?.outCurve &&
+  a.blockStartFrame === b.blockStartFrame && a.blockEndFrame === b.blockEndFrame && a.stretch?.semitones === b.stretch?.semitones;
+
+/** A gain drag changes only the multiplier; source phase and fade state stay where they are. */
+const samePlayExceptGain = (a: AudioPlay, b: AudioPlay) =>
+  a.id === b.id && a.asset === b.asset && a.startFrame === b.startFrame && a.endFrame === b.endFrame && a.src0 === b.src0 && a.rate === b.rate &&
+  a.srcIn === b.srcIn && a.srcOut === b.srcOut && a.loop === b.loop && a.fadeIn === b.fadeIn && a.fadeOut === b.fadeOut &&
+  a.fade?.inFrames === b.fade?.inFrames && a.fade?.outFrames === b.fade?.outFrames && a.fade?.inCurve === b.fade?.inCurve && a.fade?.outCurve === b.fade?.outCurve &&
+  a.blockStartFrame === b.blockStartFrame && a.blockEndFrame === b.blockEndFrame && a.stretch?.semitones === b.stretch?.semitones;
 
 const mod = (x: number, m: number) => ((x % m) + m) % m;
 /** Loop source for the stretcher: the slice with `pad` frames of its own tail before it and of its own head after it, so the library's window never sees the seam. */
@@ -79,7 +118,7 @@ export class AudioPlayer {
   private fade: number;
 
   constructor(private samples: Record<string, SampleData> | undefined, readonly sampleRate: number, private options: { offline?: boolean } = {}) {
-    this.fade = Math.max(1, Math.round((FADE_MS / 1000) * sampleRate));
+    this.fade = Math.max(1, Math.round((EDGE_FADE_MS / 1000) * sampleRate));
   }
 
   /** Current tape substitutions, cleared with the voices (never a cumulative warning). */
@@ -153,7 +192,16 @@ export class AudioPlayer {
     for (const v of this.voices) {
       if (v.cut !== undefined) continue;
       const k = keep.find((p) => p.id === v.p.id);
-      if (!k || !samePlay(k, v.requested ?? v.p)) v.cut = frame;
+      const active = v.requested ?? v.p;
+      if (!k) v.cut = frame;
+      else if (!samePlay(k, active)) {
+        if (samePlayExceptGain(k, active)) {
+          v.p = { ...v.p, ...(k.gain === undefined ? {} : { gain: k.gain }) };
+          if (k.gain === undefined) delete v.p.gain;
+          v.requested = { ...active, ...(k.gain === undefined ? {} : { gain: k.gain }) };
+          if (k.gain === undefined) delete v.requested.gain;
+        } else v.cut = frame;
+      }
     }
     for (const p of keep) this.play(p, frame);
   }
@@ -189,7 +237,7 @@ export class AudioPlayer {
           yl = hermite(ch0[i0]!, ch0[i1]!, ch0[i2]!, ch0[i3]!, f);
           yr = stereo ? hermite(ch1[i0]!, ch1[i1]!, ch1[i2]!, ch1[i3]!, f) : yl;
         }
-        let g = 1;
+        let g = p.gain ?? 1;
         if (gain) {
           const value = gain(p, fr);
           if (value === null) { v.done = true; break; }
@@ -197,6 +245,11 @@ export class AudioPlayer {
         } else {
           if (v.fadeIn) { const d = fr - v.from; if (d < F) g *= (d + 1) / (F + 1); }
           if (p.fadeOut) { const d = p.endFrame - 1 - fr; if (d < F) g *= (d + 1) / (F + 1); }
+        }
+        if (p.fade && p.blockStartFrame !== undefined && p.blockEndFrame !== undefined) {
+          const f = p.fade;
+          if (f.inFrames > 0 && fr < p.blockStartFrame + f.inFrames) g *= curveAt(f.inCurve, (fr - p.blockStartFrame + 1) / (f.inFrames + 1));
+          if (f.outFrames > 0 && fr >= p.blockEndFrame - f.outFrames) g *= curveAt(f.outCurve, (p.blockEndFrame - fr) / (f.outFrames + 1));
         }
         if (v.cut !== undefined && fr >= v.cut) { const d = v.cut + F - fr; if (d <= 0) { v.done = true; break; } g *= d / (F + 1); }
         f32[oL + k] += yl * g;

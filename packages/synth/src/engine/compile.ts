@@ -306,8 +306,7 @@ function audioPortsOf(m: ModuleInfo): PortSpec[] {
   return [...side("in", m.inputs), ...side("out", m.outputs)];
 }
 
-export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts: { quality?: "eco" | "hq" } = {}): Compiled {
-  void opts;
+export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts: { quality?: "eco" | "hq"; outputGuard?: boolean } = {}): Compiled {
   // A v1 song object that never went through Song.parse (a template, a test literal) is upgraded here too.
   const upgraded = upgradeSong(input), song = canonicalModules(upgraded);
   const frozen = Object.fromEntries(upgraded.channels.flatMap((c) => freezeStatus(upgraded, c.id) === "frozen" ? [[c.id, frozenState(c)!]] : []));
@@ -711,12 +710,14 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
   units.push(...master.units, { kind: "clear", buf: output }, { kind: "strip", key: "master/strip", in: master.out, out: output, gainDb: song.master.volDb, ...(song.master.pan ? { pan: song.master.pan } : {}), ...(song.master.mute ? { mute: true } : {}) });
   // An insert limiter cannot protect EQ, graph sums or the fader after it. Preserve the musical
   // graph and add an output guard for songs that ask for master limiting (bypass still works).
+  // Offline render opts in even without a limiter insert, because its final destination has no
+  // browser OutputLimiter after it.
   let outputLatency = 0;
-  const protectOutput = master.units.some((u) => u.kind === "effect" && u.type === "limiter");
+  const protectOutput = opts.outputGuard === true || master.units.some((u) => u.kind === "effect" && u.type === "limiter");
   if (protectOutput) {
     const limited = buf();
     units.push({ kind: "effect", key: OUTPUT_LIMITER_KEY, type: "limiter", in: [output], out: limited });
-    params[OUTPUT_LIMITER_KEY] = { ceiling: OUTPUT_CEILING_DB };
+    params[OUTPUT_LIMITER_KEY] = { ceiling: OUTPUT_CEILING_DB, true_peak: 1 };
     output = limited;
     outputLatency = info("limiter").latencySamples;
   }

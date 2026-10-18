@@ -64,6 +64,8 @@ export type TransportOptions = {
   resolveSample?: (id: string) => Promise<Uint8Array | undefined>;
   /** Called when the player switched the live engine off by itself because it kept missing its deadline (see `arm`). The channel is no longer armed. */
   onLiveDisarm?: (reason: string) => void;
+  /** Output true-peak guard reduction from the audible worklet, sent at meter rate. */
+  onGuardReduction?: (reduction: number) => void;
 };
 
 export type Keys = { channels: Record<string, { instrument?: string; audio?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string;
@@ -161,6 +163,9 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const outputDelay = limiter.info.latencySamples / sr;
   let monoNode: GainNode | undefined;
   output.port.onmessageerror = () => { errors.push("output limiter: a message could not be unpacked"); };
+  output.port.onmessage = ({ data }) => {
+    if (data?.type === "guard" && typeof data.reduction === "number") opts.onGuardReduction?.(data.reduction);
+  };
   output.onprocessorerror = () => { errors.push("output limiter: audio processor failed"); };
 
   // Who applies the cables of controls and macros (see `setEngineControls` below): the page by default.
