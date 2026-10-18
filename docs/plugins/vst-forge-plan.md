@@ -2,6 +2,8 @@
 
 *For the build after DAW Wave 2b. Written from: the Psy Bass plugin (`../psy-bass`, working in FL Studio on Windows 11), `docs/plugins/VST-DEV-workflow.md`, a map of what Creation Studio would have to give up, and three web research passes (build/test/release, plugin quality and UI, alternatives). Sources at the end.*
 
+> **Superseded in part (2026-10-18):** the source of truth is now `VST-FORGE-SOT.md`. The user chose **shared module packages** (option B): the forge and the studio consume the same module packages; nothing is copied with commit stamps. The research, gates and sources below still hold.
+
 ## The user's decisions (2026-10-16)
 
 | Decision | Choice |
