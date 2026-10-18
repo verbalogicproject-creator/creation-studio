@@ -86,3 +86,25 @@
 .cs-pl__count { font-size: 12px; color: var(--cs-text-dim); white-space: nowrap; }
 /* A take that plays in Stretch mode (INV-008): a small mark in the block's corner. */
 .cs-pl__mark { position: absolute; left: 3px; bottom: 2px; font: 600 9px/1 var(--cs-font-mono, monospace); font-style: normal; color: var(--cs-text-dim); pointer-events: none; }
+
+/* Audio controls share their geometry with playlistgesture.ts. */
+.cs-pl__blk--audio { pointer-events: auto; }
+.cs-pl__blk--audio .cs-pl__blkname { left: 16px; right: 16px; }
+.cs-pl__fades { position: absolute; inset: 0; pointer-events: none; }
+.cs-pl__fades polygon { fill: var(--cs-slate-deep); opacity: 0.55; }
+.cs-pl__fades polyline, .cs-pl__crossfade polyline { stroke: var(--cs-amber); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.cs-pl__fadehandle { position: absolute; top: 1px; width: 12px; height: 13px; background: var(--cs-amber); border: 1px solid var(--cs-slate-deep); border-radius: 2px; cursor: ew-resize; z-index: 3; box-sizing: border-box; }
+.cs-pl__gain { position: absolute; left: 0; right: 10px; height: 8px; cursor: ns-resize; z-index: 2; }
+.cs-pl__gain::after { content: ""; position: absolute; top: 3px; left: 0; right: 0; height: 1px; background: var(--cs-text); opacity: 0.8; }
+.cs-pl__gainvalue { position: absolute; right: 12px; bottom: 2px; font: 600 10px/1.2 monospace; background: var(--cs-slate-deep); padding: 2px; pointer-events: none; z-index: 4; }
+.cs-pl__crossfade { position: absolute; pointer-events: none; z-index: 3; fill: none; }
+.cs-clip-popover__scrim { position: fixed; inset: 0; z-index: 600; background: transparent; }
+.cs-clip-popover { position: fixed; z-index: 601; box-sizing: border-box; width: min(340px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; border: 1px solid var(--cs-seam); border-radius: 8px; color: var(--cs-text); background: var(--cs-slate-deep); box-shadow: 0 8px 28px #0008; font-size: 13px; }
+.cs-clip-popover__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.cs-clip-popover label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
+.cs-clip-popover fieldset { min-width: 0; border: 1px solid var(--cs-seam); border-radius: 4px; margin: 10px 0; padding: 8px; }
+.cs-clip-popover input, .cs-clip-popover select, .cs-clip-popover button { min-height: 30px; color: inherit; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: 4px; font: inherit; }
+.cs-clip-popover input[type="number"] { width: 110px; padding: 3px 6px; }
+.cs-clip-popover button { cursor: pointer; padding: 4px 8px; }
+.cs-clip-popover__curve { display: block; width: 100%; height: 32px; }
+.cs-clip-popover__curve polyline { stroke: var(--cs-amber); stroke-width: 2; vector-effect: non-scaling-stroke; }

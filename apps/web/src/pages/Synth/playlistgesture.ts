@@ -9,7 +9,7 @@
 //           leaves one block
 //   Erase   a tap or a swipe removes the blocks the finger crosses, as one change
 // A drag begins only after `slop` pixels, so a tap is never a tiny drag.
-import { LANE_H, beatAtX, blockEnd, deleteBlocks, laneAtY, moveBlocks, paintBlocks, resizeBlocks, xOfBeat, type PView, type Placed } from "./playlist.ts";
+import { LANE_H, beatAtX, blockEnd, clipFade, clipGainDb, clipGainY, deleteBlocks, laneAtY, moveBlocks, paintBlocks, patternOf, resizeBlocks, xOfBeat, type PView, type Placed } from "./playlist.ts";
 import { beyondSlop, boxBounds, SLOP, DOUBLE_TAP_MS, GRIP, GRIP_MIN_WIDTH, snapGrid as snapTo, toggleId, type Pt } from "./grid.ts";
 import type { Song } from "@creation-studio/synth";
 
@@ -40,21 +40,33 @@ export type GestureOutput = {
   menu?: (target: { id: string; lane: string; ids: string[]; selection: string[] }) => void;
 };
 
-export type Hit = { id: string; lane: string; part: "body" | "end" };
+export type Hit = { id: string; lane: string; part: "body" | "end" | "fadeIn" | "fadeOut" | "gain" };
 
 export { SLOP, DOUBLE_TAP_MS, GRIP, GRIP_MIN_WIDTH } from "./grid.ts";
 /** The width of the end grip, and the narrowest block that has one (a narrower block moves wherever it is grabbed). */
 
 
 /** The block under a point (the last one drawn wins where blocks overlap), and which part of it. */
-export function hitBlock(c: Pick<GestureContext, "blocks" | "lanes" | "view">, p: Pt): Hit | undefined {
+export function hitBlock(c: Pick<GestureContext, "blocks" | "lanes" | "view"> & Partial<Pick<GestureContext, "song" | "selection">>, p: Pt): Hit | undefined {
   if (p.y < 0 || p.y >= c.lanes.length * LANE_H) return undefined;
   const lane = c.lanes[laneAtY(p.y, c.lanes.length)]!;
-  for (let i = c.blocks.length - 1; i >= 0; i--) {
-    const b = c.blocks[i]!;
+  // Selected clips draw above their neighbours (z-index 2); their handles must win there too.
+  const blocks = c.selection?.length ? [...c.blocks.filter((b) => !c.selection!.includes(b.block.id)), ...c.blocks.filter((b) => c.selection!.includes(b.block.id))] : c.blocks;
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i]!;
     if (b.lane !== lane) continue;
     const x0 = xOfBeat(c.view, b.block.start), x1 = xOfBeat(c.view, blockEnd(b.block));
     if (p.x < x0 || p.x > x1) continue;
+    if (c.song && patternOf(c.song, b.block.pattern)?.kind === "audio") {
+      const y = p.y % LANE_H;
+      const fadeIn = x0 + Math.max(7, (b.block.fadeIn?.beats ?? 0) * c.view.ppb);
+      const fadeOut = x1 - Math.max(7, (b.block.fadeOut?.beats ?? 0) * c.view.ppb);
+      if (y >= 3 && y <= 19) {
+        if (Math.abs(p.x - fadeIn) <= 8) return { id: b.block.id, lane, part: "fadeIn" };
+        if (Math.abs(p.x - fadeOut) <= 8) return { id: b.block.id, lane, part: "fadeOut" };
+      }
+      if (p.x < x1 - 10 && Math.abs(y - clipGainY(b.block.gainDb)) <= 4) return { id: b.block.id, lane, part: "gain" };
+    }
     return { id: b.block.id, lane, part: x1 - x0 >= GRIP_MIN_WIDTH && p.x > x1 - GRIP ? "end" : "body" };
   }
   return undefined;
@@ -77,7 +89,7 @@ type State =
   | { kind: "erase"; ids: Set<string> }
   | { kind: "paint"; lane: string; from: number; to: number; at: Pt; before: Placed[]; made: Placed[] }
   | { kind: "pending"; hit: Hit; at: Pt; before: Placed[]; grabbed: Placed; wasSelected: boolean; selectionAtDown: string[]; offset: number; second: boolean }
-  | { kind: "moving" | "resizing"; hit: Hit; at: Pt; before: Placed[]; grabbed: Placed; ids: string[]; offset: number }
+  | { kind: "moving" | "resizing" | "levels"; hit: Hit; at: Pt; before: Placed[]; grabbed: Placed; ids: string[]; offset: number }
   | { kind: "boxing"; at: Pt; moved: boolean };
 
 export type Gesture = {
@@ -100,7 +112,20 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
   const far = (a: Pt, b: Pt) => beyondSlop(a, b, slop);
 
   const paintFor = (c: GestureContext, s: Extract<State, { kind: "paint" }>, to: number): Placed[] => (c.paint === undefined ? [] : paintBlocks(c.song, s.lane, c.paint, s.from, to, c.step));
-  const compute = (c: GestureContext, s: Extract<State, { kind: "moving" | "resizing" }>, p: Pt): Placed[] => {
+  const compute = (c: GestureContext, s: Extract<State, { kind: "moving" | "resizing" | "levels" }>, p: Pt): Placed[] => {
+    if (s.kind === "levels") {
+      const block = { ...s.grabbed.block };
+      if (s.hit.part === "gain") {
+        const db = clipGainDb((block.gainDb ?? 0) + (s.at.y - p.y) * 0.5);
+        if (db === 0) delete block.gainDb; else block.gainDb = db;
+      } else if (s.hit.part === "fadeIn" || s.hit.part === "fadeOut") {
+        const side = s.hit.part;
+        const beats = snapTo((block[side]?.beats ?? 0) + (p.x - s.at.x) / c.view.ppb * (side === "fadeIn" ? 1 : -1), c.step);
+        const fade = clipFade(block, side, beats);
+        if (fade) block[side] = fade; else delete block[side];
+      }
+      return s.before.map((b) => b.block.id === block.id ? { ...b, block } : b);
+    }
     if (s.kind === "resizing") return resizeBlocks(s.before, s.ids, snapTo(beatAtX(c.view, p.x), c.step) - blockEnd(s.grabbed.block), c.step);
     const start = snapTo(beatAtX(c.view, p.x) - s.offset, c.step);
     return moveBlocks(s.before, s.ids, start - s.grabbed.block.start, laneAtY(p.y, c.lanes.length) - c.lanes.indexOf(s.grabbed.lane), c.lanes);
@@ -144,7 +169,8 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
       const now = clock();
       // A block a tap placed a moment ago ignores the next tap (a double tap on empty space must leave one block, not delete it).
       if (lastPlaced !== undefined && lastPlaced.ids.includes(hit.id) && now - lastPlaced.t < DOUBLE_TAP_MS) return;
-      const second = lastTap !== undefined && lastTap.id === hit.id && now - lastTap.t < DOUBLE_TAP_MS && !far(lastTap.at, p);
+      // Audio double-click opens Properties in the view, including on touch. It must never delete first.
+      const second = patternOf(c.song, grabbed.block.pattern)?.kind !== "audio" && lastTap !== undefined && lastTap.id === hit.id && now - lastTap.t < DOUBLE_TAP_MS && !far(lastTap.at, p);
       const selectionAtDown = [...c.selection];
       const wasSelected = selectionAtDown.includes(hit.id);
       if (!wasSelected && !second) out.select([hit.id]);
@@ -181,11 +207,11 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
       if (s.kind === "pending") {
         if (!far(s.at, p)) return;
         const ids = s.wasSelected ? s.selectionAtDown : [s.hit.id];
-        state = { kind: s.hit.part === "end" ? "resizing" : "moving", hit: s.hit, at: s.at, before: s.before, grabbed: s.grabbed, ids, offset: s.offset };
+        state = { kind: s.hit.part === "end" ? "resizing" : s.hit.part === "body" ? "moving" : "levels", hit: s.hit, at: s.at, before: s.before, grabbed: s.grabbed, ids, offset: s.offset };
         if (!s.wasSelected) out.select([s.hit.id]);
       }
       const t = state;
-      if (t.kind === "moving" || t.kind === "resizing") out.draft(compute(c, t, p));
+      if (t.kind === "moving" || t.kind === "resizing" || t.kind === "levels") out.draft(compute(c, t, p));
     },
 
     up(p) {
@@ -213,6 +239,7 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
         return;
       }
       if (s.kind === "pending") {
+        if (s.hit.part === "gain" || s.hit.part === "fadeIn" || s.hit.part === "fadeOut") { lastTap = undefined; return; }
         if (s.second) {
           // the second tap of a double tap: the block goes, as one change, and leaves the selection
           lastTap = undefined;
@@ -225,10 +252,10 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
         if (s.wasSelected) out.select(s.selectionAtDown.length > 1 ? [s.hit.id] : []);
         return;
       }
-      if (s.kind === "moving" || s.kind === "resizing") {
+      if (s.kind === "moving" || s.kind === "resizing" || s.kind === "levels") {
         const final = compute(c, s, p);
         out.draft(undefined);
-        out.commit(s.kind === "moving" ? "Move blocks" : "Resize blocks", s.before, final);
+        out.commit(s.kind === "moving" ? "Move blocks" : s.kind === "resizing" ? "Resize blocks" : s.hit.part === "gain" ? "Clip gain" : "Clip fade", s.before, final);
       }
     },
 

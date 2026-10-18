@@ -4,7 +4,7 @@
 //
 // Rules of the model: a block never starts before beat 0 and is never shorter than the snap step; painting never stacks (a copy that would land on an occupied span
 // of its lane is skipped); a block may overlap another on purpose (a move or a resize can), as the format allows. Every edit is ONE envelope.
-import { curveAt, instrumentRoot, snapBeat, type Block, type Command, type Pattern, type Shape, type Song } from "@creation-studio/synth";
+import { bpmAt, curveAt, instrumentRoot, snapBeat, type Block, type ClipFade, type Command, type Pattern, type Shape, type Song } from "@creation-studio/synth";
 import { channelCap } from "./tracks.ts";
 import { beatsPerBar, freshIds, midiPattern, TICK } from "./roll.ts";
 
@@ -95,7 +95,7 @@ export function seams(block: Block, patternLength: number): number[] {
   if (!(patternLength > 0)) return [];
   const out: number[] = [];
   const end = blockEnd(block);
-  for (let at = block.start + (patternLength - block.offset); at < end - TICK; at += patternLength) out.push(snapBeat(at));
+  for (let at = block.start + (patternLength - block.offset % patternLength); at < end - TICK; at += patternLength) out.push(snapBeat(at));
   return out;
 }
 
@@ -161,11 +161,74 @@ export function modMini(shape: Shape | undefined, n = 32, span?: { offset: numbe
   return values;
 }
 /** Peaks (0..1) of an audio take, resampled to `n` bars. */
-export function peaksMini(peaks: readonly number[] | undefined, n = 48): number[] {
+export function peaksMini(peaks: readonly number[] | undefined, n = 48, span?: { block: Block; pattern: Extract<Pattern, { kind: "audio" }>; duration: number; bpm: number }): number[] {
   if (peaks === undefined || peaks.length === 0) return [];
   const top = Math.max(...peaks, 1e-9);
-  return Array.from({ length: n }, (_, i) => (peaks[Math.min(peaks.length - 1, Math.floor((i / n) * peaks.length))] ?? 0) / top);
+  return Array.from({ length: n }, (_, i) => {
+    if (!span) return (peaks[Math.min(peaks.length - 1, Math.floor(i / n * peaks.length))] ?? 0) / top;
+    const { block, pattern: p, duration, bpm } = span;
+    if (!(duration > 0)) return 0;
+    const local = block.offset % p.lengthBeats + i / n * block.length;
+    if (!p.loop && local >= p.lengthBeats) return 0;
+    const beat = local % p.lengthBeats;
+    const secondsPerBeat = p.stretch ? 60 / p.stretch.sourceBpm * (p.stretch.mode === "stretch" ? 1 : 2 ** (p.stretch.semitones / 12)) : 60 / bpm;
+    const lo = Math.min(duration, p.srcIn), hi = Math.min(duration, p.srcOut ?? duration), width = hi - lo;
+    if (!(width > 0)) return 0;
+    const elapsed = beat * secondsPerBeat;
+    if (!p.loop && elapsed >= width) return 0;
+    const seconds = lo + (p.loop ? elapsed % width : elapsed);
+    return (peaks[Math.min(peaks.length - 1, Math.floor(seconds / duration * peaks.length))] ?? 0) / top * 10 ** ((block.gainDb ?? 0) / 20);
+  });
 }
+
+/** Geometry shared by the drawn gain line and the DOM-free hit test (lane-relative pixels). */
+export const clipGainY = (gainDb = 0): number => 22 + (12 - gainDb) / 72 * 32;
+export const clipGainDb = (gainDb: number): number => Math.round(clamp(gainDb, -60, 12) * 10) / 10;
+export type ClipLevelChange = Pick<Extract<Command, { op: "set_clip_fades" }>, "gainDb" | "fadeIn" | "fadeOut">;
+export function clipLevelCommand(lane: string, block: string, change: ClipLevelChange): Command {
+  return { op: "set_clip_fades", lane, block, ...change, ...(change.gainDb === 0 ? { gainDb: null } : {}) };
+}
+/** Zero means no fade, and changing one handle leaves room for the other. */
+export function clipFade(block: Block, side: "fadeIn" | "fadeOut", beats: number, curve = block[side]?.curve ?? "lin"): ClipFade | null {
+  const room = Math.min(4096, Math.max(0, block.length - (block[side === "fadeIn" ? "fadeOut" : "fadeIn"]?.beats ?? 0)));
+  const length = Math.min(room, snapBeat(Math.max(0, beats)));
+  return length > 0 ? { beats: length, curve } : null;
+}
+/** Display only: the engine owns the audible envelope. */
+export function fadeValue(at: number, curve: ClipFade["curve"] = "lin"): number {
+  const t = clamp(at, 0, 1);
+  return curve === "eq" ? Math.sin(t * Math.PI / 2) : curve === "exp" ? t * t : t;
+}
+export function fadePoints(fade: ClipFade, side: "fadeIn" | "fadeOut", width = 100, height = 40): string {
+  return Array.from({ length: 33 }, (_, i) => `${i / 32 * width},${height * (1 - fadeValue(side === "fadeIn" ? i / 32 : 1 - i / 32, fade.curve))}`).join(" ");
+}
+export type ClipOverlap = { left: Placed; right: Placed; start: number; end: number };
+export function crossfadePoints(overlap: ClipOverlap, side: "left" | "right", width: number): string {
+  const block = overlap[side].block, fade = side === "left" ? block.fadeOut : block.fadeIn;
+  return Array.from({ length: 33 }, (_, i) => {
+    const beat = overlap.start + i / 32 * (overlap.end - overlap.start);
+    const at = side === "left" ? blockEnd(block) - beat : beat - block.start;
+    return `${i / 32 * width},${40 * (1 - (fade ? fadeValue(at / fade.beats, fade.curve) : 1))}`;
+  }).join(" ");
+}
+/** A crossfade needs staggered starts AND ends: a contained clip has no pair of meeting outer edges. */
+export function audioOverlaps(song: Song, blocks = placedOf(song)): ClipOverlap[] {
+  const audio = blocks.filter((p) => patternOf(song, p.block.pattern)?.kind === "audio");
+  const out: ClipOverlap[] = [];
+  for (const left of audio) for (const right of audio) {
+    if (left.lane !== right.lane || left.block.start >= right.block.start || blockEnd(left.block) >= blockEnd(right.block) || blockEnd(left.block) <= right.block.start) continue;
+    out.push({ left, right, start: right.block.start, end: blockEnd(left.block) });
+  }
+  return out;
+}
+/** Two domain commands, one caller-owned envelope. Outer fades fit alongside the new overlap. */
+export function crossfadeCommands(overlap: ClipOverlap): Command[] {
+  const beats = snapBeat(overlap.end - overlap.start), fade = { beats, curve: "eq" as const };
+  return [clipLevelCommand(overlap.left.lane, overlap.left.block.id, { fadeIn: clipFade({ ...overlap.left.block, fadeOut: fade }, "fadeIn", overlap.left.block.fadeIn?.beats ?? 0), fadeOut: fade }),
+    clipLevelCommand(overlap.right.lane, overlap.right.block.id, { fadeIn: fade, fadeOut: clipFade({ ...overlap.right.block, fadeIn: fade }, "fadeOut", overlap.right.block.fadeOut?.beats ?? 0) })];
+}
+
+export const audioClipBpm = (song: Song, block: Block): number => bpmAt(song.tempo, block.start);
 
 // ---------- commands ----------
 
@@ -188,6 +251,11 @@ export function diffBlocks(before: readonly Placed[], after: readonly Placed[]):
       const patch: Record<string, unknown> = {};
       for (const k of ["pattern", "start", "length", "offset", "muted"] as const) if (old.block[k] !== p.block[k]) patch[k] = p.block[k];
       if (Object.keys(patch).length > 0) out.push({ op: "update", coll: `lanes/${p.lane}/blocks`, id: p.block.id, patch });
+      const levels: ClipLevelChange = {};
+      for (const k of ["gainDb", "fadeIn", "fadeOut"] as const) {
+        if (JSON.stringify(old.block[k]) !== JSON.stringify(p.block[k])) Object.assign(levels, { [k]: p.block[k] ?? null });
+      }
+      if (Object.keys(levels).length) out.push(clipLevelCommand(p.lane, p.block.id, levels));
     }
   }
   return out;
@@ -230,7 +298,16 @@ export function moveBlocks(blocks: readonly Placed[], ids: readonly string[], dB
 
 /** Change the length of blocks by `dBeats`: never shorter than `minLength`. A block longer than its pattern repeats it (seams). */
 export function resizeBlocks(blocks: readonly Placed[], ids: readonly string[], dBeats: number, minLength: number): Placed[] {
-  return blocks.map((p) => (ids.includes(p.block.id) ? { ...p, block: { ...p.block, length: Math.max(minLength, snapBeat(p.block.length + dBeats)) } } : p));
+  return blocks.map((p) => {
+    if (!ids.includes(p.block.id)) return p;
+    const block = { ...p.block, length: Math.max(minLength, snapBeat(p.block.length + dBeats)) };
+    if (block.fadeIn) block.fadeIn = { ...block.fadeIn, beats: Math.min(block.fadeIn.beats, block.length) };
+    if (block.fadeOut) {
+      const fade = clipFade(block, "fadeOut", block.fadeOut.beats);
+      if (fade) block.fadeOut = fade; else delete block.fadeOut;
+    }
+    return { ...p, block };
+  });
 }
 
 export const deleteBlocks = (blocks: readonly Placed[], ids: readonly string[]): Placed[] => blocks.filter((p) => !ids.includes(p.block.id));
