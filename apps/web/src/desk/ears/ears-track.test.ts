@@ -17,14 +17,38 @@ function installWorklets() {
 }
 afterEach(() => { stopEars(); audio.track.mockReset(); audio.master = null; vi.unstubAllGlobals(); });
 
-it("follows the selected track, re-leases when selection changes, and releases on close", async () => {
-  installWorklets();
-  const ctx = context(), first = { shared: {}, ring: {}, heardFrames: 0, stop: vi.fn() }, second = { shared: {}, ring: {}, heardFrames: 0, stop: vi.fn() };
-  audio.track.mockImplementation((channel: string) => channel === "bass" ? { context: ctx, tap: first } : { context: ctx, tap: second });
+it("follows the selected track, re-leases without rebuilding worklets, and releases on close", async () => {
+  const nodes: { name: string; port: { onmessage: (event: { data: { type: string } }) => void; postMessage: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> } }[] = [];
+  vi.stubGlobal("AudioWorkletNode", class {
+    port = { onmessage: undefined as unknown as (event: { data: { type: string } }) => void, postMessage: vi.fn(), close: vi.fn() };
+    constructor(_context: unknown, readonly name: string) { nodes.push(this); }
+    connect = vi.fn(() => { if (this.name === "al3-ears") queueMicrotask(() => this.port.onmessage({ data: { type: "ready" } })); });
+    disconnect = vi.fn();
+  });
+  const ctx = context();
+  let leases = 0, peakLeases = 0;
+  const lease = () => {
+    let active = false;
+    return {
+      shared: {}, ring: {}, heardFrames: 0,
+      claim: () => { active = true; leases += 1; peakLeases = Math.max(peakLeases, leases); },
+      stop: vi.fn(() => { if (active) { active = false; leases -= 1; } }),
+    };
+  };
+  const first = lease(), second = lease();
+  audio.track.mockImplementation((channel: string) => {
+    if (channel === "bass") { first.claim(); return { context: ctx, tap: first }; }
+    expect(leases).toBe(0);
+    second.claim();
+    return { context: ctx, tap: second };
+  });
   await startEars("track", false, "bass");
   expect(audio.track).toHaveBeenLastCalledWith("bass"); expect(useEars.getState()).toMatchObject({ source: "track", status: "running" });
   await startEars("track", false, "lead");
   expect(first.stop).toHaveBeenCalledOnce(); expect(audio.track).toHaveBeenLastCalledWith("lead");
+  expect(nodes.map((node) => node.name)).toEqual(["studio-ears-tap-player", "al3-ears"]);
+  expect(nodes[0]!.port.postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "source", ring: second.ring }));
+  expect(peakLeases).toBe(1);
   stopEars(); expect(second.stop).toHaveBeenCalledOnce();
 });
 
