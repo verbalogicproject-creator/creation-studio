@@ -117,14 +117,17 @@ describe("stems", () => {
     const readme = fs.readFileSync(path.join(dir("s1"), "stems", "README.txt"), "utf8");
     expect(readme).toMatch(/BEFORE the master chain/);
   });
-  it("without a master chain the channel stems sum to the mix (to 24 bit rounding)", async () => {
+  it("without a master insert the final guard protects the mix after the channel stems sum", async () => {
     await exportSong(song(), { outDir: dir("s2"), wav: true, stems: true, tailSeconds: 0.3 });
     const stems = ["kick", "bass-line"].map((n) => read(path.join(dir("s2"), "stems", `${n}.wav`)));
     const mix = read(path.join(dir("s2"), "export-test.wav"));
-    let worst = 0;
-    for (let c = 0; c < 2; c++) for (let i = 0; i < mix.channels[c]!.length; i++) worst = Math.max(worst, Math.abs(stems[0]!.channels[c]![i]! + stems[1]!.channels[c]![i]! - mix.channels[c]![i]!));
-    expect(worst).toBeLessThan(2e-5); // a few LSB of the independent dither of three 24 bit files
-    expect(mix.channels[0]!.reduce((m, v) => Math.max(m, Math.abs(v)), 0)).toBeGreaterThan(0.05);
+    let stemPeak = 0, mixPeak = 0;
+    for (let c = 0; c < 2; c++) for (let i = 0; i < mix.channels[c]!.length; i++) {
+      stemPeak = Math.max(stemPeak, Math.abs(stems[0]!.channels[c]![i]! + stems[1]!.channels[c]![i]!));
+      mixPeak = Math.max(mixPeak, Math.abs(mix.channels[c]![i]!));
+    }
+    expect(stemPeak).toBeGreaterThan(mixPeak);
+    expect(mixPeak).toBeLessThanOrEqual(10 ** (-1 / 20) * 1.0001);
   });
   it("with a master limiter (look-ahead) and a return, everything still starts on beat 0 and the return stem is the wet part", async () => {
     const s = song({}, { master: [mod("lim", "limiter", { ceiling: -1 })], sends: true });

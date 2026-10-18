@@ -12,7 +12,7 @@ import { DRAG_MIME } from "../registry.ts";
 import { openPlugin } from "../workspace.ts";
 import { selectOnBus, useSelectedChannel } from "../followSelection.ts";
 import { synthStore, useSynth } from "../../pages/Synth/store.ts";
-import { liveParam, setTouched } from "../../pages/Synth/audio.ts";
+import { liveParam, setTouched, useAudio } from "../../pages/Synth/audio.ts";
 import { Fader } from "../../pages/Synth/controls/Fader.tsx";
 import { Knob } from "../../pages/Synth/controls/Knob.tsx";
 import { VOLUME_DB } from "../../pages/Synth/params.ts";
@@ -55,6 +55,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
   const [problem, setProblem] = useState<string>();
   const frame = useRef<HTMLElement>(null);
   const readings = useMixerMeters(strips, visible && !matrix, frame);
+  const guardReduction = useAudio((s) => s.guardReduction);
   const execute = (plan: CommandPlan, label: string) => {
     if (plan.problem) { setProblem(plan.problem); return false; }
     if (!plan.commands.length) { setProblem(undefined); return true; }
@@ -76,7 +77,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
       <button type="button" onClick={() => show({ type: "bus", kind: "return" })}>New return</button><button type="button" onClick={() => show({ type: "bus", kind: "group" })}>New group</button>
     </header>
     {matrix ? <SendMatrix song={song} strips={strips} run={run} /> : <div className="desk-mixer-strips" aria-label="Mixer strips">
-      {strips.map((strip) => <MixerStrip key={strip.key} song={song} strip={strip} selected={selected.key === strip.key} reading={readings[strip.key]} run={run} show={show} drop={drop} pick={() => pickStrip(strip)} />)}
+      {strips.map((strip) => <MixerStrip key={strip.key} song={song} strip={strip} selected={selected.key === strip.key} reading={readings[strip.key]} guardReduction={guardReduction} run={run} show={show} drop={drop} pick={() => pickStrip(strip)} />)}
     </div>}
     <MixerDetails song={song} strip={selected} run={run} show={show} drop={drop} />
     <div className={`desk-mixer-status${problem ? " is-problem" : ""}`} role={problem ? "alert" : "status"}>{problem ?? "Drag slots onto a wire to move. Hold Ctrl or Alt to copy. Click a slot to open its plugin."}</div>
@@ -84,7 +85,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
   </section>;
 }
 
-function MixerStrip({ song, strip, selected, reading, run, show, drop, pick }: { song: Song; strip: Strip; selected: boolean; reading: MeterReading; run: Run; show: (m: Menu) => void; drop: Drop; pick: () => void }) {
+function MixerStrip({ song, strip, selected, reading, guardReduction, run, show, drop, pick }: { song: Song; strip: Strip; selected: boolean; reading: MeterReading; guardReduction: number; run: Run; show: (m: Menu) => void; drop: Drop; pick: () => void }) {
   const volumePreview = useControllerPreview({ kind: "strip", owner: strip.id, param: "volDb" });
   const panPreview = useControllerPreview({ kind: "strip", owner: strip.id, param: "pan" });
   const silenced = strip.mute || (strip.kind === "channel" && song.channels.some((c) => c.solo) && !strip.solo);
@@ -92,6 +93,7 @@ function MixerStrip({ song, strip, selected, reading, run, show, drop, pick }: {
     <button type="button" className="desk-mixer-name" aria-pressed={selected} onClick={pick}>{strip.name}</button>
     {strip.kind === "channel" && <><button type="button" aria-label={`${strip.name} track menu`} onClick={() => show({ type: "channel", id: strip.id })}>Track menu</button><FreezeLine channel={strip.id} /></>}
     <span className="desk-mixer-kind">{strip.source ? `Pad ${strip.source.pad}` : strip.kind === "channel" ? "Channel" : strip.kind === "master" ? "Main output" : `${strip.kind === "return" ? "Return" : "Group"} bus`}</span>
+    {strip.kind === "master" && <GuardLight reduction={guardReduction ?? 0} />}
     {strip.kind === "channel" && !strip.source && <FitLamp channelId={strip.id} ctl={`desk.mixer.${strip.key}.fit`} />}
     <div className={`desk-mixer-level${silenced ? " is-muted" : ""}`}>
       <div data-port={stripAnchor(strip.owner, "volDb")}><Fader sagId={sagIds.strip(ownerKey(strip.owner), "volDb")} journeyTarget={{ kind: "strip", owner: strip.id, param: "volDb" }} ctl={`desk.mixer.${strip.key}.volume`} label={`${strip.name} volume`} cap={strip.colour} height={124} value={volumePreview ?? strip.volDb} spec={VOLUME_DB} onTouch={(on) => { if (on) touchTarget({ kind: "strip", owner: strip.id, param: "volDb" }, `${strip.name} volume`); setTouched(on); }} onChange={(v) => { for (const write of mixLiveWrites(synthStore.getState().song, strip.owner, "gainDb", v)) liveParam(write.target, write.value); }} onCommit={(v) => run({ type: "mix", owner: strip.owner, patch: { volDb: v } }, `${strip.name} volume`)} /></div>
@@ -123,6 +125,11 @@ function MixerStrip({ song, strip, selected, reading, run, show, drop, pick }: {
     </div>
     {strip.kind !== "master" && <div className="desk-mixer-sends" aria-label={`${strip.name} sends`}>{sendChoices(song, strip.owner).map((choice) => <SendCell key={choice.id} strip={strip} bus={choice.id} name={choice.name} reason={choice.reason} run={run} compact />)}{song.buses.length === 0 && <span>No buses yet</span>}</div>}
   </article>;
+}
+
+function GuardLight({ reduction }: { reduction: number }) {
+  const active = reduction > 0.00001;
+  return <span className={`desk-mixer-guard${active ? " is-reducing" : ""}`} role="status" aria-label={active ? "Output true-peak guard reducing" : "Output true-peak guard ready"} title={active ? "Output true-peak guard is reducing" : "Output true-peak guard ready"}><i aria-hidden="true" />Guard</span>;
 }
 
 function PeakMeter({ name, reading }: { name: string; reading: MeterReading }) {

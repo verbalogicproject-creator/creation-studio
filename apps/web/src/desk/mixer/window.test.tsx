@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { WindowState } from "@creation-studio/synth";
+import { useAudio } from "../../pages/Synth/audio.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
 import { psyTemplate } from "../../pages/Synth/template.ts";
 import { MixerContent, MixerWindow } from "../windows/mixer.tsx";
@@ -9,7 +10,8 @@ import { WINDOWS } from "../registry.ts";
 import { actionCommands } from "./model.ts";
 
 const initial = synthStore.getState();
-afterEach(() => synthStore.setState(initial, true));
+const initialAudio = useAudio.getState();
+afterEach(() => { synthStore.setState(initial, true); useAudio.setState(initialAudio, true); });
 const win = WindowState.parse({ id: "mixer", type: "mixer", x: 0, y: 0, w: 1280, h: 560 });
 
 describe("Mixer window markup", () => {
@@ -24,6 +26,7 @@ describe("Mixer window markup", () => {
     expect(html).not.toContain('aria-label="Solo Master"');
     expect(html).not.toContain('aria-label="Solo Reverb"');
     expect(html).toContain('aria-label="Mute Master"');
+    expect(html).toContain('aria-label="Output true-peak guard ready"');
     expect(html).toContain('data-ctl="desk.mixer.master.pan"');
     expect(html).toContain("Send matrix");
     expect(html).toContain('aria-label="Bass Comp key source"');

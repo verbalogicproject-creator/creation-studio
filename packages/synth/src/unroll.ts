@@ -3,7 +3,7 @@
 // Worker, offline export and inspect_region all read the song through this.
 import { eventsInWindow, type ScheduledEvent, type Timeline, type TimelineNote } from "./core/schedule.ts";
 import { snapBeat } from "./schema/common.ts";
-import type { AssetRef, Song } from "./schema/index.ts";
+import type { AssetRef, ClipFade, Song } from "./schema/index.ts";
 
 export type AudioRegion = {
   channel: string;
@@ -13,6 +13,13 @@ export type AudioRegion = {
   /** Song beats [start, start + length). */
   start: number;
   length: number;
+  /** The placement's outer song-time edges. A looping pattern can make several regions inside this one block. */
+  blockStart: number;
+  blockEnd: number;
+  /** Per-placement audio controls. They deliberately stay on the block rather than restarting at a pattern repeat. */
+  gainDb?: number;
+  fadeIn?: ClipFade;
+  fadeOut?: ClipFade;
   /** Beats into the pattern where this region begins (loops restart at 0). */
   patternOffset: number;
   srcIn: number;
@@ -45,7 +52,22 @@ export function unroll(song: Song): Unrolled {
         if (p.kind === "automation") break; // automation clips are played by the transport (roadmap R11)
         if (p.kind === "audio") {
           const start = Math.max(b.start, origin), end = Math.min(blockEnd, origin + len);
-          if (end > start) audio.push({ channel: p.channel, block: b.id, pattern: p.id, asset: p.asset, start: snapBeat(start), length: snapBeat(end - start), patternOffset: snapBeat(start - origin), srcIn: p.srcIn, srcOut: p.srcOut });
+          if (end > start) audio.push({
+            channel: p.channel,
+            block: b.id,
+            pattern: p.id,
+            asset: p.asset,
+            start: snapBeat(start),
+            length: snapBeat(end - start),
+            blockStart: b.start,
+            blockEnd,
+            ...(b.gainDb === undefined ? {} : { gainDb: b.gainDb }),
+            ...(b.fadeIn === undefined ? {} : { fadeIn: b.fadeIn }),
+            ...(b.fadeOut === undefined ? {} : { fadeOut: b.fadeOut }),
+            patternOffset: snapBeat(start - origin),
+            srcIn: p.srcIn,
+            srcOut: p.srcOut,
+          });
           if (!p.loop) break;
           continue;
         }

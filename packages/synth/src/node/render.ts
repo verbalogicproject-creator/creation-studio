@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { compileSong, sampleAssets } from "../engine/compile.ts";
 import { EngineCore } from "../engine/core.ts";
 import { shiftEvent, songEvents } from "../engine/events.ts";
+import { OUTPUT_LIMITER_KEY } from "../engine/output.ts";
 import type { Song } from "../schema/song.ts";
 import { secondsAt } from "../time.ts";
 import { unroll } from "../unroll.ts";
@@ -17,7 +18,7 @@ import { WavSink } from "./wavsink.ts";
 import { installedModules, loadModules, loadSamples, wamDir, builtinKitSample, type SampleResolver } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
-export const ENGINE_VERSION = "2026-10-14.stretch-guard";
+export const ENGINE_VERSION = "2026-10-18.fades-truepeak";
 
 export type RenderOptions = {
   /** Freeze capture: source after instrument/inserts, before fader, pan, duck and sends. */
@@ -42,6 +43,8 @@ export type RenderOptions = {
 
 /** One stem written by `renderSongToFile`. */
 export type StemFile = { kind: "channel" | "return" | "master"; id: string; name: string; file: string; peakDb: number };
+/** Final true-peak guard activity, sampled at its 128-frame meter quantum during export. */
+export type GuardReport = { peaks: number; maxDb: number };
 
 /** The engine sources of each native module kind, for the render identity. */
 const NATIVE_SOURCES: Record<string, string[]> = {
@@ -92,7 +95,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   const u = unroll(linear);
   const from = opts.from ?? 0, to = opts.to ?? u.endBeat;
   if (!(to > from)) throw new Error("Nothing to render: the song has no blocks in that range.");
-  const compiled = compileSong(linear, installedModules(), { quality: opts.quality ?? "hq" });
+  const compiled = compileSong(linear, installedModules(), { quality: opts.quality ?? "hq", outputGuard: true });
   if (opts.channel) {
     const strip = compiled.program.units.find((u) => u.kind === "strip" && u.key === `${opts.channel}/strip`);
     if (!strip || strip.kind !== "strip") throw new Error(`There is no channel ${opts.channel} to freeze.`);
@@ -142,9 +145,11 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   }
 
   // Events are sent one beat-window ahead of the audio that needs them.
-  const WINDOW = 4, CHUNK = 4096;
-  const out = [new Float32Array(CHUNK), new Float32Array(CHUNK)];
+  const WINDOW = 4, CHUNK = 4096, METER_CHUNK = 128;
+  const out = [new Float32Array(METER_CHUNK), new Float32Array(METER_CHUNK)];
   let sentTo = from;
+  const guard: GuardReport = { peaks: 0, maxDb: 0 };
+  let guardEngaged = false;
   try {
     for (let at = 0; at < frames; at += CHUNK) {
       const n = Math.min(CHUNK, frames - at);
@@ -154,8 +159,17 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
         sentTo = next;
       }
       if (at === 0 && lat > 0) core.render(0, lat, [new Float32Array(lat), new Float32Array(lat)]);
-      core.render(lat + at, n, out);
-      sinks.write(out[0]!, out[1]!, n);
+      for (let offset = 0; offset < n; offset += METER_CHUNK) {
+        const count = Math.min(METER_CHUNK, n - offset);
+        core.render(lat + at + offset, count, out);
+        sinks.write(out[0]!, out[1]!, count);
+        const reduction = core.readParam(OUTPUT_LIMITER_KEY, "reduction") ?? 0;
+        if (reduction > 0.00001) {
+          if (!guardEngaged) guard.peaks++;
+          guardEngaged = true;
+          guard.maxDb = Math.max(guard.maxDb, -20 * Math.log10(Math.max(1e-9, 1 - reduction)));
+        } else guardEngaged = false;
+      }
       opts.onProgress?.((at + n) / frames);
     }
   } finally {
@@ -163,7 +177,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
     sinks.close();
     for (const x of stems) { x.sink.close(); x.stem.peakDb = x.sink.peakDb; }
   }
-  return { file, frames, seconds: frames / sampleRate, sampleRate, format, peakDb: sinks.peakDb, latencySamples: compiled.latency, identity: renderIdentity(song, opts), stems: stems.map((x) => x.stem) };
+  return { file, frames, seconds: frames / sampleRate, sampleRate, format, peakDb: sinks.peakDb, latencySamples: compiled.latency, identity: renderIdentity(song, opts), guard, stems: stems.map((x) => x.stem) };
 }
 
 /** Prepare only tight loops asynchronously; the synchronous renderer below

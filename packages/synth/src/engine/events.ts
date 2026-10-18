@@ -7,7 +7,7 @@ import { beatAt, bpmAt, secondsAt } from "../time.ts";
 import type { Song } from "../schema/song.ts";
 import type { ScheduledEvent } from "../core/schedule.ts";
 import { eventsBetween, unroll, type Unrolled } from "../unroll.ts";
-import { loopSegments } from "./audioplayer.ts";
+import { EDGE_FADE_MS, loopSegments } from "./audioplayer.ts";
 import { accentDecay, accentHit, ACCENT_BUILD } from "./bay.ts";
 import type { EngineEvent } from "./core.ts";
 import type { Compiled } from "./compile.ts";
@@ -99,11 +99,17 @@ function abutting(song: Song, unrolled: Unrolled) {
 
 /** The event moved by `by` frames (export starts the file at a beat: every frame shifts, the audio placements' start and end with it). */
 export function shiftEvent(e: EngineEvent, by: number): EngineEvent {
-  return { ...e, frame: e.frame + by, ...(e.audio ? { audio: { ...e.audio, startFrame: e.audio.startFrame + by, endFrame: e.audio.endFrame + by } } : {}) };
+  return { ...e, frame: e.frame + by, ...(e.audio ? { audio: { ...e.audio, startFrame: e.audio.startFrame + by, endFrame: e.audio.endFrame + by,
+    ...(e.audio.blockStartFrame === undefined ? {} : { blockStartFrame: e.audio.blockStartFrame + by }),
+    ...(e.audio.blockEndFrame === undefined ? {} : { blockEndFrame: e.audio.blockEndFrame + by }),
+  } } : {}) };
 }
 
 /** How an audio pattern plays against the tempo: "tape" (speed and pitch together) or "stretch" (follows the tempo, keeps the pitch). */
 export type StretchMode = "tape" | "stretch";
+
+const clipFadeFrames = (frame: (beat: number) => number, start: number, beats: number, sampleRate: number) =>
+  Math.max(Math.round((EDGE_FADE_MS / 1000) * sampleRate), frame(start + beats) - frame(start));
 
 /**
  * The mode of an audio pattern: `stretch.mode`. The song format has no such field yet (a coordinator request, INV-008): until it
@@ -141,6 +147,9 @@ export function audioEvents(song: Song, compiled: Compiled, from: number, to: nu
       const pat = patterns.get(r.pattern) as Extract<Song["patterns"][number], { kind: "audio" }> | undefined;
       if (!pat) continue;
       const pStart = seg.play + (rs - seg.from), pEnd = pStart + (re - rs);
+      // A region is one repeat of an audio pattern. Its clip fade belongs to the block's outer
+      // song-time edges instead, so a repeated pattern walks one envelope rather than restarting it.
+      const blockStart = seg.play + (r.blockStart - seg.from), blockEnd = seg.play + (r.blockEnd - seg.from);
       const bpm = bpmAt(song.tempo, pStart);
       // "rate" stretch (the tape mode): the asset's own tempo against the song's, and the semitones as a further rate. In "stretch"
       // mode (INV-008) the rate is the tempo ratio alone and the semitones go to the pitch shifter of the pitch-keeping stretch.
@@ -149,11 +158,20 @@ export function audioEvents(song: Song, compiled: Compiled, from: number, to: nu
       const at = Math.max(frame(pStart), frame(seg.play)), endFrame = frame(pEnd);
       if (endFrame <= at) continue;
       const k = regionKey(r);
+      const fade = r.fadeIn || r.fadeOut ? {
+        inFrames: r.fadeIn ? clipFadeFrames(frame, blockStart, r.fadeIn.beats, sampleRate) : 0,
+        outFrames: r.fadeOut ? clipFadeFrames(frame, blockEnd - r.fadeOut.beats, r.fadeOut.beats, sampleRate) : 0,
+        inCurve: r.fadeIn?.curve ?? "lin",
+        outCurve: r.fadeOut?.curve ?? "lin",
+      } : undefined;
       out.push({
         frame: at, key: compiled.channels[r.channel]!.audio!,
         audio: {
           id: `${k}:${frame(pStart)}`, asset: r.asset.id, startFrame: frame(pStart), endFrame, src0: r.srcIn + (r.patternOffset * 60 * rate) / bpm,
           rate, ...(mode === "stretch" ? { stretch: { semitones: pat.stretch!.semitones } } : {}), srcIn: r.srcIn, ...(r.srcOut === undefined ? {} : { srcOut: r.srcOut }), loop: pat.loop,
+          ...(r.gainDb === undefined || r.gainDb === 0 ? {} : { gain: 10 ** (r.gainDb / 20) }),
+          ...(fade === undefined ? {} : { fade }),
+          ...(fade === undefined ? {} : { blockStartFrame: frame(blockStart), blockEndFrame: frame(blockEnd) }),
           // A stretched voice restarts its stretcher at every region, whose phase need not continue the last one's: it keeps the fades at seams.
           fadeIn: mode === "stretch" || !seams.prev.has(k) || (looping && rs <= loop.start), fadeOut: mode === "stretch" || !seams.next.has(k) || re < re0 || (looping && re0 >= loop.end),
         },
