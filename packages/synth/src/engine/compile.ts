@@ -713,7 +713,10 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
   // Offline render opts in even without a limiter insert, because its final destination has no
   // browser OutputLimiter after it.
   let outputLatency = 0;
-  const protectOutput = opts.outputGuard === true || master.units.some((u) => u.kind === "effect" && u.type === "limiter");
+  // One guard per path: playback's is the browser's OutputLimiter after the engine, so the graph adds its own only when the
+  // caller has none after it (an export, `outputGuard: true`). A master limiter insert no longer adds a second one live (Grok,
+  // pre-G06 review: limiter songs were guarded twice in playback, once in export).
+  const protectOutput = opts.outputGuard === true;
   if (protectOutput) {
     const limited = buf();
     units.push({ kind: "effect", key: OUTPUT_LIMITER_KEY, type: "limiter", in: [output], out: limited });

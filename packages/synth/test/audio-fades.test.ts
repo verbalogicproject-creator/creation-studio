@@ -7,6 +7,7 @@ import { songEvents } from "../src/engine/events.ts";
 import { installedModules, loadModules } from "../src/node/faust.ts";
 import { FLAG, RING, createShared, load, store, views } from "../src/host/ring.ts";
 import { RenderAhead } from "../src/host/render-ahead.ts";
+import { node, patch } from "./latency-fixtures.ts";
 
 const SR = 48_000;
 const gain = 10 ** (-6 / 20);
@@ -79,5 +80,24 @@ describe("audio clip gain and fades", () => {
     const out = new Float32Array(2);
     player.render(out, 0, 1, 0, 1, 128);
     expect(out[0]).toBeCloseTo(0.25, 6);
+  });
+});
+
+// Grok, pre-G06 review: where a clip fade covers an edge, the 5 ms click ramp must not multiply it.
+describe("a clip fade alone shapes its edge", () => {
+  it("the first sample of a faded-in clip and the last of a faded-out one follow the curve, with no extra click ramp", () => {
+    const { out } = offline(song());
+    const inFrames = SR / 2, last = 4 * SR / 2 - 1;
+    expect(out[0]![0]!).toBeCloseTo(gain * (1 / (inFrames + 1)), 7);
+    expect(out[0]![last]!).toBeCloseTo(gain * (1 / (inFrames + 1)), 7);
+  });
+});
+
+describe("one output guard per path (Grok, pre-G06 review)", () => {
+  it("a song with a master limiter gets no graph guard in playback and exactly one in an export", () => {
+    const s = Song.parse({ ...song(), master: { inserts: patch(node("lim", "limiter")) } });
+    const guards = (c: ReturnType<typeof compileSong>) => c.program.units.filter((u) => u.kind === "effect" && u.key === "@output/limiter").length;
+    expect(guards(compileSong(s, installedModules()))).toBe(0);
+    expect(guards(compileSong(s, installedModules(), { outputGuard: true }))).toBe(1);
   });
 });

@@ -298,7 +298,7 @@ song.command("open").description("Open a .csp or .cspz as a new song; report mis
 });
 
 song.command("export").description("Export the arranged song: WAV (24 bit), MP3 (320 kbps), stems, MIDI (default: WAV only), with a sidecar JSON and READMEs")
-  .argument("<id>").option("--wav", "24-bit WAV, 48 kHz").option("--mp3", "MP3 320 kbps CBR").option("--stems [mode]", "tracks (editable), groups (master inputs), or reference (approved mix)").option("--midi", "a format-1 .mid with one track per instrument channel")
+  .argument("<id>").option("--wav", "24-bit WAV, 48 kHz").option("--mp3", "MP3 320 kbps CBR").option("--stems [mode]", "tracks (editable), groups (master inputs), or reference (the full mix, described)").option("--midi", "a format-1 .mid with one track per instrument channel")
   .option("--out <folder>", "the folder (default: <data>/renders/<song id>)").option("--from <bar>", "first bar (counted from 1)").option("--to <bar>", "last bar included").option("--tail <seconds>", "tail after the end", "2")
   .option("--format <format>", "WAV sample format: s16 (16 bit, dithered), s24 (default) or f32 (32 bit float)").option("--rate <hz>", "sample rate: 44100 or 48000 (default)")
   .option("--target <target>", "loudness the release report compares against: streaming (default, -14 LUFS), club (-8 LUFS) or <lufs>,<truePeakDb> such as -10,-1")

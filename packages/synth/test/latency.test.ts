@@ -97,7 +97,8 @@ it("exports channel, return and master stems and freezes at their own latency (r
     const resolveSample = () => wav;
     const options = { to: 0.1, tailSeconds: 0, resolveSample };
     const r = renderSongToFile(s, path.join(dir, "mix.wav"), { ...options, stems: { dir: path.join(dir, "stems") } });
-    expect(r.latencySamples).toBe(compileSong(s, installedModules()).latency);
+    // An export carries the one output guard (playback's is the browser's, after the engine): compare with an export-style compile.
+    expect(r.latencySamples).toBe(compileSong(s, installedModules(), { outputGuard: true }).latency);
     const onset = (file: string) => decodeWav(new Uint8Array(fs.readFileSync(file))).channels[0]!.findIndex((x) => Math.abs(x) > 1e-6);
     expect(onset(r.file)).toBe(512);
     for (const stem of r.stems) expect(onset(stem.file), stem.name).toBe(512);

@@ -62,7 +62,8 @@ it("reference writes only the approved master with revision, chain and actual ou
   const r = await exportSong(s, { outDir: path.join(tmp, "ref"), stems: true, stemMode: "reference", format: "f32", tailSeconds: 0 });
   expect(r.stems.map((x) => x.kind)).toEqual(["master"]);
   const side = JSON.parse(fs.readFileSync(r.files.find((f) => f.kind === "sidecar")!.file, "utf8"));
-  expect(side.reference).toMatchObject({ approved: true, revision: 7, master: s.master, outputGuard: { enabled: true, module: "limiter", params: { ceiling: -1 } } });
+  expect(side.reference).not.toHaveProperty("approved");
+  expect(side.reference).toMatchObject({ revision: 7, master: s.master, outputGuard: { enabled: true, module: "limiter", params: { ceiling: -1 } } });
   const direct = renderSongToFile(s, path.join(tmp, "direct.wav"), { format: "f32", tailSeconds: 0 });
   expect(fs.readFileSync(r.stems[0]!.file)).toEqual(fs.readFileSync(direct.file));
   expect(guardLine({ peaks: 3, maxDb: 1.25 })).toBe("the guard reduced 3 peaks, max 1.25 dB");

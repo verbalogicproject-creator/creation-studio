@@ -45,8 +45,11 @@ function ExactNumber({ label, ctl, value, min, max, step = "any", optional, onSe
     onBlur={() => {
       const number = text === "" ? null : Number(text);
       if (number === null && optional) { if (value !== undefined) onSet(null); return; }
-      if (number !== null && Number.isFinite(number) && number >= min && (max === undefined || number <= max)) {
-        if (number !== value) onSet(number);
+      // Out of range is clamped to the nearest allowed value and committed (Grok, pre-G06 review), not silently reverted.
+      if (number !== null && Number.isFinite(number)) {
+        const clamped = Math.min(max ?? Infinity, Math.max(min, number));
+        setText(String(clamped));
+        if (clamped !== value) onSet(clamped);
       } else setText(value === undefined ? "" : String(value));
     }} /></label>;
 }

@@ -340,14 +340,17 @@ export function expand(song: Song, c: Command): Primitive[] {
     case "set_clip_fades": {
       const block = song.lanes.find((l) => l.id === c.lane)?.blocks.find((b) => b.id === c.block);
       if (!block) throw new InvalidCommandError(`No block ${c.block} on lane ${c.lane}.`);
+      if (song.patterns.find((p) => p.id === block.pattern)?.kind !== "audio") throw new InvalidCommandError("Gain and fades are for audio clips.");
       const patch: Record<string, unknown> = {};
       if (c.gainDb !== undefined) patch.gainDb = c.gainDb === null || c.gainDb === 0 ? null : c.gainDb;
       // The fades fit the clip together: a fade asked longer than what the other leaves is shortened.
       const fadeIn = c.fadeIn === undefined ? block.fadeIn : c.fadeIn ?? undefined, fadeOut = block.fadeOut;
-      const room = (other: { beats: number } | undefined) => Math.max(1 / 960, block.length - (other?.beats ?? 0));
+      const room = (other: { beats: number } | undefined) => Math.max(0, block.length - (other?.beats ?? 0));
+      // A fade with no room left is removed rather than stored as a stub (Grok, pre-G06 review).
+      const fit = (f: ClipFade, other: { beats: number } | undefined) => { const beats = Math.min(f.beats, room(other)); return beats > 1e-9 ? { ...f, beats } : null; };
       // Set together, the fade-in keeps its length and the fade-out fits what is left; set alone, each fits beside the other.
-      if (c.fadeIn !== undefined) patch.fadeIn = c.fadeIn === null ? null : { ...c.fadeIn, beats: Math.min(c.fadeIn.beats, room(c.fadeOut === undefined ? fadeOut : undefined)) };
-      if (c.fadeOut !== undefined) patch.fadeOut = c.fadeOut === null ? null : { ...c.fadeOut, beats: Math.min(c.fadeOut.beats, room(c.fadeIn === undefined ? fadeIn : patch.fadeIn as { beats: number } | undefined ?? undefined)) };
+      if (c.fadeIn !== undefined) patch.fadeIn = c.fadeIn === null ? null : fit(c.fadeIn, c.fadeOut === undefined ? fadeOut : undefined);
+      if (c.fadeOut !== undefined) patch.fadeOut = c.fadeOut === null ? null : fit(c.fadeOut, c.fadeIn === undefined ? fadeIn : (patch.fadeIn as ClipFade | null) ?? undefined);
       return Object.keys(patch).length ? [{ op: "update", coll: `lanes/${c.lane}/blocks`, id: c.block, patch }] : [];
     }
     case "set_lane_channel": {

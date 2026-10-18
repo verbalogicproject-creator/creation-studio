@@ -243,8 +243,11 @@ export class AudioPlayer {
           if (value === null) { v.done = true; break; }
           g = Number.isFinite(value) ? value : 0;
         } else {
-          if (v.fadeIn) { const d = fr - v.from; if (d < F) g *= (d + 1) / (F + 1); }
-          if (p.fadeOut) { const d = p.endFrame - 1 - fr; if (d < F) g *= (d + 1) / (F + 1); }
+          // The 5 ms click ramp guards an edge with no musical fade. Where a clip fade already covers the edge (the voice starts
+          // at the clip's start, or ends at its end), the fade alone shapes it: both would multiply (Grok, pre-G06 review).
+          const fadedIn = (p.fade?.inFrames ?? 0) > 0 && v.from === p.blockStartFrame, fadedOut = (p.fade?.outFrames ?? 0) > 0 && p.endFrame === p.blockEndFrame;
+          if (v.fadeIn && !fadedIn) { const d = fr - v.from; if (d < F) g *= (d + 1) / (F + 1); }
+          if (p.fadeOut && !fadedOut) { const d = p.endFrame - 1 - fr; if (d < F) g *= (d + 1) / (F + 1); }
         }
         if (p.fade && p.blockStartFrame !== undefined && p.blockEndFrame !== undefined) {
           const f = p.fade;

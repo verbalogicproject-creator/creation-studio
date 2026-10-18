@@ -280,7 +280,7 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
     song: { id: song.id, title: song.title, revision: song.revision, tempo: song.tempo[0]!.bpm },
     engineVersion: ENGINE_VERSION, identity, settings: { ...settings, format: fmt, ...(stems ? { stemMode } : {}), mp3: mp3 ? "320 kbps CBR" : undefined },
     ...(guard ? { guard, guardReport: guardLine(guard) } : {}), ...(stemSum ? { stemSum } : {}),
-    ...(stems && stemMode === "reference" ? { reference: { approved: true, revision: song.revision, master: song.master, outputGuard } } : {}),
+    ...(stems && stemMode === "reference" ? { reference: { revision: song.revision, master: song.master, outputGuard } } : {}),
     seconds, peakDb, truePeakDb, mp3TruePeakDb, ...(report ? { report } : {}), warnings,
     files: files.map((f) => ({ kind: f.kind, file: path.relative(dir, f.file), ...(f.detail ? { detail: f.detail } : {}) })),
   }, null, 2) + "\n");
