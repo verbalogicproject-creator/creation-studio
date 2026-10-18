@@ -10,17 +10,6 @@ const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const json = (p: string) => JSON.parse(read(p)) as unknown;
 const dirs = (p: string) => fs.readdirSync(path.join(root, p), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 
-/** Every test file in the repo (vitest's own default pattern, minus what vitest.config.ts excludes). */
-function testFiles(dir: string, out: string[] = []): string[] {
-  for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
-    const rel = path.posix.join(dir, e.name);
-    if (e.isDirectory()) {
-      if (["node_modules", ".claude", "dist", ".git"].includes(e.name) || rel === "tools/proeq/test") continue;
-      testFiles(rel, out);
-    } else if (/\.test\.tsx?$/.test(e.name)) out.push(rel);
-  }
-  return out;
-}
 
 export type DocsFacts = {
   windowTypes: number;
@@ -30,7 +19,6 @@ export type DocsFacts = {
   kits: number;
   modules: number;
   labsSections: number;
-  testFiles: number;
 };
 
 export function computeFacts(): DocsFacts {
@@ -47,7 +35,6 @@ export function computeFacts(): DocsFacts {
     kits: dirs("apps/web/public/kits").filter((d) => fs.existsSync(path.join(root, "apps/web/public/kits", d, "kit.json"))).length,
     modules: dirs("apps/web/public/wam").filter((d) => fs.existsSync(path.join(root, "apps/web/public/wam", d, "descriptor.json"))).length,
     labsSections: Math.max(...labs),
-    testFiles: testFiles(".").length,
   };
 }
 
