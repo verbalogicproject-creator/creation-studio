@@ -45,8 +45,8 @@ export type AudioState = {
   engineErrors: string[];
   wakeLock: "off" | "held" | "unsupported" | "failed";
   sampleRate: number | undefined;
-  /** Linear reduction reported by the audible true-peak guard at meter rate. */
-  guardReduction: number;
+  /** Whether the audible true-peak guard is reducing right now. */
+  guardActive: boolean;
 };
 
 export const useAudio = create<AudioState>()(() => ({
@@ -58,9 +58,14 @@ export const useAudio = create<AudioState>()(() => ({
   engineErrors: [],
   wakeLock: "off",
   sampleRate: undefined,
-  guardReduction: 0,
+  guardActive: false,
 }));
 const set = (patch: Partial<AudioState>) => useAudio.setState(patch);
+
+/** Apply the output guard's edge-triggered state without waking audio subscribers for duplicate messages. */
+export function setGuardActive(active: boolean) {
+  if (useAudio.getState().guardActive !== active) set({ guardActive: active });
+}
 
 /** How long the engine may take to start before we call it failed. */
 const START_TIMEOUT_MS = 20_000;
@@ -328,7 +333,7 @@ export async function startAudio(): Promise<boolean> {
     // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
     void c.resume().catch(() => undefined);
     const song = synthStore.getState().song;
-    const t = await withTimeout(createTransport(c, song, { engineControls: true, ...(desktop ? { monitorAheadMs: 10 } : {}), runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => { director.event("engine", "Live disarm", false, reason); setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }); }, onGuardReduction: (guardReduction) => set({ guardReduction }) }), START_TIMEOUT_MS, "starting the sound engine");
+    const t = await withTimeout(createTransport(c, song, { engineControls: true, ...(desktop ? { monitorAheadMs: 10 } : {}), runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => { director.event("engine", "Live disarm", false, reason); setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }); }, onGuardActive: setGuardActive }), START_TIMEOUT_MS, "starting the sound engine");
     if (mine !== generation) {
       // The tab was closed while the engine loaded.
       t.destroy();
@@ -358,7 +363,7 @@ export async function startAudio(): Promise<boolean> {
     if (latest !== song) syncEngine(latest);
     statusTimer = window.setInterval(statusTick, STATUS_POLL_MS);
     document.addEventListener("visibilitychange", onVisible);
-    set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [], guardReduction: 0 });
+    set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [], guardActive: false });
     announceTransport();
     director.event("engine", "Started", true, `${c.sampleRate} Hz, context ${c.state}`);
     void syncArm(); // a view that wanted a channel armed before the audio started gets it now
@@ -402,7 +407,7 @@ export function disposeAudio() {
   announceTransport();
   slots = new Map();
   touching = 0;
-  set({ status: "off", issue: undefined, playing: false, underruns: 0, acked: 0, engineErrors: [], wakeLock: "off", sampleRate: undefined, guardReduction: 0 });
+  set({ status: "off", issue: undefined, playing: false, underruns: 0, acked: 0, engineErrors: [], wakeLock: "off", sampleRate: undefined, guardActive: false });
   setLive({ armed: null, overruns: 0, disarms: 0 });
 }
 
