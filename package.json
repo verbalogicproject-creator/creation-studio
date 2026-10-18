@@ -12,7 +12,8 @@
     "start": "npm start -w apps/server",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "studio": "tsx packages/cli/src/index.ts"
+    "studio": "tsx packages/cli/src/index.ts",
+    "docs:facts": "tsx scripts/docs-facts.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.3",
